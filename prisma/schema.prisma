@@ -1,0 +1,224 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  CYBER_AGENT
+  PROCESSOR
+  ADMIN
+}
+
+enum ApplicationStatus {
+  DRAFT
+  SUBMITTED
+  UNDER_REVIEW
+  IN_PROCESS
+  NEED_CORRECTION
+  CORRECTED
+  COMPLETED
+  REJECTED
+}
+
+enum FieldType {
+  TEXT
+  TEXTAREA
+  NUMBER
+  EMAIL
+  PHONE
+  DATE
+  SELECT
+  RADIO
+  CHECKBOX
+  FILE
+}
+
+enum DocumentCategory {
+  REQUIRED
+  OPTIONAL
+  FINAL_OUTPUT
+}
+
+model User {
+  id                  String                 @id @default(cuid())
+  name                String
+  email               String                 @unique
+  passwordHash        String
+  role                Role                   @default(USER)
+  phone               String?
+  isActive            Boolean                @default(true)
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+
+  applicationsCreated Application[]          @relation("ApplicationCreatedBy")
+  submittedApplications Application[]         @relation("ApplicationSubmittedBy")
+  processorAssignments Assignment[]          @relation("AssignmentProcessor")
+  assignedByAssignments Assignment[]         @relation("AssignmentAssignedBy")
+  uploadedDocuments   Document[]
+  statusLogs          ApplicationStatusLog[]
+}
+
+model Service {
+  id             String                  @id @default(cuid())
+  code           String                  @unique
+  name           String
+  description    String?
+  isActive       Boolean                 @default(true)
+  turnaroundDays Int?
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+
+  fields         ServiceField[]
+  documents      ServiceDocumentRule[]
+  applications   Application[]
+}
+
+model ServiceField {
+  id            String    @id @default(cuid())
+  serviceId     String
+  label         String
+  key           String
+  fieldType     FieldType
+  placeholder   String?
+  helpText      String?
+  isRequired    Boolean   @default(false)
+  isActive      Boolean   @default(true)
+  sortOrder     Int       @default(0)
+  defaultValue  String?
+  options       Json?
+  validation    Json?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  service       Service   @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  values        ApplicationFieldValue[]
+
+  @@unique([serviceId, key])
+  @@index([serviceId, sortOrder])
+}
+
+model ServiceDocumentRule {
+  id            String            @id @default(cuid())
+  serviceId     String
+  name          String
+  key           String
+  category      DocumentCategory  @default(REQUIRED)
+  isRequired    Boolean           @default(true)
+  allowMultiple Boolean           @default(false)
+  acceptedTypes String[]
+  maxFiles      Int?
+  sortOrder     Int               @default(0)
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  service       Service           @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  documents     Document[]
+
+  @@unique([serviceId, key])
+  @@index([serviceId, sortOrder])
+}
+
+model Application {
+  id              String              @id @default(cuid())
+  applicationNo   String              @unique
+  serviceId       String
+  applicantId     String
+  submittedById   String?
+  currentStatus   ApplicationStatus   @default(DRAFT)
+  assignedAt      DateTime?
+  completedAt     DateTime?
+  remarks         String?
+  correctionRemark String?
+  correctionRequestedAt DateTime?
+  correctionRespondedAt DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+
+  service         Service             @relation(fields: [serviceId], references: [id])
+  applicant       User                @relation("ApplicationCreatedBy", fields: [applicantId], references: [id])
+  submittedBy     User?               @relation("ApplicationSubmittedBy", fields: [submittedById], references: [id])
+  fieldValues     ApplicationFieldValue[]
+  documents       Document[]
+  assignments     Assignment[]
+  statusLogs      ApplicationStatusLog[]
+
+  @@index([serviceId, currentStatus])
+  @@index([applicantId, createdAt])
+}
+
+model ApplicationFieldValue {
+  id              String      @id @default(cuid())
+  applicationId   String
+  serviceFieldId  String
+  valueText       String?
+  valueNumber     Float?
+  valueBoolean    Boolean?
+  valueJson       Json?
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  application     Application @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  serviceField    ServiceField @relation(fields: [serviceFieldId], references: [id], onDelete: Cascade)
+
+  @@unique([applicationId, serviceFieldId])
+  @@index([serviceFieldId])
+}
+
+model Document {
+  id                   String               @id @default(cuid())
+  applicationId        String
+  serviceDocumentRuleId String?
+  fileName             String
+  fileUrl              String
+  mimeType             String
+  fileSize             Int
+  category             DocumentCategory
+  uploadedById         String
+  isFinalOutput        Boolean              @default(false)
+  createdAt            DateTime             @default(now())
+
+  application          Application          @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  serviceDocumentRule  ServiceDocumentRule? @relation(fields: [serviceDocumentRuleId], references: [id], onDelete: SetNull)
+  uploadedBy           User                 @relation(fields: [uploadedById], references: [id])
+
+  @@index([applicationId, category])
+}
+
+model Assignment {
+  id             String       @id @default(cuid())
+  applicationId  String
+  processorId    String
+  assignedById   String
+  assignedAt     DateTime     @default(now())
+  unassignedAt   DateTime?
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+
+  application    Application  @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  processor      User         @relation("AssignmentProcessor", fields: [processorId], references: [id])
+  assignedBy     User         @relation("AssignmentAssignedBy", fields: [assignedById], references: [id])
+
+  @@index([processorId, isActive])
+  @@index([applicationId, isActive])
+}
+
+model ApplicationStatusLog {
+  id            String             @id @default(cuid())
+  applicationId String
+  fromStatus    ApplicationStatus?
+  toStatus      ApplicationStatus
+  changedById   String
+  note          String?
+  createdAt     DateTime           @default(now())
+
+  application   Application        @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  changedBy     User               @relation(fields: [changedById], references: [id])
+
+  @@index([applicationId, createdAt])
+  @@index([changedById, createdAt])
+}

@@ -1,0 +1,345 @@
+'use server';
+
+import { ApplicationStatus, DocumentCategory } from '@prisma/client';
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import { getCurrentUser } from '@/lib/auth';
+import { persistUploadFile, validateDocumentFiles } from '@/lib/document-upload';
+import { prisma } from '@/lib/prisma';
+
+const TARGET_STATUSES: ApplicationStatus[] = ['UNDER_REVIEW', 'IN_PROCESS', 'NEED_CORRECTION', 'COMPLETED', 'REJECTED'];
+const ACTIVE_PROCESSOR_STATUSES: ApplicationStatus[] = ['SUBMITTED', 'UNDER_REVIEW', 'IN_PROCESS', 'NEED_CORRECTION', 'CORRECTED'];
+const PROCESSOR_REVIEW_TARGETS: ApplicationStatus[] = ['UNDER_REVIEW', 'IN_PROCESS', 'NEED_CORRECTION', 'COMPLETED', 'REJECTED'];
+
+const ALLOWED_TRANSITIONS: Record<ApplicationStatus, ApplicationStatus[]> = {
+  DRAFT: [],
+  SUBMITTED: PROCESSOR_REVIEW_TARGETS,
+  UNDER_REVIEW: PROCESSOR_REVIEW_TARGETS,
+  IN_PROCESS: PROCESSOR_REVIEW_TARGETS,
+  NEED_CORRECTION: PROCESSOR_REVIEW_TARGETS,
+  CORRECTED: PROCESSOR_REVIEW_TARGETS,
+  COMPLETED: [],
+  REJECTED: [],
+};
+
+function parseTargetStatus(value: string) {
+  const normalized = value.trim().toUpperCase();
+  if (TARGET_STATUSES.includes(normalized as ApplicationStatus)) {
+    return normalized as ApplicationStatus;
+  }
+
+  return null;
+}
+
+function buildProcessorErrorRedirect(applicationNo: string, message: string): never {
+  redirect(`/dashboard/processor/assigned/${applicationNo}?error=${encodeURIComponent(message)}`);
+}
+
+function buildUnassignedErrorRedirect(message: string): never {
+  redirect(`/dashboard/processor/unassigned?error=${encodeURIComponent(message)}`);
+}
+
+export async function claimProcessorApplication(formData: FormData) {
+  const user = await getCurrentUser();
+
+  if (!user || user.role !== 'PROCESSOR') {
+    redirect('/login');
+  }
+
+  const applicationNo = String(formData.get('applicationNo') ?? '').trim();
+  if (!applicationNo) {
+    buildUnassignedErrorRedirect('Application number is required to claim.');
+  }
+
+  const application = await prisma.application.findUnique({
+    where: {
+      applicationNo,
+    },
+    select: {
+      id: true,
+      applicationNo: true,
+      currentStatus: true,
+      assignedAt: true,
+    },
+  });
+
+  if (!application) {
+    buildUnassignedErrorRedirect('Application not found.');
+  }
+
+  if (application.currentStatus !== 'SUBMITTED') {
+    buildUnassignedErrorRedirect('Only submitted applications can be claimed.');
+  }
+
+  const claimOutcome = await prisma.$transaction(async (transaction) => {
+    const existingActiveAssignment = await transaction.assignment.findFirst({
+      where: {
+        applicationId: application.id,
+        isActive: true,
+      },
+      select: {
+        id: true,
+        processorId: true,
+      },
+    });
+
+    if (existingActiveAssignment) {
+      return {
+        claimed: false,
+      };
+    }
+
+    const claimedNow = await transaction.application.updateMany({
+      where: {
+        id: application.id,
+        currentStatus: 'SUBMITTED',
+        assignedAt: null,
+      },
+      data: {
+        assignedAt: new Date(),
+      },
+    });
+
+    if (claimedNow.count === 0) {
+      return {
+        claimed: false,
+      };
+    }
+
+    const assignment = await transaction.assignment.create({
+      data: {
+        applicationId: application.id,
+        processorId: user.id,
+        assignedById: user.id,
+        isActive: true,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    return {
+      claimed: true,
+      assignmentId: assignment.id,
+    };
+  });
+
+  if (!claimOutcome.claimed) {
+    buildUnassignedErrorRedirect('This application has already been claimed by another processor.');
+  }
+
+  revalidatePath('/dashboard/processor/unassigned');
+  revalidatePath('/dashboard/processor/assigned');
+  revalidatePath(`/dashboard/processor/assigned/${application.applicationNo}`);
+
+  redirect(`/dashboard/processor/assigned/${application.applicationNo}?success=Application+claimed+successfully`);
+}
+
+export async function updateProcessorApplication(formData: FormData) {
+  const user = await getCurrentUser();
+
+  if (!user || user.role !== 'PROCESSOR') {
+    redirect('/login');
+  }
+
+  const applicationNo = String(formData.get('applicationNo') ?? '').trim();
+  const statusRaw = String(formData.get('toStatus') ?? '').trim();
+  const remarks = String(formData.get('remarks') ?? '').trim();
+
+  if (!applicationNo) {
+    redirect('/dashboard/processor/assigned?error=Application+number+is+required');
+  }
+
+  const targetStatus = parseTargetStatus(statusRaw);
+  if (!targetStatus) {
+    buildProcessorErrorRedirect(applicationNo, 'Invalid target status selected.');
+  }
+
+  const application = await prisma.application.findFirst({
+    where: {
+      applicationNo,
+      assignments: {
+        some: {
+          processorId: user.id,
+          isActive: true,
+        },
+      },
+    },
+    include: {
+      service: {
+        include: {
+          documents: {
+            orderBy: {
+              sortOrder: 'asc',
+            },
+          },
+        },
+      },
+    },
+  });
+
+  if (!application) {
+    redirect('/dashboard/processor/assigned?error=Application+not+found+or+not+assigned+to+you');
+  }
+
+  if (!ACTIVE_PROCESSOR_STATUSES.includes(application.currentStatus)) {
+    buildProcessorErrorRedirect(applicationNo, `This application is already in ${application.currentStatus.replace(/_/g, ' ')} state and cannot be updated from the processor queue.`);
+  }
+
+  if (!ALLOWED_TRANSITIONS[application.currentStatus].includes(targetStatus)) {
+    buildProcessorErrorRedirect(applicationNo, 'Invalid status transition for this application.');
+  }
+
+  if ((targetStatus === 'NEED_CORRECTION' || targetStatus === 'REJECTED') && !remarks) {
+    buildProcessorErrorRedirect(applicationNo, 'Remarks are required when marking Need Correction or Rejected.');
+  }
+
+  const uploadedDocumentsPayload: {
+    applicationId: string;
+    serviceDocumentRuleId: string | null;
+    fileName: string;
+    fileUrl: string;
+    mimeType: string;
+    fileSize: number;
+    category: DocumentCategory;
+    uploadedById: string;
+    isFinalOutput: boolean;
+  }[] = [];
+
+  const finalOutputRules = application.service.documents.filter((documentRule) => documentRule.category === 'FINAL_OUTPUT');
+
+  for (const rule of finalOutputRules) {
+    const values = formData.getAll(`final_document_${rule.id}`);
+    const files = values.filter((value): value is File => value instanceof File && value.size > 0);
+
+    validateDocumentFiles(rule, files, (message) => buildProcessorErrorRedirect(applicationNo, decodeURIComponent(message.replace(/\+/g, ' '))));
+
+    if (targetStatus === 'COMPLETED' && rule.isRequired && files.length === 0) {
+      const hasExistingFinal = await prisma.document.count({
+        where: {
+          applicationId: application.id,
+          serviceDocumentRuleId: rule.id,
+          isFinalOutput: true,
+        },
+      });
+
+      if (hasExistingFinal === 0) {
+        buildProcessorErrorRedirect(applicationNo, `Missing required final output: ${rule.name}`);
+      }
+    }
+
+    for (const file of files) {
+      const persistedFile = await persistUploadFile(application.applicationNo, file);
+      uploadedDocumentsPayload.push({
+        applicationId: application.id,
+        serviceDocumentRuleId: rule.id,
+        ...persistedFile,
+        category: 'FINAL_OUTPUT',
+        uploadedById: user.id,
+        isFinalOutput: true,
+      });
+    }
+  }
+
+  if (finalOutputRules.length === 0) {
+    const fallbackValues = formData.getAll('final_document_generic');
+    const fallbackFiles = fallbackValues.filter((value): value is File => value instanceof File && value.size > 0);
+
+    validateDocumentFiles(
+      {
+        id: 'final_document_generic',
+        name: 'Final output',
+        allowMultiple: true,
+        acceptedTypes: ['application/pdf', 'image/png', 'image/jpeg'],
+        maxFiles: 5,
+      },
+      fallbackFiles,
+      (message) => buildProcessorErrorRedirect(applicationNo, decodeURIComponent(message.replace(/\+/g, ' '))),
+    );
+
+    if (targetStatus === 'COMPLETED' && fallbackFiles.length === 0) {
+      const hasExistingFinal = await prisma.document.count({
+        where: {
+          applicationId: application.id,
+          isFinalOutput: true,
+        },
+      });
+
+      if (hasExistingFinal === 0) {
+        buildProcessorErrorRedirect(applicationNo, 'Upload a final output document before marking the application as completed.');
+      }
+    }
+
+    for (const file of fallbackFiles) {
+      const persistedFile = await persistUploadFile(application.applicationNo, file);
+      uploadedDocumentsPayload.push({
+        applicationId: application.id,
+        serviceDocumentRuleId: null,
+        ...persistedFile,
+        category: 'FINAL_OUTPUT',
+        uploadedById: user.id,
+        isFinalOutput: true,
+      });
+    }
+  }
+
+  if (uploadedDocumentsPayload.length > 0) {
+    await prisma.document.createMany({
+      data: uploadedDocumentsPayload,
+    });
+  }
+
+  const isTerminalStatus = targetStatus === 'COMPLETED' || targetStatus === 'REJECTED';
+
+  await prisma.$transaction(async (transaction) => {
+    await transaction.application.update({
+      where: {
+        id: application.id,
+      },
+      data: {
+        currentStatus: targetStatus,
+        remarks: remarks || application.remarks,
+        correctionRemark:
+          targetStatus === 'NEED_CORRECTION'
+            ? remarks
+            : isTerminalStatus
+              ? null
+              : application.correctionRemark,
+        correctionRequestedAt: targetStatus === 'NEED_CORRECTION' ? new Date() : isTerminalStatus ? null : application.correctionRequestedAt,
+        correctionRespondedAt: targetStatus === 'NEED_CORRECTION' ? null : isTerminalStatus ? null : application.correctionRespondedAt,
+        completedAt: targetStatus === 'COMPLETED' ? new Date() : application.completedAt,
+      },
+    });
+
+    if (isTerminalStatus) {
+      await transaction.assignment.updateMany({
+        where: {
+          applicationId: application.id,
+          processorId: user.id,
+          isActive: true,
+        },
+        data: {
+          isActive: false,
+          unassignedAt: new Date(),
+        },
+      });
+    }
+
+    await transaction.applicationStatusLog.create({
+      data: {
+        applicationId: application.id,
+        fromStatus: application.currentStatus,
+        toStatus: targetStatus,
+        changedById: user.id,
+        note: remarks || `Updated by processor: ${targetStatus.replace(/_/g, ' ')}`,
+      },
+    });
+  });
+
+  revalidatePath('/dashboard/processor/assigned');
+  revalidatePath(`/dashboard/processor/assigned/${application.applicationNo}`);
+  revalidatePath('/dashboard/agent/applications');
+  revalidatePath(`/dashboard/agent/applications/${application.applicationNo}`);
+
+  redirect(`/dashboard/processor/assigned/${application.applicationNo}?success=Status+updated+successfully`);
+}
