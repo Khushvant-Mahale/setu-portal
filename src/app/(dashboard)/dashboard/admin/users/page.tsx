@@ -60,9 +60,9 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
   return (
     <section className="space-y-5">
       <header className="rounded-2xl border border-white/10 bg-white/5 p-5">
-        <p className="text-xs uppercase tracking-[0.16em] text-sky-300">Admin User Management</p>
-        <h3 className="mt-2 text-2xl font-semibold text-white">Create internal users</h3>
-        <p className="mt-2 text-sm text-slate-300">Create Processor, Admin, or Cyber Agent accounts without exposing them to public registration.</p>
+        <p className="text-xs uppercase tracking-[0.16em] text-sky-300">Admin Service Management</p>
+        <h3 className="mt-2 text-2xl font-semibold text-white">Internal User Administration</h3>
+        <p className="mt-2 text-sm text-slate-300">Create and monitor Processor, Admin, and Cyber Agent accounts without exposing internal access through public registration.</p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Link href="/dashboard/admin" className="rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10">
             Back to Admin Dashboard

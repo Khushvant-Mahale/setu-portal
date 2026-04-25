@@ -148,48 +148,48 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
       </header>
 
       {application.currentStatus === 'COMPLETED' ? (
-        <section className="rounded-2xl border border-emerald-300/30 bg-emerald-500/10 p-4 text-emerald-50">
-          <p className="text-xs uppercase tracking-[0.12em] text-emerald-200">Completed Output</p>
-          <p className="mt-2 text-sm">
-            <span className="font-semibold">Current state:</span> Completed
+        <section className="rounded-2xl border border-emerald-300/70 bg-emerald-50 p-4 text-emerald-950">
+          <p className="text-xs uppercase tracking-[0.12em] text-emerald-700">Completed Output</p>
+          <p className="mt-2 text-sm text-emerald-900">
+            <span className="font-semibold text-emerald-950">Current state:</span> Completed
           </p>
           {finalOutputDocuments.length > 0 ? (
             <ul className="mt-3 space-y-2 text-sm">
               {finalOutputDocuments.map((document) => (
-                <li key={document.id} className="rounded-lg border border-emerald-200/20 bg-black/10 px-3 py-2">
-                  <p className="font-semibold">{document.fileName}</p>
-                  <p className="mt-1 text-xs text-emerald-100/80">
+                <li key={document.id} className="rounded-lg border border-emerald-200 bg-emerald-100 px-3 py-2">
+                  <p className="font-semibold text-emerald-950">{document.fileName}</p>
+                  <p className="mt-1 text-xs text-emerald-800">
                     {document.serviceDocumentRule?.name ?? 'Final output'} | Uploaded on {formatDateTime(document.createdAt)}
                   </p>
-                  <a href={document.fileUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex text-xs font-semibold text-emerald-200 hover:text-white">
+                  <a href={document.fileUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex text-xs font-semibold text-emerald-800 hover:text-emerald-950">
                     Open completed document
                   </a>
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="mt-2 text-sm text-emerald-100/85">This application has been completed.</p>
+            <p className="mt-2 text-sm text-emerald-900">This application has been completed.</p>
           )}
         </section>
       ) : application.currentStatus === 'REJECTED' ? (
-        <section className="rounded-2xl border border-rose-300/30 bg-rose-500/10 p-4 text-rose-50">
-          <p className="text-xs uppercase tracking-[0.12em] text-rose-200">Rejected Outcome</p>
-          <p className="mt-2 text-sm">
-            <span className="font-semibold">Current state:</span> Rejected
+        <section className="rounded-2xl border border-rose-300/70 bg-rose-50 p-4 text-rose-950">
+          <p className="text-xs uppercase tracking-[0.12em] text-rose-700">Rejected Outcome</p>
+          <p className="mt-2 text-sm text-rose-900">
+            <span className="font-semibold text-rose-950">Current state:</span> Rejected
           </p>
-          <p className="mt-2 text-sm">
-            <span className="font-semibold">Processor note:</span> {application.remarks ?? 'No rejection note recorded.'}
+          <p className="mt-2 text-sm text-rose-900">
+            <span className="font-semibold text-rose-950">Processor note:</span> {application.remarks ?? 'No rejection note recorded.'}
           </p>
         </section>
       ) : application.correctionRemark ? (
-        <section className="rounded-2xl border border-cyan-300/30 bg-cyan-500/10 p-4 text-cyan-50">
-          <p className="text-xs uppercase tracking-[0.12em] text-cyan-200">Correction Cycle</p>
-          <p className="mt-2 text-sm"><span className="font-semibold">Processor query:</span> {application.correctionRemark}</p>
-          <p className="mt-2 text-sm">
-            <span className="font-semibold">Current state:</span> {APPLICATION_STATUS_LABELS[application.currentStatus]}
+        <section className="rounded-2xl border border-cyan-300/70 bg-cyan-50 p-4 text-cyan-950">
+          <p className="text-xs uppercase tracking-[0.12em] text-cyan-700">Correction Cycle</p>
+          <p className="mt-2 text-sm text-cyan-900"><span className="font-semibold text-cyan-950">Processor query:</span> {application.correctionRemark}</p>
+          <p className="mt-2 text-sm text-cyan-900">
+            <span className="font-semibold text-cyan-950">Current state:</span> {APPLICATION_STATUS_LABELS[application.currentStatus]}
             {application.currentStatus === 'CORRECTED' ? ' | Resubmitted after correction' : ''}
           </p>
-          <p className="mt-2 text-xs text-cyan-100/80">
+          <p className="mt-2 text-xs text-cyan-800">
             {application.correctionRequestedAt ? `Correction requested on ${formatDateTime(application.correctionRequestedAt)}` : ''}
             {application.correctionRespondedAt ? ` | Resubmitted on ${formatDateTime(application.correctionRespondedAt)}` : ''}
           </p>
@@ -197,10 +197,10 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
       ) : null}
 
       {resolvedSearchParams?.error ? (
-        <p className="rounded-xl border border-rose-300/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">{resolvedSearchParams.error}</p>
+        <p className="rounded-xl border border-rose-300/70 bg-rose-50 px-4 py-3 text-sm text-rose-800">{resolvedSearchParams.error}</p>
       ) : null}
       {resolvedSearchParams?.success ? (
-        <p className="rounded-xl border border-emerald-300/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">{resolvedSearchParams.success}</p>
+        <p className="rounded-xl border border-emerald-300/70 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{resolvedSearchParams.success}</p>
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2">

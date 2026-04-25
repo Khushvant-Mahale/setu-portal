@@ -35,7 +35,7 @@ export const ROLE_LABELS: Record<Role, string> = {
 export const ROLE_DASHBOARD_CONFIG: Record<Role, DashboardRoleConfig> = {
   USER: {
     role: 'USER',
-    title: 'Citizen workspace',
+    title: 'Citizen Dashboard',
     audience: 'For end users applying for public or business services',
     summary: 'Submit service applications, upload documents, and track progress until the final result is ready.',
     primaryAction: { label: 'Start a service application', href: '/dashboard/user' },
@@ -50,7 +50,7 @@ export const ROLE_DASHBOARD_CONFIG: Record<Role, DashboardRoleConfig> = {
   },
   CYBER_AGENT: {
     role: 'CYBER_AGENT',
-    title: 'Agent intake workspace',
+    title: 'Cyber Agent Dashboard',
     audience: 'For assisted service centers and operators handling applications for customers',
     summary: 'Create and manage applications on behalf of customers, keeping every submission traceable and structured.',
     primaryAction: { label: 'Create customer application', href: '/dashboard/agent' },
@@ -65,7 +65,7 @@ export const ROLE_DASHBOARD_CONFIG: Record<Role, DashboardRoleConfig> = {
   },
   PROCESSOR: {
     role: 'PROCESSOR',
-    title: 'Processing workspace',
+    title: 'Processor Work Queue',
     audience: 'For officers or workers reviewing assigned applications and producing outcomes',
     summary: 'Work through assigned requests, review evidence, update statuses, and upload final documents.',
     primaryAction: { label: 'Open assigned queue', href: '/dashboard/processor' },
@@ -80,7 +80,7 @@ export const ROLE_DASHBOARD_CONFIG: Record<Role, DashboardRoleConfig> = {
   },
   ADMIN: {
     role: 'ADMIN',
-    title: 'Admin control center',
+    title: 'Admin Service Management',
     audience: 'For portal administrators managing services, users, assignments, and policy',
     summary: 'Control the full workflow, configure services, and monitor operational health from one place.',
     primaryAction: { label: 'Manage services', href: '/dashboard/admin' },

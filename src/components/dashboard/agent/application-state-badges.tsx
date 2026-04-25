@@ -19,14 +19,14 @@ function getDisplayStateMeta(status: ApplicationStatus, hasActiveAssignment: boo
 
   const classNameByState = {
     DRAFT: 'border-slate-300 bg-slate-100 text-slate-700',
-    UNASSIGNED: 'border-amber-200 bg-amber-100 text-amber-800',
-    ASSIGNED: 'border-emerald-200 bg-emerald-100 text-emerald-700',
-    UNDER_REVIEW: 'border-indigo-200 bg-indigo-100 text-indigo-700',
-    IN_PROCESS: 'border-violet-200 bg-violet-100 text-violet-700',
-    NEED_CORRECTION: 'border-amber-200 bg-amber-100 text-amber-800',
-    CORRECTED: 'border-cyan-200 bg-cyan-100 text-cyan-700',
-    COMPLETED: 'border-emerald-200 bg-emerald-100 text-emerald-700',
-    REJECTED: 'border-rose-200 bg-rose-100 text-rose-700',
+    UNASSIGNED: 'border-amber-300 bg-amber-100 text-amber-900',
+    ASSIGNED: 'border-sky-300 bg-sky-100 text-sky-900',
+    UNDER_REVIEW: 'border-indigo-300 bg-indigo-100 text-indigo-900',
+    IN_PROCESS: 'border-violet-300 bg-violet-100 text-violet-900',
+    NEED_CORRECTION: 'border-amber-300 bg-amber-100 text-amber-900',
+    CORRECTED: 'border-cyan-300 bg-cyan-100 text-cyan-900',
+    COMPLETED: 'border-emerald-300 bg-emerald-100 text-emerald-900',
+    REJECTED: 'border-rose-300 bg-rose-100 text-rose-900',
   } as const;
 
   return {

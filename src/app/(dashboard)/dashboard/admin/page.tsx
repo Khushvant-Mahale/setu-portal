@@ -77,10 +77,10 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
   return (
     <section className="space-y-5">
       <header className="rounded-2xl border border-white/10 bg-white/5 p-5">
-        <p className="text-xs uppercase tracking-[0.16em] text-sky-300">Admin Service Setup</p>
-        <h3 className="mt-2 text-2xl font-semibold text-white">Create services for Cyber Agent workflow</h3>
+        <p className="text-xs uppercase tracking-[0.16em] text-sky-300">Admin Service Management</p>
+        <h3 className="mt-2 text-2xl font-semibold text-white">Portal Service Administration</h3>
         <p className="mt-2 text-sm text-slate-300">
-          Every active service created here is immediately available in Cyber Agent New Application.
+          Configure active services, define metadata-based service forms, and make them available for assisted and citizen-side application workflows.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <form action={installIncomeCertificateService}>

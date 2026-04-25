@@ -17,10 +17,10 @@ export default async function AgentDashboardPage() {
   return (
     <section className="space-y-6">
       <header className="rounded-2xl border border-white/10 bg-white/5 p-5">
-        <p className="text-xs uppercase tracking-[0.16em] text-sky-300">Cyber Agent Operations</p>
+        <p className="text-xs uppercase tracking-[0.16em] text-sky-300">Cyber Agent Dashboard</p>
         <h3 className="mt-2 text-2xl font-semibold text-white">Application Management Dashboard</h3>
         <p className="mt-2 text-sm text-slate-300">
-          Track applications, monitor correction requests, and quickly start new submissions from a single operations panel.
+          Review customer service applications, monitor correction requests, and initiate fresh assisted-service submissions from the authorized portal dashboard.
         </p>
       </header>
 

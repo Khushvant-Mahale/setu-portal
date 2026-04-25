@@ -72,20 +72,20 @@ export default async function NewUserApplicationPage({ searchParams }: NewPagePr
       </form>
 
       {resolvedSearchParams?.error ? (
-        <p className="rounded-xl border border-red-300/40 bg-red-500/10 px-4 py-3 text-sm text-red-200">{resolvedSearchParams.error}</p>
+        <p className="rounded-xl border border-red-300/70 bg-red-50 px-4 py-3 text-sm text-red-800">{resolvedSearchParams.error}</p>
       ) : null}
 
       {editingApplicationNo && !isEditableApplication ? (
-        <p className="rounded-xl border border-amber-300/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-100">
+        <p className="rounded-xl border border-amber-300/70 bg-amber-50 px-4 py-3 text-sm text-amber-800">
           This application cannot be edited because it is not in draft or correction status.
         </p>
       ) : null}
 
       {isEditingCorrection && editingApplication?.correctionRemark ? (
-        <section className="rounded-2xl border border-amber-300/40 bg-amber-500/10 p-4 text-amber-50">
-          <p className="text-xs uppercase tracking-[0.12em] text-amber-200">Processor Query</p>
-          <p className="mt-2 text-sm">{editingApplication.correctionRemark}</p>
-          <p className="mt-2 text-xs text-amber-100/80">
+        <section className="rounded-2xl border border-amber-300/70 bg-amber-50 p-4 text-amber-950">
+          <p className="text-xs uppercase tracking-[0.12em] text-amber-700">Processor Query</p>
+          <p className="mt-2 text-sm text-amber-900">{editingApplication.correctionRemark}</p>
+          <p className="mt-2 text-xs text-amber-800">
             Application number: {editingApplication.applicationNo}
             {editingApplication.correctionRequestedAt ? ` | Requested on ${new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' }).format(editingApplication.correctionRequestedAt)}` : ''}
           </p>

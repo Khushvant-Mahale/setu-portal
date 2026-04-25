@@ -17,10 +17,10 @@ export default async function UserDashboardPage() {
   return (
     <section className="space-y-6">
       <header className="rounded-2xl border border-white/10 bg-white/5 p-5">
-        <p className="text-xs uppercase tracking-[0.16em] text-emerald-300">Citizen Services</p>
-        <h3 className="mt-2 text-2xl font-semibold text-white">My Service Applications</h3>
+        <p className="text-xs uppercase tracking-[0.16em] text-emerald-300">Citizen Dashboard</p>
+        <h3 className="mt-2 text-2xl font-semibold text-white">Service Application Tracking</h3>
         <p className="mt-2 text-sm text-slate-300">
-          Start new applications, continue drafts, and track status updates from one self-service workspace.
+          Submit new service requests, continue pending drafts, and track the status of citizen applications through the portal.
         </p>
       </header>
 
