@@ -1,4 +1,9 @@
 import type { ApplicationStatus, Prisma } from '@prisma/client';
+import {
+  APPLICATION_DISPLAY_STATE_ORDER,
+  getApplicationDisplayState,
+  type ApplicationDisplayState,
+} from '@/lib/application-status';
 import { prisma } from '@/lib/prisma';
 
 const VALID_STATUS: ApplicationStatus[] = ['DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'IN_PROCESS', 'NEED_CORRECTION', 'CORRECTED', 'COMPLETED', 'REJECTED'];
@@ -8,6 +13,13 @@ type CyberAgentFilters = {
   serviceId?: string;
   customerMobile?: string;
   applicationId?: string;
+  dateFrom?: string;
+  dateTo?: string;
+};
+
+type CyberAgentReportFilters = {
+  status?: string;
+  serviceId?: string;
   dateFrom?: string;
   dateTo?: string;
 };
@@ -25,6 +37,24 @@ function parseStatus(value?: string): ApplicationStatus | undefined {
 
   const normalized = value.trim().toUpperCase();
   return VALID_STATUS.includes(normalized as ApplicationStatus) ? (normalized as ApplicationStatus) : undefined;
+}
+
+function buildCreatedAtFilter(dateFrom?: string, dateTo?: string) {
+  const fromDate = dateFrom ? new Date(dateFrom) : undefined;
+  const toDate = dateTo ? new Date(dateTo) : undefined;
+
+  if (toDate) {
+    toDate.setHours(23, 59, 59, 999);
+  }
+
+  if (!fromDate && !toDate) {
+    return undefined;
+  }
+
+  return {
+    ...(fromDate ? { gte: fromDate } : {}),
+    ...(toDate ? { lte: toDate } : {}),
+  };
 }
 
 export async function getCyberAgentSummary(userId: string) {
@@ -63,6 +93,15 @@ export async function getCyberAgentSummary(userId: string) {
             phone: true,
           },
         },
+        assignments: {
+          where: {
+            isActive: true,
+          },
+          select: {
+            id: true,
+          },
+          take: 1,
+        },
       },
       orderBy: {
         createdAt: 'desc',
@@ -98,12 +137,7 @@ export async function getCyberAgentSummary(userId: string) {
 export async function getCyberAgentApplications(userId: string, filters: CyberAgentFilters) {
   const baseWhere = buildCyberAgentBaseWhere(userId);
   const status = parseStatus(filters.status);
-  const fromDate = filters.dateFrom ? new Date(filters.dateFrom) : undefined;
-  const toDate = filters.dateTo ? new Date(filters.dateTo) : undefined;
-
-  if (toDate) {
-    toDate.setHours(23, 59, 59, 999);
-  }
+  const createdAt = buildCreatedAtFilter(filters.dateFrom, filters.dateTo);
 
   const where: Prisma.ApplicationWhereInput = {
     ...baseWhere,
@@ -134,14 +168,7 @@ export async function getCyberAgentApplications(userId: string, filters: CyberAg
           },
         }
       : {}),
-    ...((fromDate || toDate)
-      ? {
-          createdAt: {
-            ...(fromDate ? { gte: fromDate } : {}),
-            ...(toDate ? { lte: toDate } : {}),
-          },
-        }
-      : {}),
+    ...(createdAt ? { createdAt } : {}),
   };
 
   const [applications, services] = await Promise.all([
@@ -192,6 +219,176 @@ export async function getCyberAgentApplications(userId: string, filters: CyberAg
   return {
     applications,
     services,
+  };
+}
+
+export async function getCyberAgentReports(userId: string, filters: CyberAgentReportFilters) {
+  const status = parseStatus(filters.status);
+  const createdAt = buildCreatedAtFilter(filters.dateFrom, filters.dateTo);
+
+  const reportWhere: Prisma.ApplicationWhereInput = {
+    ...buildCyberAgentBaseWhere(userId),
+    ...(status ? { currentStatus: status } : {}),
+    ...(filters.serviceId ? { serviceId: filters.serviceId } : {}),
+    ...(createdAt ? { createdAt } : {}),
+  };
+
+  const [services, allApplicationsForReport, recentApplications] = await Promise.all([
+    prisma.service.findMany({
+      where: {
+        isActive: true,
+      },
+      select: {
+        id: true,
+        name: true,
+      },
+      orderBy: {
+        name: 'asc',
+      },
+    }),
+    prisma.application.findMany({
+      where: reportWhere,
+      select: {
+        id: true,
+        serviceId: true,
+        currentStatus: true,
+        assignments: {
+          where: {
+            isActive: true,
+          },
+          select: {
+            id: true,
+          },
+          take: 1,
+        },
+      },
+    }),
+    prisma.application.findMany({
+      where: reportWhere,
+      include: {
+        service: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+        applicant: {
+          select: {
+            name: true,
+            phone: true,
+          },
+        },
+        assignments: {
+          where: {
+            isActive: true,
+          },
+          select: {
+            id: true,
+          },
+          take: 1,
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+      take: 12,
+    }),
+  ]);
+
+  const totalApplications = allApplicationsForReport.length;
+  const displayStateCount = new Map<ApplicationDisplayState, number>();
+  APPLICATION_DISPLAY_STATE_ORDER.forEach((state) => {
+    displayStateCount.set(state, 0);
+  });
+
+  const serviceMap = new Map(
+    services.map((service) => [
+      service.id,
+      {
+        serviceId: service.id,
+        serviceName: service.name,
+        total: 0,
+        draft: 0,
+        unassigned: 0,
+        assigned: 0,
+        underReview: 0,
+        inProcess: 0,
+        needCorrection: 0,
+        corrected: 0,
+        completed: 0,
+        rejected: 0,
+      },
+    ]),
+  );
+
+  allApplicationsForReport.forEach((application) => {
+    const displayState = getApplicationDisplayState(application.currentStatus, application.assignments.length > 0);
+    displayStateCount.set(displayState, (displayStateCount.get(displayState) ?? 0) + 1);
+
+    const bucket =
+      serviceMap.get(application.serviceId) ??
+      {
+        serviceId: application.serviceId,
+        serviceName: 'Unknown service',
+        total: 0,
+        draft: 0,
+        unassigned: 0,
+        assigned: 0,
+        underReview: 0,
+        inProcess: 0,
+        needCorrection: 0,
+        corrected: 0,
+        completed: 0,
+        rejected: 0,
+      };
+
+    bucket.total += 1;
+
+    if (displayState === 'DRAFT') bucket.draft += 1;
+    if (displayState === 'UNASSIGNED') bucket.unassigned += 1;
+    if (displayState === 'ASSIGNED') bucket.assigned += 1;
+    if (displayState === 'UNDER_REVIEW') bucket.underReview += 1;
+    if (displayState === 'IN_PROCESS') bucket.inProcess += 1;
+    if (displayState === 'NEED_CORRECTION') bucket.needCorrection += 1;
+    if (displayState === 'CORRECTED') bucket.corrected += 1;
+    if (displayState === 'COMPLETED') bucket.completed += 1;
+    if (displayState === 'REJECTED') bucket.rejected += 1;
+
+    serviceMap.set(application.serviceId, bucket);
+  });
+
+  const serviceBreakdown = Array.from(serviceMap.values())
+    .filter((entry) => entry.total > 0)
+    .sort((left, right) => {
+      if (right.total !== left.total) {
+        return right.total - left.total;
+      }
+
+      return left.serviceName.localeCompare(right.serviceName);
+    });
+
+  return {
+    services,
+    metrics: {
+      total: totalApplications,
+      draft: displayStateCount.get('DRAFT') ?? 0,
+      unassigned: displayStateCount.get('UNASSIGNED') ?? 0,
+      assigned: displayStateCount.get('ASSIGNED') ?? 0,
+      underReview: displayStateCount.get('UNDER_REVIEW') ?? 0,
+      inProcess: displayStateCount.get('IN_PROCESS') ?? 0,
+      needCorrection: displayStateCount.get('NEED_CORRECTION') ?? 0,
+      corrected: displayStateCount.get('CORRECTED') ?? 0,
+      completed: displayStateCount.get('COMPLETED') ?? 0,
+      rejected: displayStateCount.get('REJECTED') ?? 0,
+    },
+    serviceBreakdown,
+    recentApplications,
+    filters: {
+      status,
+      serviceId: filters.serviceId,
+      dateFrom: filters.dateFrom,
+      dateTo: filters.dateTo,
+    },
   };
 }
 

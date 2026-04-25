@@ -6,7 +6,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { getProcessorAssignedApplications } from '@/lib/processor';
 
 const STATUS_OPTIONS: Array<{ label: string; value: ApplicationStatus }> = [
-  { label: 'Submitted', value: 'SUBMITTED' },
+  { label: 'Assigned', value: 'SUBMITTED' },
   { label: 'Under Review', value: 'UNDER_REVIEW' },
   { label: 'In Process', value: 'IN_PROCESS' },
   { label: 'Need Correction', value: 'NEED_CORRECTION' },
@@ -66,14 +66,14 @@ export default async function ProcessorAssignedPage({ searchParams }: ProcessorA
         <p className="mt-2 text-sm text-slate-300">Review assigned applications, verify uploads, and move cases through workflow states.</p>
       </header>
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-7">
+      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-8">
         <article className="rounded-2xl border border-white/10 bg-slate-900/70 p-4">
           <p className="text-xs uppercase tracking-[0.08em] text-slate-400">In this list</p>
           <p className="mt-2 text-2xl font-semibold text-white">{metrics.assigned}</p>
         </article>
         <article className="rounded-2xl border border-white/10 bg-slate-900/70 p-4">
-          <p className="text-xs uppercase tracking-[0.08em] text-slate-400">Submitted</p>
-          <p className="mt-2 text-2xl font-semibold text-white">{metrics.submitted}</p>
+          <p className="text-xs uppercase tracking-[0.08em] text-slate-400">Assigned</p>
+          <p className="mt-2 text-2xl font-semibold text-white">{metrics.assignedState}</p>
         </article>
         <article className="rounded-2xl border border-white/10 bg-slate-900/70 p-4">
           <p className="text-xs uppercase tracking-[0.08em] text-slate-400">Under Review</p>
@@ -90,6 +90,10 @@ export default async function ProcessorAssignedPage({ searchParams }: ProcessorA
         <article className="rounded-2xl border border-white/10 bg-slate-900/70 p-4">
           <p className="text-xs uppercase tracking-[0.08em] text-slate-400">Corrected</p>
           <p className="mt-2 text-2xl font-semibold text-white">{metrics.corrected}</p>
+        </article>
+        <article className="rounded-2xl border border-white/10 bg-slate-900/70 p-4">
+          <p className="text-xs uppercase tracking-[0.08em] text-slate-400">Completed</p>
+          <p className="mt-2 text-2xl font-semibold text-white">{metrics.completed}</p>
         </article>
         <article className="rounded-2xl border border-white/10 bg-slate-900/70 p-4">
           <p className="text-xs uppercase tracking-[0.08em] text-slate-400">Rejected</p>

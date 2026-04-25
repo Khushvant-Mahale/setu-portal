@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { ApplicationPrimaryStateBadge } from '@/components/dashboard/agent/application-state-badges';
 import { SummaryCard } from '@/components/dashboard/agent/summary-card';
-import { StatusPill } from '@/components/dashboard/agent/status-pill';
 import { getCurrentUser } from '@/lib/auth';
 import { getUserSummary } from '@/lib/user';
 
@@ -64,7 +64,7 @@ export default async function UserDashboardPage() {
                       <td className="py-3 pr-3 font-medium text-slate-100">{application.applicationNo}</td>
                       <td className="py-3 pr-3 text-slate-300">{application.service.name}</td>
                       <td className="py-3 pr-3">
-                        <StatusPill status={application.currentStatus} />
+                        <ApplicationPrimaryStateBadge status={application.currentStatus} hasActiveAssignment={application.assignments.length > 0} />
                       </td>
                     </tr>
                   ))

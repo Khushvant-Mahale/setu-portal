@@ -2,6 +2,7 @@ import { ApplicationStatus } from '@prisma/client';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ApplicationPrimaryStateBadge } from '@/components/dashboard/agent/application-state-badges';
+import { getApplicationDisplayState, isApplicationDisplayStateActive } from '@/lib/application-status';
 import { getCurrentUser } from '@/lib/auth';
 import { getUserApplications } from '@/lib/user';
 
@@ -73,6 +74,12 @@ export default async function UserApplicationsPage({ searchParams }: UserApplica
   };
 
   const { applications, services } = await getUserApplications(user.id, normalizedFilters);
+  const activeApplications = applications.filter((application) =>
+    isApplicationDisplayStateActive(getApplicationDisplayState(application.currentStatus, application.assignments.length > 0)),
+  );
+  const inactiveApplications = applications.filter((application) =>
+    !isApplicationDisplayStateActive(getApplicationDisplayState(application.currentStatus, application.assignments.length > 0)),
+  );
 
   return (
     <section className="space-y-5">
@@ -171,59 +178,119 @@ export default async function UserApplicationsPage({ searchParams }: UserApplica
         </form>
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-white/10 text-sm">
-            <thead>
-              <tr className="text-left text-xs uppercase tracking-[0.08em] text-slate-400">
-                <th className="px-4 py-3">Application ID</th>
-                <th className="px-4 py-3">Service</th>
-                <th className="px-4 py-3">Submitted At</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/5 text-slate-200">
-              {applications.length === 0 ? (
-                <tr>
-                  <td className="px-4 py-6 text-slate-400" colSpan={5}>
-                    No applications found for the selected filters.
-                  </td>
-                </tr>
-              ) : (
-                applications.map((application) => (
-                  <tr key={application.id}>
-                    <td className="px-4 py-3 font-medium text-slate-100">{application.applicationNo}</td>
-                    <td className="px-4 py-3">{application.service.name}</td>
-                    <td className="px-4 py-3 text-xs text-slate-400">{formatDateTime(application.createdAt)}</td>
-                    <td className="px-4 py-3">
-                      <ApplicationPrimaryStateBadge status={application.currentStatus} hasActiveAssignment={application.assignments.length > 0} />
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex flex-wrap gap-2">
-                        <Link
-                          href={`/dashboard/user/applications/${application.applicationNo}`}
-                          className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:bg-white/10"
-                        >
-                          {application.currentStatus === 'DRAFT' ? 'Review Draft' : application.currentStatus === 'NEED_CORRECTION' ? 'Review Correction' : 'Review'}
-                        </Link>
-                        {application.currentStatus === 'DRAFT' || application.currentStatus === 'NEED_CORRECTION' ? (
-                          <Link
-                            href={`/dashboard/user/new?applicationNo=${application.applicationNo}`}
-                            className="rounded-lg bg-emerald-400 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-300"
-                          >
-                            {application.currentStatus === 'NEED_CORRECTION' ? 'Correct & Resubmit' : 'Continue'}
-                          </Link>
-                        ) : null}
-                      </div>
-                    </td>
+      {applications.length === 0 ? (
+        <section className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
+          <div className="px-4 py-6 text-sm text-slate-400">No applications found for the selected filters.</div>
+        </section>
+      ) : (
+        <>
+          <section className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
+            <div className="border-b border-white/10 px-5 py-4">
+              <h4 className="text-lg font-semibold text-white">Active Applications</h4>
+              <p className="mt-1 text-sm text-slate-400">Applications still in progress, including drafts and assigned or unassigned submissions.</p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-white/10 text-sm">
+                <thead>
+                  <tr className="text-left text-xs uppercase tracking-[0.08em] text-slate-400">
+                    <th className="px-4 py-3">Application ID</th>
+                    <th className="px-4 py-3">Service</th>
+                    <th className="px-4 py-3">Submitted At</th>
+                    <th className="px-4 py-3">State</th>
+                    <th className="px-4 py-3">Action</th>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+                </thead>
+                <tbody className="divide-y divide-white/5 text-slate-200">
+                  {activeApplications.length === 0 ? (
+                    <tr>
+                      <td className="px-4 py-6 text-slate-400" colSpan={5}>
+                        No active applications found for the selected filters.
+                      </td>
+                    </tr>
+                  ) : (
+                    activeApplications.map((application) => (
+                      <tr key={application.id}>
+                        <td className="px-4 py-3 font-medium text-slate-100">{application.applicationNo}</td>
+                        <td className="px-4 py-3">{application.service.name}</td>
+                        <td className="px-4 py-3 text-xs text-slate-400">{formatDateTime(application.createdAt)}</td>
+                        <td className="px-4 py-3">
+                          <ApplicationPrimaryStateBadge status={application.currentStatus} hasActiveAssignment={application.assignments.length > 0} />
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex flex-wrap gap-2">
+                            <Link
+                              href={`/dashboard/user/applications/${application.applicationNo}`}
+                              className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:bg-white/10"
+                            >
+                              {application.currentStatus === 'DRAFT' ? 'Review Draft' : application.currentStatus === 'NEED_CORRECTION' ? 'Review Correction' : 'Review'}
+                            </Link>
+                            {application.currentStatus === 'DRAFT' || application.currentStatus === 'NEED_CORRECTION' ? (
+                              <Link
+                                href={`/dashboard/user/new?applicationNo=${application.applicationNo}`}
+                                className="rounded-lg bg-emerald-400 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-300"
+                              >
+                                {application.currentStatus === 'NEED_CORRECTION' ? 'Correct & Resubmit' : 'Continue'}
+                              </Link>
+                            ) : null}
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
+            <div className="border-b border-white/10 px-5 py-4">
+              <h4 className="text-lg font-semibold text-white">Inactive Applications</h4>
+              <p className="mt-1 text-sm text-slate-400">Completed and rejected applications are grouped separately below.</p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-white/10 text-sm">
+                <thead>
+                  <tr className="text-left text-xs uppercase tracking-[0.08em] text-slate-400">
+                    <th className="px-4 py-3">Application ID</th>
+                    <th className="px-4 py-3">Service</th>
+                    <th className="px-4 py-3">Submitted At</th>
+                    <th className="px-4 py-3">State</th>
+                    <th className="px-4 py-3">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-white/5 text-slate-200">
+                  {inactiveApplications.length === 0 ? (
+                    <tr>
+                      <td className="px-4 py-6 text-slate-400" colSpan={5}>
+                        No inactive applications found for the selected filters.
+                      </td>
+                    </tr>
+                  ) : (
+                    inactiveApplications.map((application) => (
+                      <tr key={application.id}>
+                        <td className="px-4 py-3 font-medium text-slate-100">{application.applicationNo}</td>
+                        <td className="px-4 py-3">{application.service.name}</td>
+                        <td className="px-4 py-3 text-xs text-slate-400">{formatDateTime(application.createdAt)}</td>
+                        <td className="px-4 py-3">
+                          <ApplicationPrimaryStateBadge status={application.currentStatus} hasActiveAssignment={application.assignments.length > 0} />
+                        </td>
+                        <td className="px-4 py-3">
+                          <Link
+                            href={`/dashboard/user/applications/${application.applicationNo}`}
+                            className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:bg-white/10"
+                          >
+                            Review
+                          </Link>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </>
+      )}
     </section>
   );
 }

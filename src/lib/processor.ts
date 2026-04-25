@@ -1,4 +1,5 @@
 import type { ApplicationStatus, Prisma } from '@prisma/client';
+import { getApplicationDisplayState } from '@/lib/application-status';
 import { prisma } from '@/lib/prisma';
 
 const LISTABLE_STATUS: ApplicationStatus[] = ['SUBMITTED', 'UNDER_REVIEW', 'IN_PROCESS', 'NEED_CORRECTION', 'CORRECTED', 'COMPLETED', 'REJECTED'];
@@ -138,7 +139,7 @@ export async function getProcessorAssignedApplications(processorId: string, filt
       : {}),
   };
 
-  const [applications, services, groupedCounts] = await Promise.all([
+  const [applications, services, metricApplications] = await Promise.all([
     prisma.application.findMany({
       where,
       include: {
@@ -186,18 +187,29 @@ export async function getProcessorAssignedApplications(processorId: string, filt
         name: 'asc',
       },
     }),
-    prisma.application.groupBy({
-      by: ['currentStatus'],
+    prisma.application.findMany({
       where: processorAssignedWhere(processorId),
-      _count: {
-        _all: true,
+      select: {
+        id: true,
+        currentStatus: true,
+        assignments: {
+          where: {
+            processorId,
+            isActive: true,
+          },
+          select: {
+            id: true,
+          },
+          take: 1,
+        },
       },
     }),
   ]);
 
-  const statusCount = new Map<ApplicationStatus, number>();
-  groupedCounts.forEach((entry) => {
-    statusCount.set(entry.currentStatus, entry._count._all);
+  const displayCount = new Map<string, number>();
+  metricApplications.forEach((application) => {
+    const displayState = getApplicationDisplayState(application.currentStatus, application.assignments.length > 0);
+    displayCount.set(displayState, (displayCount.get(displayState) ?? 0) + 1);
   });
 
   return {
@@ -205,13 +217,13 @@ export async function getProcessorAssignedApplications(processorId: string, filt
     services,
     metrics: {
       assigned: applications.length,
-      submitted: statusCount.get('SUBMITTED') ?? 0,
-      underReview: statusCount.get('UNDER_REVIEW') ?? 0,
-      inProcess: statusCount.get('IN_PROCESS') ?? 0,
-      needCorrection: statusCount.get('NEED_CORRECTION') ?? 0,
-      corrected: statusCount.get('CORRECTED') ?? 0,
-      completed: statusCount.get('COMPLETED') ?? 0,
-      rejected: statusCount.get('REJECTED') ?? 0,
+      assignedState: displayCount.get('ASSIGNED') ?? 0,
+      underReview: displayCount.get('UNDER_REVIEW') ?? 0,
+      inProcess: displayCount.get('IN_PROCESS') ?? 0,
+      needCorrection: displayCount.get('NEED_CORRECTION') ?? 0,
+      corrected: displayCount.get('CORRECTED') ?? 0,
+      completed: displayCount.get('COMPLETED') ?? 0,
+      rejected: displayCount.get('REJECTED') ?? 0,
     },
   };
 }
