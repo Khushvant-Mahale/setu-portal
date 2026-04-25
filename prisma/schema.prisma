@@ -61,6 +61,7 @@ model User {
   assignedByAssignments Assignment[]         @relation("AssignmentAssignedBy")
   uploadedDocuments   Document[]
   statusLogs          ApplicationStatusLog[]
+  notifications       Notification[]
 }
 
 model Service {
@@ -146,6 +147,7 @@ model Application {
   documents       Document[]
   assignments     Assignment[]
   statusLogs      ApplicationStatusLog[]
+  notifications   Notification[]
 
   @@index([serviceId, currentStatus])
   @@index([applicantId, createdAt])
@@ -221,4 +223,23 @@ model ApplicationStatusLog {
 
   @@index([applicationId, createdAt])
   @@index([changedById, createdAt])
+}
+
+model Notification {
+  id            String       @id @default(cuid())
+  userId        String
+  title         String
+  message       String
+  type          String
+  applicationId String?
+  applicationNo String?
+  href          String?
+  isRead        Boolean      @default(false)
+  createdAt     DateTime     @default(now())
+
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  application   Application? @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+
+  @@index([userId, isRead, createdAt])
+  @@index([applicationId, createdAt])
 }

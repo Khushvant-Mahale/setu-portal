@@ -21,8 +21,8 @@ function getPublicUploadPath(applicationNo: string, fileName: string) {
   const uniqueName = `${Date.now()}-${randomUUID().slice(0, 8)}-${safeFileName}`;
 
   return {
-    relativeUrl: `/uploads/${safeApplicationNo}/${uniqueName}`,
-    absolutePath: path.join(process.cwd(), 'public', 'uploads', safeApplicationNo, uniqueName),
+    relativeUrl: `uploads/${safeApplicationNo}/${uniqueName}`,
+    absolutePath: path.join(process.cwd(), 'storage', 'uploads', safeApplicationNo, uniqueName),
   };
 }
 
@@ -63,4 +63,12 @@ export async function persistUploadFile(applicationNo: string, file: File) {
     mimeType: file.type || 'application/octet-stream',
     fileSize: file.size,
   };
+}
+
+export function resolveDocumentAbsolutePath(fileUrl: string) {
+  if (fileUrl.startsWith('/uploads/')) {
+    return path.join(process.cwd(), 'public', fileUrl.replace(/^\//, ''));
+  }
+
+  return path.join(process.cwd(), 'storage', fileUrl);
 }

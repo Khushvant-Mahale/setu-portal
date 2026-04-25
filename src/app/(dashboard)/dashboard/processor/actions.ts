@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import { persistUploadFile, validateDocumentFiles } from '@/lib/document-upload';
+import { createApplicationNotification } from '@/lib/notifications';
 import { prisma } from '@/lib/prisma';
 
 const TARGET_STATUSES: ApplicationStatus[] = ['UNDER_REVIEW', 'IN_PROCESS', 'NEED_CORRECTION', 'COMPLETED', 'REJECTED'];
@@ -131,6 +132,16 @@ export async function claimProcessorApplication(formData: FormData) {
   revalidatePath('/dashboard/processor/unassigned');
   revalidatePath('/dashboard/processor/assigned');
   revalidatePath(`/dashboard/processor/assigned/${application.applicationNo}`);
+
+  await createApplicationNotification({
+    userId: user.id,
+    role: 'PROCESSOR',
+    title: 'Application claimed',
+    message: `${application.applicationNo} has been added to your assigned queue.`,
+    type: 'application_claimed',
+    applicationId: application.id,
+    applicationNo: application.applicationNo,
+  });
 
   redirect(`/dashboard/processor/assigned/${application.applicationNo}?success=Application+claimed+successfully`);
 }
@@ -335,6 +346,67 @@ export async function updateProcessorApplication(formData: FormData) {
       },
     });
   });
+
+  const notifyApplicant = async (title: string, message: string, type: string) => {
+    await createApplicationNotification({
+      userId: application.applicantId,
+      role: 'USER',
+      title,
+      message,
+      type,
+      applicationId: application.id,
+      applicationNo: application.applicationNo,
+    });
+  };
+
+  const notifySubmittingAgent = async (title: string, message: string, type: string) => {
+    if (!application.submittedById) {
+      return;
+    }
+
+    await createApplicationNotification({
+      userId: application.submittedById,
+      role: 'CYBER_AGENT',
+      title,
+      message,
+      type,
+      applicationId: application.id,
+      applicationNo: application.applicationNo,
+    });
+  };
+
+  if (targetStatus === 'NEED_CORRECTION') {
+    await Promise.all([
+      notifyApplicant('Correction requested', `${application.applicationNo} needs correction. Review the processor remarks and resubmit.`, 'application_need_correction'),
+      notifySubmittingAgent('Correction requested', `${application.applicationNo} needs correction. Review the processor query and update the application.`, 'application_need_correction'),
+    ]);
+  }
+
+  if (targetStatus === 'COMPLETED') {
+    await Promise.all([
+      notifyApplicant('Application completed', `${application.applicationNo} has been completed and the final output is ready.`, 'application_completed'),
+      notifySubmittingAgent('Application completed', `${application.applicationNo} has been completed and the final output is ready.`, 'application_completed'),
+    ]);
+
+    if (uploadedDocumentsPayload.some((document) => document.isFinalOutput) && application.submittedById) {
+      await createApplicationNotification({
+        userId: application.submittedById,
+        role: 'CYBER_AGENT',
+        title: 'Final output uploaded',
+        message: `Final output files were uploaded for ${application.applicationNo}.`,
+        type: 'final_output_uploaded',
+        applicationId: application.id,
+        applicationNo: application.applicationNo,
+      });
+    }
+  }
+
+  if (targetStatus === 'REJECTED') {
+    await Promise.all([
+      notifyApplicant('Application rejected', `${application.applicationNo} was rejected. Review the processor note for details.`, 'application_rejected'),
+      notifySubmittingAgent('Application rejected', `${application.applicationNo} was rejected. Review the processor note for details.`, 'application_rejected'),
+    ]);
+  }
 
   revalidatePath('/dashboard/processor/assigned');
   revalidatePath(`/dashboard/processor/assigned/${application.applicationNo}`);

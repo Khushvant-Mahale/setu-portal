@@ -2,7 +2,9 @@ import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { LogoutButton } from '@/components/auth/logout-button';
 import { DashboardBreadcrumbs } from '@/components/dashboard/dashboard-breadcrumbs';
+import { NotificationBell } from '@/components/dashboard/notification-bell';
 import type { AppUser } from '@/lib/auth';
+import { getUnreadNotificationCount, getUserNotifications } from '@/lib/notifications';
 import { ROLE_LABELS } from '@/lib/portal-config';
 
 type DashboardShellProps = {
@@ -12,7 +14,12 @@ type DashboardShellProps = {
   children: ReactNode;
 };
 
-export function DashboardShell({ title, description, user, children }: DashboardShellProps) {
+export async function DashboardShell({ title, description, user, children }: DashboardShellProps) {
+  const [notifications, unreadCount] = await Promise.all([
+    getUserNotifications(user.id),
+    getUnreadNotificationCount(user.id),
+  ]);
+
   return (
     <div className="gov-dashboard min-h-screen bg-[#eef3f8] px-3 py-3 sm:px-5 lg:px-6">
       <div className="mx-auto w-full max-w-[96rem]">
@@ -26,6 +33,17 @@ export function DashboardShell({ title, description, user, children }: Dashboard
               <p className="mt-1 text-sm text-blue-100">{description}</p>
             </div>
             <div className="flex items-start gap-3">
+              <NotificationBell
+                initialNotifications={notifications.map((notification) => ({
+                  id: notification.id,
+                  title: notification.title,
+                  message: notification.message,
+                  href: notification.href,
+                  isRead: notification.isRead,
+                  createdAt: notification.createdAt.toISOString(),
+                }))}
+                initialUnreadCount={unreadCount}
+              />
               <div className="rounded-xl border border-white/20 bg-white/10 px-4 py-2 text-right text-xs leading-5 text-blue-50">
                 <p className="font-semibold text-white">{user.name}</p>
                 <p>{ROLE_LABELS[user.role]}</p>

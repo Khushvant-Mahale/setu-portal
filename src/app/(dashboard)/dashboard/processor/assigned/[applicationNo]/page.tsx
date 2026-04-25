@@ -6,6 +6,7 @@ import { DocumentFileInput } from '@/components/dashboard/agent/document-file-in
 import { updateProcessorApplication } from '@/app/(dashboard)/dashboard/processor/actions';
 import { getCurrentUser } from '@/lib/auth';
 import { APPLICATION_STATUS_LABELS } from '@/lib/application-status';
+import { getDocumentDownloadHref } from '@/lib/document-access';
 import { MAX_UPLOAD_SIZE_MB } from '@/lib/upload-constants';
 import { formatSubmittedFieldValue, getFieldSection, parseFieldValidation } from '@/lib/dynamic-service';
 import { getProcessorApplicationDetail } from '@/lib/processor';
@@ -161,7 +162,7 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
                   <p className="mt-1 text-xs text-emerald-800">
                     {document.serviceDocumentRule?.name ?? 'Final output'} | Uploaded on {formatDateTime(document.createdAt)}
                   </p>
-                  <a href={document.fileUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex text-xs font-semibold text-emerald-800 hover:text-emerald-950">
+                  <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="mt-1 inline-flex text-xs font-semibold text-emerald-800 hover:text-emerald-950">
                     Open completed document
                   </a>
                 </li>
@@ -243,7 +244,7 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
                     {document.serviceDocumentRule?.name ?? 'Unmapped'} | {(document.fileSize / (1024 * 1024)).toFixed(2)} MB | Uploaded by {document.uploadedBy.name}
                   </p>
                   <p className="mt-1 text-xs text-slate-400">{formatDateTime(document.createdAt)}</p>
-                  <a href={document.fileUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex text-xs font-semibold text-sky-300 hover:text-sky-200">
+                  <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="mt-1 inline-flex text-xs font-semibold text-sky-300 hover:text-sky-200">
                     Open document
                   </a>
                 </li>

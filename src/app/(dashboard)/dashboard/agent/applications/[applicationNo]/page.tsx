@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ApplicationStateBreakdown } from '@/components/dashboard/agent/application-state-badges';
 import { getCurrentUser } from '@/lib/auth';
 import { APPLICATION_STATUS_LABELS } from '@/lib/application-status';
+import { getDocumentDownloadHref } from '@/lib/document-access';
 import { getCyberAgentApplicationDetail } from '@/lib/cyber-agent';
 import { formatSubmittedFieldValue, getFieldSection, parseFieldValidation } from '@/lib/dynamic-service';
 
@@ -167,7 +168,7 @@ export default async function CyberAgentApplicationDetailsPage({ params }: Detai
                   <p className="mt-1 text-xs text-emerald-800">
                     {document.serviceDocumentRule?.name ?? 'Final output'} | Uploaded on {formatDateTime(document.createdAt)}
                   </p>
-                  <a href={document.fileUrl} target="_blank" rel="noreferrer" className="mt-1 inline-flex text-xs font-semibold text-emerald-800 hover:text-emerald-950">
+                  <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="mt-1 inline-flex text-xs font-semibold text-emerald-800 hover:text-emerald-950">
                     Open completed document
                   </a>
                 </li>
@@ -220,7 +221,7 @@ export default async function CyberAgentApplicationDetailsPage({ params }: Detai
                     {document.serviceDocumentRule?.name ?? (document.isFinalOutput ? 'Final output document' : 'Unmapped document')} | {(document.fileSize / (1024 * 1024)).toFixed(2)} MB | Uploaded by {document.uploadedBy.name}
                   </p>
                   <p className="mt-1 text-xs text-slate-400">Uploaded at {formatDateTime(document.createdAt)}</p>
-                  <a href={document.fileUrl} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-xs font-semibold text-sky-300 hover:text-sky-200">
+                  <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-xs font-semibold text-sky-300 hover:text-sky-200">
                     Open document
                   </a>
                 </li>
@@ -304,7 +305,7 @@ export default async function CyberAgentApplicationDetailsPage({ params }: Detai
                     <ul className="mt-1 space-y-1 text-sm text-slate-300">
                       {uploadedDocuments.map((document) => (
                         <li key={document.id}>
-                          Uploaded: <a href={document.fileUrl} target="_blank" rel="noreferrer" className="text-sky-300 hover:text-sky-200">{document.fileName}</a>
+                          Uploaded: <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="text-sky-300 hover:text-sky-200">{document.fileName}</a>
                         </li>
                       ))}
                     </ul>
@@ -321,7 +322,7 @@ export default async function CyberAgentApplicationDetailsPage({ params }: Detai
                 <ul className="mt-1 space-y-1 text-sm text-emerald-900">
                   {finalOutputDocuments.map((document) => (
                     <li key={document.id}>
-                      Available: <a href={document.fileUrl} target="_blank" rel="noreferrer" className="text-emerald-800 hover:text-emerald-950">{document.fileName}</a>
+                      Available: <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="text-emerald-800 hover:text-emerald-950">{document.fileName}</a>
                     </li>
                   ))}
                 </ul>

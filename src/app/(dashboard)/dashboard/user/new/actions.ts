@@ -7,6 +7,7 @@ import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import { persistUploadFile, validateDocumentFiles } from '@/lib/document-upload';
 import { calculateAgeFromDate, parseFieldValidation, toNumericValue } from '@/lib/dynamic-service';
+import { createApplicationNotification, createNotification, getProcessorUnassignedHref } from '@/lib/notifications';
 import { prisma } from '@/lib/prisma';
 
 function parseFieldValue(type: FieldType, rawValue: string) {
@@ -330,6 +331,58 @@ export async function createUserApplication(formData: FormData) {
             : 'Saved as draft by citizen.',
     },
   });
+
+  if (toStatus === 'SUBMITTED') {
+    const processors = await prisma.user.findMany({
+      where: {
+        role: 'PROCESSOR',
+        isActive: true,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    await Promise.all(
+      processors.map((processor) =>
+        createNotification({
+          userId: processor.id,
+          title: 'New submitted application',
+          message: `${effectiveApplicationNo} is available in the Unassigned Pool.`,
+          type: 'application_submitted',
+          applicationId: persistedApplication.id,
+          applicationNo: effectiveApplicationNo,
+          href: getProcessorUnassignedHref(),
+        }),
+      ),
+    );
+  }
+
+  if (toStatus === 'CORRECTED') {
+    const assignment = await prisma.assignment.findFirst({
+      where: {
+        applicationId: persistedApplication.id,
+      },
+      orderBy: {
+        assignedAt: 'desc',
+      },
+      select: {
+        processorId: true,
+      },
+    });
+
+    if (assignment) {
+      await createApplicationNotification({
+        userId: assignment.processorId,
+        role: 'PROCESSOR',
+        title: 'Correction resubmitted',
+        message: `${effectiveApplicationNo} was corrected and resubmitted by the applicant.`,
+        type: 'application_corrected',
+        applicationId: persistedApplication.id,
+        applicationNo: effectiveApplicationNo,
+      });
+    }
+  }
 
   revalidatePath('/dashboard/user');
   revalidatePath('/dashboard/user/applications');

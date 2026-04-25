@@ -7,6 +7,7 @@ import { redirect } from 'next/navigation';
 import { getCurrentUser, hashPassword } from '@/lib/auth';
 import { persistUploadFile, validateDocumentFiles } from '@/lib/document-upload';
 import { calculateAgeFromDate, parseFieldValidation, toNumericValue } from '@/lib/dynamic-service';
+import { createApplicationNotification, createNotification, getProcessorUnassignedHref } from '@/lib/notifications';
 import { prisma } from '@/lib/prisma';
 
 function normalizePhone(value: string) {
@@ -385,6 +386,58 @@ export async function createCyberAgentApplication(formData: FormData) {
             : 'Saved as draft by cyber agent.',
     },
   });
+
+  if (toStatus === 'SUBMITTED') {
+    const processors = await prisma.user.findMany({
+      where: {
+        role: 'PROCESSOR',
+        isActive: true,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    await Promise.all(
+      processors.map((processor) =>
+        createNotification({
+          userId: processor.id,
+          title: 'New submitted application',
+          message: `${effectiveApplicationNo} is available in the Unassigned Pool.`,
+          type: 'application_submitted',
+          applicationId: persistedApplication.id,
+          applicationNo: effectiveApplicationNo,
+          href: getProcessorUnassignedHref(),
+        }),
+      ),
+    );
+  }
+
+  if (toStatus === 'CORRECTED') {
+    const assignment = await prisma.assignment.findFirst({
+      where: {
+        applicationId: persistedApplication.id,
+      },
+      orderBy: {
+        assignedAt: 'desc',
+      },
+      select: {
+        processorId: true,
+      },
+    });
+
+    if (assignment) {
+      await createApplicationNotification({
+        userId: assignment.processorId,
+        role: 'PROCESSOR',
+        title: 'Correction resubmitted',
+        message: `${effectiveApplicationNo} was corrected and resubmitted by the cyber agent.`,
+        type: 'application_corrected',
+        applicationId: persistedApplication.id,
+        applicationNo: effectiveApplicationNo,
+      });
+    }
+  }
 
   revalidatePath('/dashboard/agent');
   revalidatePath('/dashboard/agent/applications');
