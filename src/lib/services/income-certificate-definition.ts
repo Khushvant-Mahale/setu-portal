@@ -102,7 +102,7 @@ export const INCOME_CERTIFICATE_FIELDS: ServiceFieldDefinition[] = [
     isActive: true,
     sortOrder: 4,
     validation: sectionValidation('Applicant & Certificate Type', {
-      helperNote: 'Transliteration automation placeholder is intentionally scaffolded.',
+      helperNote: 'Enter Marathi name manually for now.',
     }),
   },
   {
@@ -194,7 +194,7 @@ export const INCOME_CERTIFICATE_FIELDS: ServiceFieldDefinition[] = [
       dependency: {
         fieldKey: 'district',
       },
-      helperNote: 'Taluka dependency scaffold is active and ready for master data swap.',
+      helperNote: 'Select district first to choose the correct taluka.',
     }),
   },
   {
@@ -219,7 +219,7 @@ export const INCOME_CERTIFICATE_FIELDS: ServiceFieldDefinition[] = [
       dependency: {
         fieldKey: 'taluka',
       },
-      helperNote: 'Village dependency scaffold is active and ready for master data swap.',
+      helperNote: 'Select taluka first to choose the correct village or town.',
     }),
   },
   {

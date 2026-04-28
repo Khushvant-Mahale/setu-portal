@@ -119,6 +119,16 @@ export async function claimProcessorApplication(formData: FormData) {
       },
     });
 
+    await transaction.applicationStatusLog.create({
+      data: {
+        applicationId: application.id,
+        fromStatus: application.currentStatus,
+        toStatus: application.currentStatus,
+        changedById: user.id,
+        note: `Claimed / assigned to processor ${user.name}.`,
+      },
+    });
+
     return {
       claimed: true,
       assignmentId: assignment.id,
@@ -294,15 +304,15 @@ export async function updateProcessorApplication(formData: FormData) {
     }
   }
 
-  if (uploadedDocumentsPayload.length > 0) {
-    await prisma.document.createMany({
-      data: uploadedDocumentsPayload,
-    });
-  }
-
   const isTerminalStatus = targetStatus === 'COMPLETED' || targetStatus === 'REJECTED';
 
   await prisma.$transaction(async (transaction) => {
+    if (uploadedDocumentsPayload.length > 0) {
+      await transaction.document.createMany({
+        data: uploadedDocumentsPayload,
+      });
+    }
+
     await transaction.application.update({
       where: {
         id: application.id,
@@ -360,7 +370,7 @@ export async function updateProcessorApplication(formData: FormData) {
   };
 
   const notifySubmittingAgent = async (title: string, message: string, type: string) => {
-    if (!application.submittedById) {
+    if (!application.submittedById || application.submittedById === application.applicantId) {
       return;
     }
 
@@ -387,18 +397,13 @@ export async function updateProcessorApplication(formData: FormData) {
       notifyApplicant('Application completed', `${application.applicationNo} has been completed and the final output is ready.`, 'application_completed'),
       notifySubmittingAgent('Application completed', `${application.applicationNo} has been completed and the final output is ready.`, 'application_completed'),
     ]);
+  }
 
-    if (uploadedDocumentsPayload.some((document) => document.isFinalOutput) && application.submittedById) {
-      await createApplicationNotification({
-        userId: application.submittedById,
-        role: 'CYBER_AGENT',
-        title: 'Final output uploaded',
-        message: `Final output files were uploaded for ${application.applicationNo}.`,
-        type: 'final_output_uploaded',
-        applicationId: application.id,
-        applicationNo: application.applicationNo,
-      });
-    }
+  if (uploadedDocumentsPayload.some((document) => document.isFinalOutput)) {
+    await Promise.all([
+      notifyApplicant('Final document uploaded', `The completed document for ${application.applicationNo} is available for secure download.`, 'final_output_uploaded'),
+      notifySubmittingAgent('Final document uploaded', `The completed document for ${application.applicationNo} is available for secure download.`, 'final_output_uploaded'),
+    ]);
   }
 
   if (targetStatus === 'REJECTED') {
@@ -412,6 +417,11 @@ export async function updateProcessorApplication(formData: FormData) {
   revalidatePath(`/dashboard/processor/assigned/${application.applicationNo}`);
   revalidatePath('/dashboard/agent/applications');
   revalidatePath(`/dashboard/agent/applications/${application.applicationNo}`);
+  revalidatePath('/dashboard/user/applications');
+  revalidatePath(`/dashboard/user/applications/${application.applicationNo}`);
+  revalidatePath('/dashboard/admin/applications');
+  revalidatePath(`/dashboard/admin/applications/${application.applicationNo}`);
+  revalidatePath('/dashboard/admin/reports');
 
   redirect(`/dashboard/processor/assigned/${application.applicationNo}?success=Status+updated+successfully`);
 }

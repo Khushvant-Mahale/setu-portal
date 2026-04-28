@@ -8,6 +8,15 @@ import { AuthFormMessage } from '@/components/auth/auth-form-message';
 import { AuthShell } from '@/components/auth/auth-shell';
 
 type RegisterRole = 'USER' | 'CYBER_AGENT';
+const STRONG_PASSWORD_HINT = 'Use at least 8 characters with uppercase, lowercase, number, and special character.';
+
+const passwordChecks = [
+  { key: 'length', label: 'At least 8 characters', test: (value: string) => value.length >= 8 },
+  { key: 'uppercase', label: 'One uppercase letter', test: (value: string) => /[A-Z]/.test(value) },
+  { key: 'lowercase', label: 'One lowercase letter', test: (value: string) => /[a-z]/.test(value) },
+  { key: 'number', label: 'One number', test: (value: string) => /\d/.test(value) },
+  { key: 'special', label: 'One special character', test: (value: string) => /[^A-Za-z0-9]/.test(value) },
+] as const;
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -19,6 +28,7 @@ export default function RegisterPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const showPasswordChecklist = password.length > 0;
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -32,6 +42,17 @@ export default function RegisterPage() {
 
     if (password !== confirmPassword) {
       setError('Password and confirm password do not match.');
+      return;
+    }
+
+    if (
+      password.length < 8 ||
+      !/[A-Z]/.test(password) ||
+      !/[a-z]/.test(password) ||
+      !/\d/.test(password) ||
+      !/[^A-Za-z0-9]/.test(password)
+    ) {
+      setError(STRONG_PASSWORD_HINT);
       return;
     }
 
@@ -128,9 +149,25 @@ export default function RegisterPage() {
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               autoComplete="new-password"
-              placeholder="At least 8 characters"
+              minLength={8}
+              placeholder="Create a strong password"
               required
             />
+            {showPasswordChecklist ? (
+              <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                <div className="space-y-1.5 text-xs">
+                  {passwordChecks.map((check) => {
+                    const passed = check.test(password);
+                    return (
+                      <p key={check.key} className={passed ? 'text-emerald-700' : 'text-slate-500'}>
+                        <span className="mr-2 inline-block w-4 font-semibold">{passed ? '✓' : '•'}</span>
+                        {check.label}
+                      </p>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
           </AuthField>
 
           <AuthField label="Confirm password">
@@ -145,7 +182,7 @@ export default function RegisterPage() {
           </AuthField>
         </div>
 
-        {error && !error.toLowerCase().includes('mobile') ? <AuthFormMessage type="error" message={error} /> : null}
+        {error && !error.toLowerCase().includes('mobile') && error !== STRONG_PASSWORD_HINT ? <AuthFormMessage type="error" message={error} /> : null}
         {success ? <AuthFormMessage type="success" message={success} /> : null}
 
         <button

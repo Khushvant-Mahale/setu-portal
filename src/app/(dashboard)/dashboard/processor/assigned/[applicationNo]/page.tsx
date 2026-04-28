@@ -127,8 +127,10 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
   const finalOutputRules = application.service.documents.filter((rule) => rule.category === 'FINAL_OUTPUT');
   const nextStatusOptions = PROCESSOR_REVIEW_OPTIONS.filter((option) => option.value !== application.currentStatus);
   const finalOutputDocuments = application.documents.filter((document) => document.isFinalOutput);
+  const inputDocuments = application.documents.filter((document) => !document.isFinalOutput);
   const hasActiveAssignment = application.assignments.some((assignment) => assignment.isActive);
   const latestAssignment = application.assignments[0];
+  const canUpdateApplication = application.currentStatus !== 'COMPLETED' && application.currentStatus !== 'REJECTED';
 
   return (
     <section className="space-y-5">
@@ -150,10 +152,19 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
 
       {application.currentStatus === 'COMPLETED' ? (
         <section className="rounded-2xl border border-emerald-300/70 bg-emerald-50 p-4 text-emerald-950">
-          <p className="text-xs uppercase tracking-[0.12em] text-emerald-700">Completed Output</p>
+          <p className="text-xs uppercase tracking-[0.12em] text-emerald-700">Final Document Ready</p>
           <p className="mt-2 text-sm text-emerald-900">
             <span className="font-semibold text-emerald-950">Current state:</span> Completed
           </p>
+          <p className="mt-2 text-sm text-emerald-900">
+            <span className="font-semibold text-emerald-950">Completed on:</span>{' '}
+            {application.completedAt ? formatDateTime(application.completedAt) : 'Completion date not recorded'}
+          </p>
+          {application.remarks ? (
+            <p className="mt-2 text-sm text-emerald-900">
+              <span className="font-semibold text-emerald-950">Completion remark:</span> {application.remarks}
+            </p>
+          ) : null}
           {finalOutputDocuments.length > 0 ? (
             <ul className="mt-3 space-y-2 text-sm">
               {finalOutputDocuments.map((document) => (
@@ -162,8 +173,8 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
                   <p className="mt-1 text-xs text-emerald-800">
                     {document.serviceDocumentRule?.name ?? 'Final output'} | Uploaded on {formatDateTime(document.createdAt)}
                   </p>
-                  <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="mt-1 inline-flex text-xs font-semibold text-emerald-800 hover:text-emerald-950">
-                    Open completed document
+                  <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="mt-2 inline-flex rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800">
+                    Download final document
                   </a>
                 </li>
               ))}
@@ -233,11 +244,11 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
 
         <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
           <h4 className="text-lg font-semibold text-white">Uploaded Documents</h4>
-          {application.documents.length === 0 ? (
+          {inputDocuments.length === 0 ? (
             <p className="mt-3 text-sm text-slate-400">No uploaded documents available.</p>
           ) : (
             <ul className="mt-3 space-y-2 text-sm text-slate-300">
-              {application.documents.map((document) => (
+              {inputDocuments.map((document) => (
                 <li key={document.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
                   <p className="font-semibold text-slate-100">{document.fileName}</p>
                   <p className="mt-1 text-xs text-slate-400">
@@ -311,6 +322,7 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
         ))}
       </section>
 
+      {canUpdateApplication ? (
       <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
         <h4 className="text-lg font-semibold text-white">Review & Update Status</h4>
         <form action={updateProcessorApplication} className="mt-4 space-y-4" encType="multipart/form-data">
@@ -331,17 +343,18 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
           </label>
 
           <label className="text-xs text-slate-300">
-            <span className="mb-1 block uppercase tracking-[0.08em]">Remarks / correction notes</span>
+            <span className="mb-1 block uppercase tracking-[0.08em]">Review remarks / completion note</span>
             <textarea
               name="remarks"
               rows={4}
-              placeholder="Add processor review notes, correction instructions, or rejection reason."
+              placeholder="Add processor review notes, correction instructions, final completion remark, or rejection reason."
               className="w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-emerald-300"
             />
           </label>
 
           <section className="rounded-xl border border-dashed border-white/20 bg-white/5 p-4">
-            <p className="text-sm font-semibold text-slate-100">Final Output Upload</p>
+            <p className="text-sm font-semibold text-slate-100">Final Output / Completed Document</p>
+            <p className="mt-1 text-xs text-slate-400">Upload the completed certificate or final service document before marking the application as Completed.</p>
             {finalOutputRules.length > 0 ? (
               <div className="mt-3 space-y-3">
                 {finalOutputRules.map((rule) => (
@@ -383,6 +396,7 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
           </button>
         </form>
       </section>
+      ) : null}
 
       <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
         <h4 className="text-lg font-semibold text-white">Status Timeline</h4>

@@ -107,8 +107,10 @@ export default async function CyberAgentApplicationDetailsPage({ params }: Detai
 
   const sections = Array.from(sectionMap.entries());
   const finalOutputDocuments = application.documents.filter((document) => document.isFinalOutput);
+  const inputDocuments = application.documents.filter((document) => !document.isFinalOutput);
+  const inputDocumentRules = application.service.documents.filter((rule) => rule.category !== 'FINAL_OUTPUT');
 
-  const documentsByRule = application.documents.reduce((map, document) => {
+  const documentsByRule = inputDocuments.reduce((map, document) => {
     const key = document.serviceDocumentRuleId;
     if (!key) {
       return map;
@@ -156,10 +158,19 @@ export default async function CyberAgentApplicationDetailsPage({ params }: Detai
 
       {application.currentStatus === 'COMPLETED' ? (
         <section className="rounded-2xl border border-emerald-300/70 bg-emerald-50 p-4 text-emerald-950">
-          <p className="text-xs uppercase tracking-[0.12em] text-emerald-700">Completed Output</p>
+          <p className="text-xs uppercase tracking-[0.12em] text-emerald-700">Final Document Ready</p>
           <p className="mt-2 text-sm text-emerald-900">
             <span className="font-semibold text-emerald-950">Current state:</span> Completed
           </p>
+          <p className="mt-2 text-sm text-emerald-900">
+            <span className="font-semibold text-emerald-950">Completed on:</span>{' '}
+            {application.completedAt ? formatDateTime(application.completedAt) : 'Completion date not recorded'}
+          </p>
+          {application.remarks ? (
+            <p className="mt-2 text-sm text-emerald-900">
+              <span className="font-semibold text-emerald-950">Completion remark:</span> {application.remarks}
+            </p>
+          ) : null}
           {finalOutputDocuments.length > 0 ? (
             <ul className="mt-3 space-y-2 text-sm">
               {finalOutputDocuments.map((document) => (
@@ -168,8 +179,8 @@ export default async function CyberAgentApplicationDetailsPage({ params }: Detai
                   <p className="mt-1 text-xs text-emerald-800">
                     {document.serviceDocumentRule?.name ?? 'Final output'} | Uploaded on {formatDateTime(document.createdAt)}
                   </p>
-                  <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="mt-1 inline-flex text-xs font-semibold text-emerald-800 hover:text-emerald-950">
-                    Open completed document
+                  <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="mt-2 inline-flex rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800">
+                    Download final document
                   </a>
                 </li>
               ))}
@@ -210,15 +221,15 @@ export default async function CyberAgentApplicationDetailsPage({ params }: Detai
 
         <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5" id="documents">
           <h4 className="text-lg font-semibold text-white">Uploaded Documents</h4>
-          {application.documents.length === 0 ? (
+          {inputDocuments.length === 0 ? (
             <p className="mt-3 text-sm text-slate-400">No documents uploaded yet.</p>
           ) : (
             <ul className="mt-3 space-y-2 text-sm text-slate-300">
-              {application.documents.map((document) => (
+              {inputDocuments.map((document) => (
                 <li key={document.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
                   <p className="font-semibold text-slate-100">{document.fileName}</p>
                   <p className="mt-1 text-xs text-slate-400">
-                    {document.serviceDocumentRule?.name ?? (document.isFinalOutput ? 'Final output document' : 'Unmapped document')} | {(document.fileSize / (1024 * 1024)).toFixed(2)} MB | Uploaded by {document.uploadedBy.name}
+                    {document.serviceDocumentRule?.name ?? 'Unmapped document'} | {(document.fileSize / (1024 * 1024)).toFixed(2)} MB | Uploaded by {document.uploadedBy.name}
                   </p>
                   <p className="mt-1 text-xs text-slate-400">Uploaded at {formatDateTime(document.createdAt)}</p>
                   <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-xs font-semibold text-sky-300 hover:text-sky-200">
@@ -290,11 +301,11 @@ export default async function CyberAgentApplicationDetailsPage({ params }: Detai
 
       <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
         <h4 className="text-lg font-semibold text-white">Document Checklist</h4>
-        {application.service.documents.length === 0 ? (
+        {inputDocumentRules.length === 0 ? (
           <p className="mt-3 text-sm text-slate-400">No document rules configured for this service.</p>
         ) : (
           <ul className="mt-3 space-y-2 text-sm text-slate-300">
-            {application.service.documents.map((rule) => {
+            {inputDocumentRules.map((rule) => {
               const uploadedDocuments = documentsByRule.get(rule.id) ?? [];
 
               return (
@@ -315,19 +326,6 @@ export default async function CyberAgentApplicationDetailsPage({ params }: Detai
                 </li>
               );
             })}
-            {finalOutputDocuments.length > 0 ? (
-              <li className="rounded-lg border border-emerald-300/70 bg-emerald-50 px-3 py-2">
-                <p className="font-semibold text-emerald-900">Completed Output</p>
-                <p className="mt-1 text-xs text-emerald-700">Generated by processor</p>
-                <ul className="mt-1 space-y-1 text-sm text-emerald-900">
-                  {finalOutputDocuments.map((document) => (
-                    <li key={document.id}>
-                      Available: <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="text-emerald-800 hover:text-emerald-950">{document.fileName}</a>
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ) : null}
           </ul>
         )}
       </section>

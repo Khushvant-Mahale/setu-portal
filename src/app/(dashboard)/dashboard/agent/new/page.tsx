@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { createCyberAgentApplication } from '@/app/(dashboard)/dashboard/agent/new/actions';
 import { DynamicServiceFields } from '@/components/dashboard/agent/dynamic-service-fields';
 import { DocumentFileInput } from '@/components/dashboard/agent/document-file-input';
 import { getCurrentUser } from '@/lib/auth';
@@ -95,7 +96,7 @@ export default async function NewCyberAgentApplicationPage({ searchParams }: New
       ) : null}
 
       {selectedService ? (
-        <form action="/api/cyber-agent/applications" method="post" encType="multipart/form-data" className="space-y-5 rounded-2xl border border-white/10 bg-slate-900/70 p-5">
+        <form action={createCyberAgentApplication} method="post" encType="multipart/form-data" className="space-y-5 rounded-2xl border border-white/10 bg-slate-900/70 p-5">
           <input type="hidden" name="serviceId" value={selectedService.id} />
           {isEditableApplication ? <input type="hidden" name="applicationNo" value={editingApplicationNo} /> : null}
 

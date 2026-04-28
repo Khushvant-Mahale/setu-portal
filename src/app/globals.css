@@ -60,6 +60,7 @@ a {
   --gov-card-body: #334155;
   --gov-card-muted: #64748b;
   color: #1e293b;
+  color-scheme: light;
 }
 
 .gov-dashboard .rounded-3xl {
@@ -109,6 +110,15 @@ a {
   color: #1f2937 !important;
   border-color: #cfd8e3 !important;
   box-shadow: none !important;
+}
+
+.gov-dashboard input[type="date"] {
+  color-scheme: light;
+}
+
+.gov-dashboard input[type="date"]::-webkit-calendar-picker-indicator {
+  opacity: 1;
+  cursor: pointer;
 }
 
 .gov-dashboard input::placeholder,

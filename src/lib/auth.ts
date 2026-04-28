@@ -8,6 +8,10 @@ import { AUTH_COOKIE_NAME, decodeAuthToken, encodeAuthToken, SESSION_DURATION_SE
 
 const MIN_PASSWORD_LENGTH = 8;
 const REGISTERABLE_ROLES: Role[] = [Role.USER, Role.CYBER_AGENT];
+const UPPERCASE_REGEX = /[A-Z]/;
+const LOWERCASE_REGEX = /[a-z]/;
+const NUMBER_REGEX = /\d/;
+const SPECIAL_CHARACTER_REGEX = /[^A-Za-z0-9]/;
 
 export type AppUser = {
   id: string;
@@ -115,6 +119,22 @@ export async function verifyPassword(password: string, passwordHash: string) {
   return bcrypt.compare(password, passwordHash);
 }
 
+export function getStrongPasswordMessage() {
+  return `Password must be at least ${MIN_PASSWORD_LENGTH} characters and include uppercase, lowercase, number, and special character.`;
+}
+
+export function validateStrongPassword(password: string) {
+  if (!password || password.length < MIN_PASSWORD_LENGTH) {
+    return getStrongPasswordMessage();
+  }
+
+  if (!UPPERCASE_REGEX.test(password) || !LOWERCASE_REGEX.test(password) || !NUMBER_REGEX.test(password) || !SPECIAL_CHARACTER_REGEX.test(password)) {
+    return getStrongPasswordMessage();
+  }
+
+  return null;
+}
+
 export async function registerUser(payload: RegisterPayload): Promise<AuthResult<RegisteredUserResult>> {
   const name = payload.name.trim();
   const phone = normalizePhone(payload.phone);
@@ -132,8 +152,9 @@ export async function registerUser(payload: RegisterPayload): Promise<AuthResult
 
   const email = generateSystemEmail(phone);
 
-  if (!password || password.length < MIN_PASSWORD_LENGTH) {
-    return { ok: false, status: 400, error: `Password must be at least ${MIN_PASSWORD_LENGTH} characters.` };
+  const passwordValidationError = validateStrongPassword(password);
+  if (passwordValidationError) {
+    return { ok: false, status: 400, error: passwordValidationError };
   }
 
   if (password !== confirmPassword) {
@@ -267,14 +288,24 @@ export async function getCurrentUser() {
   return mapToAppUser(user);
 }
 
+export function getSessionCookieAttributes() {
+  const appUrl = process.env.APP_URL ?? process.env.NEXT_PUBLIC_APP_URL ?? '';
+  const isHttpsDeployment = appUrl.startsWith('https://');
+  const forceSecureCookie = process.env.AUTH_COOKIE_SECURE === 'true';
+
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production' && (isHttpsDeployment || forceSecureCookie),
+    sameSite: 'lax' as const,
+    path: '/',
+  };
+}
+
 export function getSessionCookieConfig(token: string) {
   return {
     name: AUTH_COOKIE_NAME,
     value: token,
-    httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax' as const,
-    path: '/',
+    ...getSessionCookieAttributes(),
     maxAge: SESSION_DURATION_SECONDS,
   };
 }

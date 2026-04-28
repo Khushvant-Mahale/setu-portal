@@ -1,10 +1,10 @@
 'use server';
 
-import { DocumentCategory, FieldType, Role, type Prisma } from '@prisma/client';
+import { DocumentCategory, FieldType, Prisma, Role } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { getCurrentUser } from '@/lib/auth';
+import { getCurrentUser, hashPassword, validateStrongPassword } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import {
   INCOME_CERTIFICATE_DOCUMENTS,
@@ -13,6 +13,7 @@ import {
 } from '@/lib/services/income-certificate-definition';
 
 type ParsedServiceField = {
+  id?: string;
   label: string;
   key: string;
   fieldType: FieldType;
@@ -27,6 +28,7 @@ type ParsedServiceField = {
 };
 
 type ParsedDocumentRule = {
+  id?: string;
   name: string;
   key: string;
   category: DocumentCategory;
@@ -120,6 +122,7 @@ function parseDocumentCategory(raw: unknown) {
 function parseFieldsJson(raw: string): ParsedServiceField[] {
   return parseJsonArray(raw).map((item, index) => {
     const record = item as Record<string, unknown>;
+    const id = typeof record.id === 'string' && record.id.trim() ? record.id.trim() : undefined;
     const label = String(record.label ?? '').trim();
     const key = String(record.key ?? '')
       .trim()
@@ -132,6 +135,7 @@ function parseFieldsJson(raw: string): ParsedServiceField[] {
     }
 
     return {
+      id,
       label,
       key,
       fieldType: parseFieldType(record.fieldType),
@@ -150,6 +154,7 @@ function parseFieldsJson(raw: string): ParsedServiceField[] {
 function parseDocumentsJson(raw: string): ParsedDocumentRule[] {
   return parseJsonArray(raw).map((item, index) => {
     const record = item as Record<string, unknown>;
+    const id = typeof record.id === 'string' && record.id.trim() ? record.id.trim() : undefined;
     const name = String(record.name ?? '').trim();
     const key = String(record.key ?? '')
       .trim()
@@ -166,6 +171,7 @@ function parseDocumentsJson(raw: string): ParsedDocumentRule[] {
       : ['application/pdf', 'image/jpeg', 'image/png'];
 
     return {
+      id,
       name,
       key,
       category: parseDocumentCategory(record.category),
@@ -178,6 +184,14 @@ function parseDocumentsJson(raw: string): ParsedDocumentRule[] {
   });
 }
 
+function withStatusMessage(redirectTo: string, status: 'success' | 'error', message: string) {
+  const [pathname, queryString = ''] = redirectTo.split('?');
+  const params = new URLSearchParams(queryString);
+  params.set('status', status);
+  params.set('message', message);
+  return `${pathname}?${params.toString()}`;
+}
+
 export async function createAdminService(formData: FormData) {
   const user = await getCurrentUser();
 
@@ -185,6 +199,7 @@ export async function createAdminService(formData: FormData) {
     redirect('/login');
   }
 
+  const redirectTo = String(formData.get('redirectTo') ?? '/dashboard/admin/services').trim() || '/dashboard/admin/services';
   const code = normalizeCode(String(formData.get('code') ?? ''));
   const name = String(formData.get('name') ?? '').trim();
   const description = String(formData.get('description') ?? '').trim() || null;
@@ -193,7 +208,7 @@ export async function createAdminService(formData: FormData) {
   const documentsJsonRaw = String(formData.get('documentsJson') ?? '').trim();
 
   if (!code || !name) {
-    redirect('/dashboard/admin?status=error&message=Code+and+name+are+required');
+    redirect(`${redirectTo}?status=error&message=Code+and+name+are+required`);
   }
 
   try {
@@ -221,20 +236,259 @@ export async function createAdminService(formData: FormData) {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unable to create service';
-    redirect(`/dashboard/admin?status=error&message=${encodeURIComponent(message)}`);
+    redirect(`${redirectTo}?status=error&message=${encodeURIComponent(message)}`);
   }
 
   revalidatePath('/dashboard/admin');
+  revalidatePath('/dashboard/admin/services');
   revalidatePath('/dashboard/agent/new');
-  redirect('/dashboard/admin?status=success&message=Service+created+successfully');
+  revalidatePath('/dashboard/user/new');
+  redirect(`${redirectTo}?status=success&message=Service+created+successfully`);
 }
 
-export async function installIncomeCertificateService() {
+export async function updateAdminService(formData: FormData) {
   const user = await getCurrentUser();
 
   if (!user || user.role !== 'ADMIN') {
     redirect('/login');
   }
+
+  const serviceId = String(formData.get('serviceId') ?? '').trim();
+  const redirectTo = String(formData.get('redirectTo') ?? `/dashboard/admin/services/${serviceId}/edit`).trim() || `/dashboard/admin/services/${serviceId}/edit`;
+  const code = normalizeCode(String(formData.get('code') ?? ''));
+  const name = String(formData.get('name') ?? '').trim();
+  const description = String(formData.get('description') ?? '').trim() || null;
+  const turnaroundDays = parseNumber(formData.get('turnaroundDays'));
+  const isActive = String(formData.get('isActive') ?? 'true') !== 'false';
+  const fieldsJsonRaw = String(formData.get('fieldsJson') ?? '').trim();
+  const documentsJsonRaw = String(formData.get('documentsJson') ?? '').trim();
+
+  if (!serviceId || !code || !name) {
+    redirect(withStatusMessage(redirectTo, 'error', 'Service code and name are required'));
+  }
+
+  const existingService = await prisma.service.findUnique({
+    where: {
+      id: serviceId,
+    },
+    include: {
+      fields: {
+        select: {
+          id: true,
+          isActive: true,
+        },
+      },
+      documents: {
+        select: {
+          id: true,
+        },
+      },
+    },
+  });
+
+  if (!existingService) {
+    redirect(withStatusMessage('/dashboard/admin/services', 'error', 'Selected service was not found'));
+  }
+
+  const codeOwner = await prisma.service.findFirst({
+    where: {
+      code,
+      id: {
+        not: serviceId,
+      },
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  if (codeOwner) {
+    redirect(withStatusMessage(redirectTo, 'error', 'Another service already uses this service code'));
+  }
+
+  try {
+    const fields = fieldsJsonRaw ? parseFieldsJson(fieldsJsonRaw) : [];
+    const documents = documentsJsonRaw ? parseDocumentsJson(documentsJsonRaw) : [];
+    const seenFieldKeys = new Set<string>();
+    const seenDocumentKeys = new Set<string>();
+
+    fields.forEach((field) => {
+      if (seenFieldKeys.has(field.key)) {
+        throw new Error(`Duplicate field key found: ${field.key}`);
+      }
+      seenFieldKeys.add(field.key);
+    });
+
+    documents.forEach((document) => {
+      if (seenDocumentKeys.has(document.key)) {
+        throw new Error(`Duplicate document key found: ${document.key}`);
+      }
+      seenDocumentKeys.add(document.key);
+    });
+
+    await prisma.$transaction(async (transaction) => {
+      await transaction.service.update({
+        where: {
+          id: serviceId,
+        },
+        data: {
+          code,
+          name,
+          description,
+          turnaroundDays,
+          isActive,
+        },
+      });
+
+      const existingFieldIds = new Set(existingService.fields.map((field) => field.id));
+      const submittedExistingFieldIds = new Set<string>();
+
+      for (const field of fields) {
+        const { id, ...fieldData } = field;
+
+        if (id && existingFieldIds.has(id)) {
+          submittedExistingFieldIds.add(id);
+          await transaction.serviceField.update({
+            where: {
+              id,
+            },
+            data: {
+              ...fieldData,
+              isActive: true,
+            },
+          });
+        } else {
+          await transaction.serviceField.create({
+            data: {
+              serviceId,
+              ...fieldData,
+              isActive: true,
+            },
+          });
+        }
+      }
+
+      const removedActiveFieldIds = existingService.fields
+        .filter((field) => field.isActive && !submittedExistingFieldIds.has(field.id))
+        .map((field) => field.id);
+
+      if (removedActiveFieldIds.length > 0) {
+        await transaction.serviceField.updateMany({
+          where: {
+            serviceId,
+            id: {
+              in: removedActiveFieldIds,
+            },
+          },
+          data: {
+            isActive: false,
+          },
+        });
+      }
+
+      const existingDocumentIds = new Set(existingService.documents.map((document) => document.id));
+
+      for (const document of documents) {
+        const { id, ...documentData } = document;
+
+        if (id && existingDocumentIds.has(id)) {
+          await transaction.serviceDocumentRule.update({
+            where: {
+              id,
+            },
+            data: documentData,
+          });
+        } else {
+          await transaction.serviceDocumentRule.create({
+            data: {
+              serviceId,
+              ...documentData,
+            },
+          });
+        }
+      }
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      redirect(withStatusMessage(redirectTo, 'error', 'A field or document key already exists for this service'));
+    }
+
+    const message = error instanceof Error ? error.message : 'Unable to update service';
+    redirect(withStatusMessage(redirectTo, 'error', message));
+  }
+
+  revalidatePath('/dashboard/admin');
+  revalidatePath('/dashboard/admin/services');
+  revalidatePath(`/dashboard/admin/services/${serviceId}`);
+  revalidatePath(`/dashboard/admin/services/${serviceId}/edit`);
+  revalidatePath('/dashboard/agent/new');
+  revalidatePath('/dashboard/user/new');
+  redirect(withStatusMessage(`/dashboard/admin/services/${serviceId}/edit`, 'success', 'Service updated successfully'));
+}
+
+export async function toggleAdminServiceStatus(formData: FormData) {
+  const user = await getCurrentUser();
+
+  if (!user || user.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const serviceId = String(formData.get('serviceId') ?? '').trim();
+  const redirectTo = String(formData.get('redirectTo') ?? '/dashboard/admin/services').trim() || '/dashboard/admin/services';
+  const nextIsActiveRaw = String(formData.get('nextIsActive') ?? '').trim();
+
+  if (!serviceId) {
+    redirect(withStatusMessage('/dashboard/admin/services', 'error', 'Selected service was not found'));
+  }
+
+  const service = await prisma.service.findUnique({
+    where: {
+      id: serviceId,
+    },
+    select: {
+      id: true,
+      name: true,
+      isActive: true,
+    },
+  });
+
+  if (!service) {
+    redirect(withStatusMessage('/dashboard/admin/services', 'error', 'Selected service was not found'));
+  }
+
+  const nextIsActive = nextIsActiveRaw ? nextIsActiveRaw === 'true' : !service.isActive;
+
+  try {
+    await prisma.service.update({
+      where: {
+        id: serviceId,
+      },
+      data: {
+        isActive: nextIsActive,
+      },
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to update service status';
+    redirect(withStatusMessage(redirectTo, 'error', message));
+  }
+
+  revalidatePath('/dashboard/admin');
+  revalidatePath('/dashboard/admin/services');
+  revalidatePath(`/dashboard/admin/services/${serviceId}`);
+  revalidatePath(`/dashboard/admin/services/${serviceId}/edit`);
+  revalidatePath('/dashboard/agent/new');
+  revalidatePath('/dashboard/user/new');
+  redirect(withStatusMessage(redirectTo, 'success', `${service.name} has been ${nextIsActive ? 'activated' : 'deactivated'}`));
+}
+
+export async function installIncomeCertificateService(formData?: FormData) {
+  const user = await getCurrentUser();
+
+  if (!user || user.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const redirectTo = String(formData?.get('redirectTo') ?? '/dashboard/admin').trim() || '/dashboard/admin';
 
   try {
     const existing = await prisma.service.findUnique({
@@ -254,7 +508,7 @@ export async function installIncomeCertificateService() {
 
     if (existing?.applications.length) {
       redirect(
-        '/dashboard/admin?status=error&message=Income+Certificate+service+already+has+applications.+Create+a+new+service+version+instead+of+reinstalling+it',
+        `${redirectTo}?status=error&message=Income+Certificate+service+already+has+applications.+Create+a+new+service+version+instead+of+reinstalling+it`,
       );
     }
 
@@ -306,12 +560,14 @@ export async function installIncomeCertificateService() {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unable to install Income Certificate service';
-    redirect(`/dashboard/admin?status=error&message=${encodeURIComponent(message)}`);
+    redirect(`${redirectTo}?status=error&message=${encodeURIComponent(message)}`);
   }
 
   revalidatePath('/dashboard/admin');
+  revalidatePath('/dashboard/admin/services');
   revalidatePath('/dashboard/agent/new');
-  redirect('/dashboard/admin?status=success&message=Income+Certificate+service+installed');
+  revalidatePath('/dashboard/user/new');
+  redirect(`${redirectTo}?status=success&message=Income+Certificate+service+installed`);
 }
 
 export async function createInternalUser(formData: FormData) {
@@ -335,8 +591,9 @@ export async function createInternalUser(formData: FormData) {
     redirect('/dashboard/admin/users?status=error&message=Invalid+role+selected');
   }
 
-  if (password.length < 8) {
-    redirect('/dashboard/admin/users?status=error&message=Password+must+be+at+least+8+characters');
+  const passwordValidationError = validateStrongPassword(password);
+  if (passwordValidationError) {
+    redirect(`/dashboard/admin/users?status=error&message=${encodeURIComponent(passwordValidationError)}`);
   }
 
   const email = normalizeEmail(phone);
@@ -355,20 +612,233 @@ export async function createInternalUser(formData: FormData) {
     redirect('/dashboard/admin/users?status=error&message=User+with+this+mobile+number+already+exists');
   }
 
-  const passwordHash = await bcrypt.hash(password, 12);
+  try {
+    const passwordHash = await bcrypt.hash(password, 12);
 
-  await prisma.user.create({
-    data: {
-      name,
-      phone,
-      email,
-      passwordHash,
-      role: roleValue,
-      isActive,
-    },
-  });
+    await prisma.user.create({
+      data: {
+        name,
+        phone,
+        email,
+        passwordHash,
+        role: roleValue,
+        isActive,
+      },
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      redirect('/dashboard/admin/users?status=error&message=User+with+this+mobile+number+or+email+already+exists');
+    }
+
+    const message = error instanceof Error ? error.message : 'Unable to create internal user';
+    redirect(`/dashboard/admin/users?status=error&message=${encodeURIComponent(message)}`);
+  }
 
   revalidatePath('/dashboard/admin/users');
   revalidatePath('/dashboard/admin');
   redirect(`/dashboard/admin/users?status=success&message=${encodeURIComponent(`${roleValue.replace(/_/g, ' ')} account created successfully`)}`);
+}
+
+export async function updateInternalUser(formData: FormData) {
+  const currentUser = await getCurrentUser();
+
+  if (!currentUser || currentUser.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const userId = String(formData.get('userId') ?? '').trim();
+  const redirectTo = String(formData.get('redirectTo') ?? `/dashboard/admin/users/${userId}/edit`).trim() || `/dashboard/admin/users/${userId}/edit`;
+  const name = String(formData.get('name') ?? '').trim();
+  const phone = normalizePhone(String(formData.get('phone') ?? ''));
+  const roleValue = String(formData.get('role') ?? '');
+  const isActive = String(formData.get('isActive') ?? 'true') !== 'false';
+
+  if (!userId || !name || !phone || !roleValue) {
+    redirect(withStatusMessage(redirectTo, 'error', 'Name, mobile number, and role are required'));
+  }
+
+  if (!isInternalUserRole(roleValue)) {
+    redirect(withStatusMessage(redirectTo, 'error', 'Invalid internal role selected'));
+  }
+
+  const targetUser = await prisma.user.findUnique({
+    where: {
+      id: userId,
+    },
+    select: {
+      id: true,
+      email: true,
+      phone: true,
+      role: true,
+      isActive: true,
+    },
+  });
+
+  if (!targetUser || !isInternalUserRole(targetUser.role)) {
+    redirect(withStatusMessage('/dashboard/admin/users', 'error', 'Selected internal user was not found'));
+  }
+
+  if (currentUser.id === userId && !isActive) {
+    redirect(withStatusMessage(redirectTo, 'error', 'You cannot deactivate your own admin account'));
+  }
+
+  const email = normalizeEmail(phone);
+  const existingUser = await prisma.user.findFirst({
+    where: {
+      id: {
+        not: userId,
+      },
+      OR: [{ phone }, { email }],
+    },
+    select: {
+      id: true,
+    },
+  });
+
+  if (existingUser) {
+    redirect(withStatusMessage(redirectTo, 'error', 'Another internal user already uses this mobile number'));
+  }
+
+  try {
+    await prisma.user.update({
+      where: {
+        id: userId,
+      },
+      data: {
+        name,
+        phone,
+        email,
+        role: roleValue,
+        isActive,
+      },
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      redirect(withStatusMessage(redirectTo, 'error', 'Another internal user already uses this mobile number or email'));
+    }
+
+    const message = error instanceof Error ? error.message : 'Unable to update internal user';
+    redirect(withStatusMessage(redirectTo, 'error', message));
+  }
+
+  revalidatePath('/dashboard/admin');
+  revalidatePath('/dashboard/admin/users');
+  revalidatePath(`/dashboard/admin/users/${userId}/edit`);
+  redirect(withStatusMessage(redirectTo, 'success', 'Internal user details updated successfully'));
+}
+
+export async function resetInternalUserPassword(formData: FormData) {
+  const currentUser = await getCurrentUser();
+
+  if (!currentUser || currentUser.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const userId = String(formData.get('userId') ?? '').trim();
+  const redirectTo = String(formData.get('redirectTo') ?? `/dashboard/admin/users/${userId}/edit`).trim() || `/dashboard/admin/users/${userId}/edit`;
+  const password = String(formData.get('password') ?? '');
+  const confirmPassword = String(formData.get('confirmPassword') ?? '');
+
+  if (!userId || !password || !confirmPassword) {
+    redirect(withStatusMessage(redirectTo, 'error', 'New password and confirm password are required'));
+  }
+
+  const passwordValidationError = validateStrongPassword(password);
+  if (passwordValidationError) {
+    redirect(withStatusMessage(redirectTo, 'error', passwordValidationError));
+  }
+
+  if (password !== confirmPassword) {
+    redirect(withStatusMessage(redirectTo, 'error', 'Password and confirm password do not match'));
+  }
+
+  const targetUser = await prisma.user.findUnique({
+    where: {
+      id: userId,
+    },
+    select: {
+      id: true,
+      role: true,
+    },
+  });
+
+  if (!targetUser || !isInternalUserRole(targetUser.role)) {
+    redirect(withStatusMessage('/dashboard/admin/users', 'error', 'Selected internal user was not found'));
+  }
+
+  try {
+    const passwordHash = await hashPassword(password);
+    await prisma.user.update({
+      where: {
+        id: userId,
+      },
+      data: {
+        passwordHash,
+      },
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to reset password';
+    redirect(withStatusMessage(redirectTo, 'error', message));
+  }
+
+  revalidatePath('/dashboard/admin/users');
+  revalidatePath(`/dashboard/admin/users/${userId}/edit`);
+  redirect(withStatusMessage(redirectTo, 'success', 'Password reset successfully'));
+}
+
+export async function toggleInternalUserStatus(formData: FormData) {
+  const currentUser = await getCurrentUser();
+
+  if (!currentUser || currentUser.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const userId = String(formData.get('userId') ?? '').trim();
+  const redirectTo = String(formData.get('redirectTo') ?? '/dashboard/admin/users').trim() || '/dashboard/admin/users';
+  const nextIsActiveRaw = String(formData.get('nextIsActive') ?? '').trim();
+
+  if (!userId) {
+    redirect(withStatusMessage('/dashboard/admin/users', 'error', 'Selected internal user was not found'));
+  }
+
+  const targetUser = await prisma.user.findUnique({
+    where: {
+      id: userId,
+    },
+    select: {
+      id: true,
+      name: true,
+      role: true,
+      isActive: true,
+    },
+  });
+
+  if (!targetUser || !isInternalUserRole(targetUser.role)) {
+    redirect(withStatusMessage('/dashboard/admin/users', 'error', 'Selected internal user was not found'));
+  }
+
+  const nextIsActive = nextIsActiveRaw ? nextIsActiveRaw === 'true' : !targetUser.isActive;
+
+  if (currentUser.id === userId && !nextIsActive) {
+    redirect(withStatusMessage(redirectTo, 'error', 'You cannot deactivate your own admin account'));
+  }
+
+  try {
+    await prisma.user.update({
+      where: {
+        id: userId,
+      },
+      data: {
+        isActive: nextIsActive,
+      },
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to update user status';
+    redirect(withStatusMessage(redirectTo, 'error', message));
+  }
+
+  revalidatePath('/dashboard/admin');
+  revalidatePath('/dashboard/admin/users');
+  revalidatePath(`/dashboard/admin/users/${userId}/edit`);
+  redirect(withStatusMessage(redirectTo, 'success', `${targetUser.name} has been ${nextIsActive ? 'activated' : 'deactivated'}`));
 }

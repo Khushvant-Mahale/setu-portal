@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { getSessionCookieAttributes } from '@/lib/auth';
 import { AUTH_COOKIE_NAME } from '@/lib/session';
 
 export async function POST() {
@@ -8,10 +9,7 @@ export async function POST() {
     name: AUTH_COOKIE_NAME,
     value: '',
     maxAge: 0,
-    path: '/',
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    ...getSessionCookieAttributes(),
   });
 
   return response;
