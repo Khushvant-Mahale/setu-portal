@@ -109,7 +109,7 @@ export default async function AdminReportsPage({ searchParams }: AdminReportsPag
               Review service volumes, workflow outcomes, cyber agent submissions, processor performance, and export filtered records for administrative review.
             </p>
           </div>
-          <a href={exportHref} className="inline-flex rounded-xl bg-[#0b3b82] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#092f68]">
+          <a href={exportHref} className="gov-primary-action inline-flex rounded-xl px-4 py-2.5 text-sm font-semibold transition">
             Export CSV
           </a>
         </div>
@@ -179,7 +179,7 @@ export default async function AdminReportsPage({ searchParams }: AdminReportsPag
           </label>
 
           <div className="flex flex-wrap gap-2 md:col-span-2 xl:col-span-3">
-            <button type="submit" className="rounded-xl bg-[#0b3b82] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#092f68]">
+            <button type="submit" className="gov-primary-action rounded-xl px-4 py-2.5 text-sm font-semibold transition">
               Apply Filters
             </button>
             <Link href="/dashboard/admin/reports" className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-50">

@@ -172,9 +172,8 @@ export const INCOME_CERTIFICATE_FIELDS: ServiceFieldDefinition[] = [
     isRequired: true,
     isActive: true,
     sortOrder: 11,
-    options: ['Nashik', 'Dhule'],
     validation: sectionValidation('Address Details', {
-      helperNote: 'District list is configurable and can be replaced with master data.',
+      helperNote: 'Districts are loaded from Maharashtra master data.',
     }),
   },
   {
@@ -184,12 +183,6 @@ export const INCOME_CERTIFICATE_FIELDS: ServiceFieldDefinition[] = [
     isRequired: true,
     isActive: true,
     sortOrder: 12,
-    options: {
-      byParent: {
-        Nashik: ['Nashik', 'Dindori', 'Sinnar', 'Igatpuri'],
-        Dhule: ['Dhule', 'Sakri', 'Shirpur'],
-      },
-    },
     validation: sectionValidation('Address Details', {
       dependency: {
         fieldKey: 'district',
@@ -204,17 +197,6 @@ export const INCOME_CERTIFICATE_FIELDS: ServiceFieldDefinition[] = [
     isRequired: true,
     isActive: true,
     sortOrder: 13,
-    options: {
-      byParent: {
-        Nashik: ['Nashik City', 'Panchavati', 'Makhmalabad'],
-        Dindori: ['Dindori', 'Vani Kh.', 'Nigdol'],
-        Sinnar: ['Sinnar', 'Malegaon MIDC', 'Pangri'],
-        Igatpuri: ['Igatpuri', 'Ghoti', 'Tringalwadi'],
-        Dhule: ['Dhule City', 'Deopur', 'Nakane'],
-        Sakri: ['Sakri', 'Pimpalner', 'Nizampur'],
-        Shirpur: ['Shirpur', 'Boradi', 'Thalner'],
-      },
-    },
     validation: sectionValidation('Address Details', {
       dependency: {
         fieldKey: 'taluka',

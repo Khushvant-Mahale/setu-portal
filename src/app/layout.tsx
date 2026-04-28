@@ -12,6 +12,11 @@ const nunitoSans = Nunito_Sans({
 export const metadata: Metadata = {
   title: 'Setu Portal | Maharashtra E-Seva',
   description: 'A clean multi-role e-seva portal for citizens, assisted centers, processors, and administrators.',
+  icons: {
+    icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }],
+    shortcut: ['/favicon.svg'],
+    apple: [{ url: '/favicon.svg', type: 'image/svg+xml' }],
+  },
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {

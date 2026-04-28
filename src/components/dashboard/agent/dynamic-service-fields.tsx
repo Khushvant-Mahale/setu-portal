@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FieldType } from '@prisma/client';
 import {
   calculateAgeFromDate,
@@ -11,6 +11,7 @@ import {
   sanitizeUserFacingCopy,
   toNumericValue,
 } from '@/lib/dynamic-service';
+import { getLocationFieldKind, type MasterLocationOption } from '@/lib/location-master';
 
 type DynamicField = {
   id: string;
@@ -58,6 +59,31 @@ type TableCell = {
   validation: FieldValidation;
 };
 
+type SelectOption = {
+  value: string;
+  label: string;
+};
+
+function toLocationOption(entry: MasterLocationOption): SelectOption {
+  return {
+    value: entry.nameEn,
+    label: entry.nameMr ? `${entry.nameEn} / ${entry.nameMr}` : entry.nameEn,
+  };
+}
+
+async function fetchLocationOptions(url: string, key: 'districts' | 'talukas' | 'villages') {
+  const response = await fetch(url, {
+    credentials: 'same-origin',
+  });
+
+  if (!response.ok) {
+    return [] as SelectOption[];
+  }
+
+  const data = (await response.json()) as Record<string, MasterLocationOption[]>;
+  return (data[key] ?? []).map(toLocationOption);
+}
+
 export function DynamicServiceFields({ fields, initialValues }: DynamicServiceFieldsProps) {
   const orderedFields = useMemo(() => [...fields].sort((a, b) => a.sortOrder - b.sortOrder), [fields]);
   const keyToIdMap = useMemo(() => {
@@ -77,10 +103,202 @@ export function DynamicServiceFields({ fields, initialValues }: DynamicServiceFi
   }, [initialValues, orderedFields]);
 
   const [values, setValues] = useState<Record<string, string>>(initialState);
+  const valuesRef = useRef(values);
+  const [masterOptionsByField, setMasterOptionsByField] = useState<Record<string, SelectOption[]>>({});
+  const [masterLoadingByField, setMasterLoadingByField] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     setValues(initialState);
   }, [initialState]);
+
+  useEffect(() => {
+    valuesRef.current = values;
+  }, [values]);
+
+  const dependencyChildrenMap = useMemo(() => {
+    const map = new Map<string, string[]>();
+
+    orderedFields.forEach((field) => {
+      const validation = parseFieldValidation(field.validation);
+      const parentKey = validation.dependency?.fieldKey;
+
+      if (!parentKey) {
+        return;
+      }
+
+      const parentId = keyToIdMap.get(parentKey);
+      if (!parentId) {
+        return;
+      }
+
+      const children = map.get(parentId) ?? [];
+      children.push(field.id);
+      map.set(parentId, children);
+    });
+
+    return map;
+  }, [keyToIdMap, orderedFields]);
+
+  const collectDependentFieldIds = useMemo(() => {
+    return (fieldId: string) => {
+      const collected = new Set<string>();
+      const visit = (parentId: string) => {
+        const childIds = dependencyChildrenMap.get(parentId) ?? [];
+        childIds.forEach((childId) => {
+          if (collected.has(childId)) {
+            return;
+          }
+
+          collected.add(childId);
+          visit(childId);
+        });
+      };
+
+      visit(fieldId);
+      return collected;
+    };
+  }, [dependencyChildrenMap]);
+
+  const updateFieldValue = (fieldId: string, nextValue: string) => {
+    const dependentIds = collectDependentFieldIds(fieldId);
+
+    setValues((previous) => {
+      const nextValues = {
+        ...previous,
+        [fieldId]: nextValue,
+      };
+
+      dependentIds.forEach((dependentId) => {
+        nextValues[dependentId] = '';
+      });
+
+      return nextValues;
+    });
+  };
+
+  const locationDependencySignature = useMemo(() => {
+    return orderedFields
+      .filter((field) => {
+        const locationKind = getLocationFieldKind(field.key);
+        return locationKind === 'taluka' || locationKind === 'village';
+      })
+      .map((field) => {
+        const locationKind = getLocationFieldKind(field.key);
+        const validation = parseFieldValidation(field.validation);
+        const defaultParentKey = locationKind === 'taluka' ? 'district' : 'taluka';
+        const parentFieldId = keyToIdMap.get(validation.dependency?.fieldKey ?? defaultParentKey);
+        const districtFieldId = keyToIdMap.get('district') ?? keyToIdMap.get('district_id');
+        return [
+          field.id,
+          parentFieldId ? values[parentFieldId] ?? '' : '',
+          districtFieldId ? values[districtFieldId] ?? '' : '',
+        ].join(':');
+      })
+      .join('|');
+  }, [keyToIdMap, orderedFields, values]);
+
+  useEffect(() => {
+    const districtFields = orderedFields.filter((field) => getLocationFieldKind(field.key) === 'district');
+
+    if (districtFields.length === 0) {
+      return;
+    }
+
+    let cancelled = false;
+
+    districtFields.forEach((field) => {
+      setMasterLoadingByField((previous) => ({ ...previous, [field.id]: true }));
+    });
+
+    fetchLocationOptions('/api/master/districts', 'districts')
+      .then((options) => {
+        if (cancelled) {
+          return;
+        }
+
+        setMasterOptionsByField((previous) => {
+          const next = { ...previous };
+          districtFields.forEach((field) => {
+            next[field.id] = options;
+          });
+          return next;
+        });
+      })
+      .finally(() => {
+        if (cancelled) {
+          return;
+        }
+
+        setMasterLoadingByField((previous) => {
+          const next = { ...previous };
+          districtFields.forEach((field) => {
+            next[field.id] = false;
+          });
+          return next;
+        });
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [orderedFields]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    orderedFields.forEach((field) => {
+      const currentValues = valuesRef.current;
+      const locationKind = getLocationFieldKind(field.key);
+      if (locationKind !== 'taluka' && locationKind !== 'village') {
+        return;
+      }
+
+      const validation = parseFieldValidation(field.validation);
+      const defaultParentKey = locationKind === 'taluka' ? 'district' : 'taluka';
+      const parentFieldId = keyToIdMap.get(validation.dependency?.fieldKey ?? defaultParentKey);
+      const parentValue = parentFieldId ? currentValues[parentFieldId] ?? '' : '';
+
+      if (!parentValue) {
+        setMasterOptionsByField((previous) => ({ ...previous, [field.id]: [] }));
+        return;
+      }
+
+      const districtFieldId = keyToIdMap.get('district') ?? keyToIdMap.get('district_id');
+      const districtName = districtFieldId ? currentValues[districtFieldId] ?? '' : '';
+      const params = new URLSearchParams();
+
+      if (locationKind === 'taluka') {
+        params.set('districtName', parentValue);
+      } else {
+        params.set('talukaName', parentValue);
+        if (districtName) {
+          params.set('districtName', districtName);
+        }
+      }
+
+      setMasterLoadingByField((previous) => ({ ...previous, [field.id]: true }));
+
+      fetchLocationOptions(`/api/master/${locationKind === 'taluka' ? 'talukas' : 'villages'}?${params.toString()}`, locationKind === 'taluka' ? 'talukas' : 'villages')
+        .then((options) => {
+          if (cancelled) {
+            return;
+          }
+
+          setMasterOptionsByField((previous) => ({ ...previous, [field.id]: options }));
+        })
+        .finally(() => {
+          if (cancelled) {
+            return;
+          }
+
+          setMasterLoadingByField((previous) => ({ ...previous, [field.id]: false }));
+        });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [keyToIdMap, locationDependencySignature, orderedFields]);
 
   useEffect(() => {
     let changed = false;
@@ -126,7 +344,11 @@ export function DynamicServiceFields({ fields, initialValues }: DynamicServiceFi
         }
 
         if (parentValue) {
-          const availableOptions = parseSelectOptions(field.options, parentValue);
+          const locationKind = getLocationFieldKind(field.key);
+          const masterOptions = masterOptionsByField[field.id] ?? [];
+          const availableOptions = locationKind && masterOptions.length > 0
+            ? masterOptions.map((option) => option.value)
+            : parseSelectOptions(field.options, parentValue);
           if (availableOptions.length > 0 && nextValues[field.id] && !availableOptions.includes(nextValues[field.id])) {
             nextValues[field.id] = '';
             changed = true;
@@ -138,7 +360,7 @@ export function DynamicServiceFields({ fields, initialValues }: DynamicServiceFi
     if (changed) {
       setValues(nextValues);
     }
-  }, [keyToIdMap, orderedFields, values]);
+  }, [keyToIdMap, masterOptionsByField, orderedFields, values]);
 
   const sections = useMemo(() => {
     return groupFieldsBySection(orderedFields);
@@ -238,7 +460,15 @@ export function DynamicServiceFields({ fields, initialValues }: DynamicServiceFi
                     }
 
                     if (field.fieldType === 'SELECT') {
-                      const options = parseSelectOptions(field.options, dependentParentValue);
+                      const locationKind = getLocationFieldKind(field.key);
+                      const masterOptions = masterOptionsByField[field.id] ?? [];
+                      const fallbackOptions = parseSelectOptions(field.options, dependentParentValue).map((option) => ({
+                        value: option,
+                        label: option,
+                      }));
+                      const options = locationKind && masterOptions.length > 0 ? masterOptions : fallbackOptions;
+                      const isMasterLoading = Boolean(masterLoadingByField[field.id]);
+                      const isMasterLocked = Boolean(locationKind && isMasterLoading);
 
                       return (
                         <label key={field.id} className="text-xs text-slate-300">
@@ -248,19 +478,16 @@ export function DynamicServiceFields({ fields, initialValues }: DynamicServiceFi
                             value={values[field.id] ?? ''}
                             className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-white outline-none focus:border-sky-300"
                             required={field.isRequired}
-                            disabled={isDependencyLocked}
+                            disabled={isDependencyLocked || isMasterLocked}
                             onChange={(event) => {
                               const nextValue = event.target.value;
-                              setValues((previous) => ({
-                                ...previous,
-                                [field.id]: nextValue,
-                              }));
+                              updateFieldValue(field.id, nextValue);
                             }}
                           >
-                            <option value="">Select option</option>
+                            <option value="">{isMasterLoading ? 'Loading options...' : 'Select option'}</option>
                             {options.map((option) => (
-                              <option key={option} value={option}>
-                                {option}
+                              <option key={option.value} value={option.value}>
+                                {option.label}
                               </option>
                             ))}
                           </select>
@@ -286,10 +513,7 @@ export function DynamicServiceFields({ fields, initialValues }: DynamicServiceFi
                                   className="h-4 w-4 border-white/20 bg-slate-900"
                                   onChange={(event) => {
                                     const nextValue = event.target.value;
-                                    setValues((previous) => ({
-                                      ...previous,
-                                      [field.id]: nextValue,
-                                    }));
+                                    updateFieldValue(field.id, nextValue);
                                   }}
                                 />
                                 <span>{option}</span>
@@ -311,10 +535,7 @@ export function DynamicServiceFields({ fields, initialValues }: DynamicServiceFi
                             className="h-4 w-4 rounded border-white/20 bg-slate-900"
                             onChange={(event) => {
                               const nextValue = event.target.checked ? 'true' : 'false';
-                              setValues((previous) => ({
-                                ...previous,
-                                [field.id]: nextValue,
-                              }));
+                              updateFieldValue(field.id, nextValue);
                             }}
                           />
                           <span>{field.label}</span>
@@ -362,10 +583,7 @@ export function DynamicServiceFields({ fields, initialValues }: DynamicServiceFi
                               return;
                             }
 
-                            setValues((previous) => ({
-                              ...previous,
-                              [field.id]: nextValue,
-                            }));
+                            updateFieldValue(field.id, nextValue);
                           }}
                         />
                         {helperMessage ? <p className="mt-1 text-[11px] text-slate-400">{helperMessage}</p> : null}

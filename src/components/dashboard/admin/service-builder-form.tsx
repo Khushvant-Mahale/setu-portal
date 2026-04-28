@@ -444,7 +444,7 @@ export function ServiceBuilderForm({ action, redirectTo = '/dashboard/admin/serv
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0b3b82]">Visual Field Builder</p>
             <p className="mt-2 text-sm text-slate-700">Add or maintain metadata-driven form fields without editing JSON directly.</p>
           </div>
-          <button type="button" onClick={addFieldRow} className="rounded-lg bg-[#0b3b82] px-3 py-2 text-sm font-semibold text-white transition hover:bg-[#092f68]">
+          <button type="button" onClick={addFieldRow} className="gov-primary-action rounded-lg px-3 py-2 text-sm font-semibold transition">
             Add Field
           </button>
         </div>
@@ -627,7 +627,7 @@ export function ServiceBuilderForm({ action, redirectTo = '/dashboard/admin/serv
             <p className="mt-2 text-sm text-slate-700">Add or maintain required document rules that applicants must upload with the service.</p>
             {isEditMode ? <p className="mt-1 text-xs text-amber-700">Existing document rules are not deleted in this phase because the schema has no inactive flag for documents.</p> : null}
           </div>
-          <button type="button" onClick={addDocumentRow} className="rounded-lg bg-[#0b3b82] px-3 py-2 text-sm font-semibold text-white transition hover:bg-[#092f68]">
+          <button type="button" onClick={addDocumentRow} className="gov-primary-action rounded-lg px-3 py-2 text-sm font-semibold transition">
             Add Document
           </button>
         </div>
@@ -842,7 +842,7 @@ export function ServiceBuilderForm({ action, redirectTo = '/dashboard/admin/serv
       <SubmitButton
         idleLabel={isEditMode ? 'Save Service Changes' : 'Create Active Service'}
         pendingLabel={isEditMode ? 'Saving Service...' : 'Creating Service...'}
-        className="rounded-xl bg-[#0b3b82] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#092f68]"
+        className="gov-primary-action rounded-xl px-4 py-2.5 text-sm font-semibold transition"
       />
     </form>
   );

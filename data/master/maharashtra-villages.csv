@@ -1,0 +1,6 @@
+villageCode,villageNameEn,villageNameMr,talukaCode,districtCode,pincode,isUrban
+DHL-DHL-CITY,Dhule City,धुळे शहर,DHL-DHL,DHL,424001,true
+DHL-DHL-WAL,Walwadi,वळवाडी,DHL-DHL,DHL,424002,false
+NSK-NSK-CITY,Nashik City,नाशिक शहर,NSK-NSK,NSK,422001,true
+NSK-NSK-PAN,Panchavati,पंचवटी,NSK-NSK,NSK,422003,true
+NSK-DND-CITY,Dindori,दिंडोरी,NSK-DND,NSK,422202,true

@@ -1,7 +1,7 @@
 'use client';
 
 import type { Route } from 'next';
-import { BarChart3, ClipboardList, LayoutDashboard, Settings2, ShieldCheck, Users2, Wrench } from 'lucide-react';
+import { BarChart3, ClipboardList, LayoutDashboard, MapPinned, Settings2, ShieldCheck, Users2, Wrench } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { LogoutButton } from '@/components/auth/logout-button';
@@ -19,6 +19,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Internal Users', href: '/dashboard/admin/users', icon: Users2 },
   { label: 'Applications', href: '/dashboard/admin/applications', icon: ClipboardList },
   { label: 'Reports', href: '/dashboard/admin/reports', icon: BarChart3 },
+  { label: 'Master Data', href: '/dashboard/admin/master-data', icon: MapPinned },
   { label: 'Settings', href: '/dashboard/admin/settings', icon: Settings2 },
 ];
 
