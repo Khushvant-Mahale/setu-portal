@@ -5,6 +5,7 @@ export type DynamicFieldValidation = {
   readOnly?: boolean;
   autoCalculatedFrom?: string;
   exactDigits?: number;
+  email?: boolean;
   dependency?: {
     fieldKey?: string;
   };
@@ -17,6 +18,11 @@ export type DynamicFieldValidation = {
   compute?: {
     type?: 'sum';
     sourceKeys?: string[];
+  } | {
+    type?: 'map';
+    sourceKey?: string;
+    values?: Record<string, string>;
+    defaultValue?: string;
   };
   helperNote?: string;
 };
@@ -97,6 +103,16 @@ export function calculateAgeFromDate(dateValue: string) {
   }
 
   return String(age);
+}
+
+export function calculateMappedValue(sourceValue: string, values: Record<string, string> | undefined, defaultValue = '') {
+  const normalizedSource = sourceValue.trim();
+
+  if (!normalizedSource) {
+    return '';
+  }
+
+  return values?.[normalizedSource] ?? defaultValue;
 }
 
 export function parseSelectOptions(options: unknown, parentValue?: string) {

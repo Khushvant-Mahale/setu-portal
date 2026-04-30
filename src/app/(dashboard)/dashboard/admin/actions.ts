@@ -7,10 +7,25 @@ import { redirect } from 'next/navigation';
 import { getCurrentUser, hashPassword, validateStrongPassword } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import {
+  CASTE_CERTIFICATE_DOCUMENTS,
+  CASTE_CERTIFICATE_FIELDS,
+  CASTE_CERTIFICATE_SERVICE,
+} from '@/lib/services/caste-certificate-definition';
+import {
   INCOME_CERTIFICATE_DOCUMENTS,
   INCOME_CERTIFICATE_FIELDS,
   INCOME_CERTIFICATE_SERVICE,
 } from '@/lib/services/income-certificate-definition';
+import {
+  DOMICILE_CERTIFICATE_DOCUMENTS,
+  DOMICILE_CERTIFICATE_FIELDS,
+  DOMICILE_CERTIFICATE_SERVICE,
+} from '@/lib/services/domicile-certificate-definition';
+import {
+  NON_CREAMY_LAYER_DOCUMENTS,
+  NON_CREAMY_LAYER_FIELDS,
+  NON_CREAMY_LAYER_SERVICE,
+} from '@/lib/services/non-creamy-layer-definition';
 
 type ParsedServiceField = {
   id?: string;
@@ -568,6 +583,273 @@ export async function installIncomeCertificateService(formData?: FormData) {
   revalidatePath('/dashboard/agent/new');
   revalidatePath('/dashboard/user/new');
   redirect(`${redirectTo}?status=success&message=Income+Certificate+service+installed`);
+}
+
+export async function installNonCreamyLayerService(formData?: FormData) {
+  const user = await getCurrentUser();
+
+  if (!user || user.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const redirectTo = String(formData?.get('redirectTo') ?? '/dashboard/admin/services').trim() || '/dashboard/admin/services';
+
+  try {
+    const existing = await prisma.service.findUnique({
+      where: {
+        code: NON_CREAMY_LAYER_SERVICE.code,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    await prisma.$transaction(async (transaction) => {
+      const service = existing
+        ? await transaction.service.update({
+            where: {
+              id: existing.id,
+            },
+            data: {
+              name: NON_CREAMY_LAYER_SERVICE.name,
+              description: NON_CREAMY_LAYER_SERVICE.description,
+              turnaroundDays: NON_CREAMY_LAYER_SERVICE.turnaroundDays,
+              isActive: true,
+            },
+            select: {
+              id: true,
+            },
+          })
+        : await transaction.service.create({
+            data: NON_CREAMY_LAYER_SERVICE,
+            select: {
+              id: true,
+            },
+          });
+
+      for (const field of NON_CREAMY_LAYER_FIELDS) {
+        await transaction.serviceField.upsert({
+          where: {
+            serviceId_key: {
+              serviceId: service.id,
+              key: field.key,
+            },
+          },
+          update: {
+            ...field,
+            isActive: true,
+          },
+          create: {
+            serviceId: service.id,
+            ...field,
+          },
+        });
+      }
+
+      for (const documentRule of NON_CREAMY_LAYER_DOCUMENTS) {
+        await transaction.serviceDocumentRule.upsert({
+          where: {
+            serviceId_key: {
+              serviceId: service.id,
+              key: documentRule.key,
+            },
+          },
+          update: documentRule,
+          create: {
+            serviceId: service.id,
+            ...documentRule,
+          },
+        });
+      }
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to install Non-Creamy Layer Certificate service';
+    redirect(`${redirectTo}?status=error&message=${encodeURIComponent(message)}`);
+  }
+
+  revalidatePath('/dashboard/admin');
+  revalidatePath('/dashboard/admin/services');
+  revalidatePath('/dashboard/agent/new');
+  revalidatePath('/dashboard/user/new');
+  redirect(`${redirectTo}?status=success&message=Non-Creamy+Layer+Certificate+service+installed`);
+}
+
+export async function installDomicileCertificateService(formData?: FormData) {
+  const user = await getCurrentUser();
+
+  if (!user || user.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const redirectTo = String(formData?.get('redirectTo') ?? '/dashboard/admin/services').trim() || '/dashboard/admin/services';
+
+  try {
+    const existing = await prisma.service.findUnique({
+      where: {
+        code: DOMICILE_CERTIFICATE_SERVICE.code,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    await prisma.$transaction(async (transaction) => {
+      const service = existing
+        ? await transaction.service.update({
+            where: {
+              id: existing.id,
+            },
+            data: {
+              name: DOMICILE_CERTIFICATE_SERVICE.name,
+              description: DOMICILE_CERTIFICATE_SERVICE.description,
+              turnaroundDays: DOMICILE_CERTIFICATE_SERVICE.turnaroundDays,
+              isActive: true,
+            },
+            select: {
+              id: true,
+            },
+          })
+        : await transaction.service.create({
+            data: DOMICILE_CERTIFICATE_SERVICE,
+            select: {
+              id: true,
+            },
+          });
+
+      for (const field of DOMICILE_CERTIFICATE_FIELDS) {
+        await transaction.serviceField.upsert({
+          where: {
+            serviceId_key: {
+              serviceId: service.id,
+              key: field.key,
+            },
+          },
+          update: {
+            ...field,
+            isActive: true,
+          },
+          create: {
+            serviceId: service.id,
+            ...field,
+          },
+        });
+      }
+
+      for (const documentRule of DOMICILE_CERTIFICATE_DOCUMENTS) {
+        await transaction.serviceDocumentRule.upsert({
+          where: {
+            serviceId_key: {
+              serviceId: service.id,
+              key: documentRule.key,
+            },
+          },
+          update: documentRule,
+          create: {
+            serviceId: service.id,
+            ...documentRule,
+          },
+        });
+      }
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to install Domicile Certificate service';
+    redirect(`${redirectTo}?status=error&message=${encodeURIComponent(message)}`);
+  }
+
+  revalidatePath('/dashboard/admin');
+  revalidatePath('/dashboard/admin/services');
+  revalidatePath('/dashboard/agent/new');
+  revalidatePath('/dashboard/user/new');
+  redirect(`${redirectTo}?status=success&message=Domicile+Certificate+service+installed`);
+}
+
+export async function installCasteCertificateService(formData?: FormData) {
+  const user = await getCurrentUser();
+
+  if (!user || user.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const redirectTo = String(formData?.get('redirectTo') ?? '/dashboard/admin/services').trim() || '/dashboard/admin/services';
+
+  try {
+    const existing = await prisma.service.findUnique({
+      where: {
+        code: CASTE_CERTIFICATE_SERVICE.code,
+      },
+      select: {
+        id: true,
+      },
+    });
+
+    await prisma.$transaction(async (transaction) => {
+      const service = existing
+        ? await transaction.service.update({
+            where: {
+              id: existing.id,
+            },
+            data: {
+              name: CASTE_CERTIFICATE_SERVICE.name,
+              description: CASTE_CERTIFICATE_SERVICE.description,
+              turnaroundDays: CASTE_CERTIFICATE_SERVICE.turnaroundDays,
+              isActive: true,
+            },
+            select: {
+              id: true,
+            },
+          })
+        : await transaction.service.create({
+            data: CASTE_CERTIFICATE_SERVICE,
+            select: {
+              id: true,
+            },
+          });
+
+      for (const field of CASTE_CERTIFICATE_FIELDS) {
+        await transaction.serviceField.upsert({
+          where: {
+            serviceId_key: {
+              serviceId: service.id,
+              key: field.key,
+            },
+          },
+          update: {
+            ...field,
+            isActive: true,
+          },
+          create: {
+            serviceId: service.id,
+            ...field,
+          },
+        });
+      }
+
+      for (const documentRule of CASTE_CERTIFICATE_DOCUMENTS) {
+        await transaction.serviceDocumentRule.upsert({
+          where: {
+            serviceId_key: {
+              serviceId: service.id,
+              key: documentRule.key,
+            },
+          },
+          update: documentRule,
+          create: {
+            serviceId: service.id,
+            ...documentRule,
+          },
+        });
+      }
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to install Caste Certificate service';
+    redirect(`${redirectTo}?status=error&message=${encodeURIComponent(message)}`);
+  }
+
+  revalidatePath('/dashboard/admin');
+  revalidatePath('/dashboard/admin/services');
+  revalidatePath('/dashboard/agent/new');
+  revalidatePath('/dashboard/user/new');
+  redirect(`${redirectTo}?status=success&message=Caste+Certificate+service+installed`);
 }
 
 export async function createInternalUser(formData: FormData) {

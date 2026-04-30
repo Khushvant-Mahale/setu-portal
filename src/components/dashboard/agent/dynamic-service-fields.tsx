@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FieldType } from '@prisma/client';
 import {
   calculateAgeFromDate,
+  calculateMappedValue,
   getUserFacingHelperText,
   groupFieldsBySection,
   parseFieldValidation,
@@ -32,6 +33,7 @@ type FieldValidation = {
   readOnly?: boolean;
   autoCalculatedFrom?: string;
   exactDigits?: number;
+  email?: boolean;
   dependency?: {
     fieldKey?: string;
   };
@@ -44,6 +46,11 @@ type FieldValidation = {
   compute?: {
     type?: 'sum';
     sourceKeys?: string[];
+  } | {
+    type?: 'map';
+    sourceKey?: string;
+    values?: Record<string, string>;
+    defaultValue?: string;
   };
   helperNote?: string;
 };
@@ -333,6 +340,16 @@ export function DynamicServiceFields({ fields, initialValues }: DynamicServiceFi
         }
       }
 
+      if (validation.compute?.type === 'map') {
+        const sourceFieldId = validation.compute.sourceKey ? keyToIdMap.get(validation.compute.sourceKey) : undefined;
+        const sourceValue = sourceFieldId ? nextValues[sourceFieldId] ?? '' : '';
+        const computed = calculateMappedValue(sourceValue, validation.compute.values, validation.compute.defaultValue);
+        if ((nextValues[field.id] ?? '') !== computed) {
+          nextValues[field.id] = computed;
+          changed = true;
+        }
+      }
+
       const dependentFieldKey = validation.dependency?.fieldKey;
       if (dependentFieldKey) {
         const parentFieldId = keyToIdMap.get(dependentFieldKey);
@@ -552,7 +569,7 @@ export function DynamicServiceFields({ fields, initialValues }: DynamicServiceFi
                           ? 'number'
                           : field.fieldType === 'DATE'
                             ? 'date'
-                            : field.fieldType === 'EMAIL'
+                            : validation.email || field.fieldType === 'EMAIL'
                               ? 'email'
                               : field.fieldType === 'PHONE'
                                 ? 'tel'

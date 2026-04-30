@@ -6,7 +6,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getCurrentUser, hashPassword } from '@/lib/auth';
 import { persistUploadFile, validateDocumentFiles } from '@/lib/document-upload';
-import { calculateAgeFromDate, parseFieldValidation, toNumericValue } from '@/lib/dynamic-service';
+import { calculateAgeFromDate, calculateMappedValue, parseFieldValidation, toNumericValue } from '@/lib/dynamic-service';
 import { createApplicationNotification, createNotification, getProcessorUnassignedHref } from '@/lib/notifications';
 import { prisma } from '@/lib/prisma';
 
@@ -187,6 +187,12 @@ export async function createCyberAgentApplication(formData: FormData) {
       return;
     }
 
+    if (validation.compute?.type === 'map') {
+      const sourceValue = validation.compute.sourceKey ? valueByKey.get(validation.compute.sourceKey) ?? '' : '';
+      valueByKey.set(field.key, calculateMappedValue(sourceValue, validation.compute.values, validation.compute.defaultValue));
+      return;
+    }
+
     if (validation.readOnly) {
       valueByKey.set(field.key, valueByKey.get(field.key) ?? '');
     }
@@ -244,6 +250,10 @@ export async function createCyberAgentApplication(formData: FormData) {
         if (Number.isNaN(numberValue)) {
           buildErrorRedirect(`Invalid+number+for+field:+${encodeURIComponent(field.label)}`);
         }
+      }
+
+      if ((validation.email || field.fieldType === 'EMAIL') && value && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+        buildErrorRedirect(`Invalid+email+for+field:+${encodeURIComponent(field.label)}`);
       }
 
       if (dependencyKey && fieldByKey.has(dependencyKey)) {

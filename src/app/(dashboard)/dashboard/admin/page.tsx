@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { installIncomeCertificateService } from '@/app/(dashboard)/dashboard/admin/actions';
+import { installIncomeCertificateService, installNonCreamyLayerService } from '@/app/(dashboard)/dashboard/admin/actions';
 import { ApplicationPrimaryStateBadge } from '@/components/dashboard/agent/application-state-badges';
 import { SummaryCard } from '@/components/dashboard/agent/summary-card';
 import { SubmitButton } from '@/components/dashboard/submit-button';
@@ -135,15 +135,23 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
           </div>
 
           <div className="mt-4 rounded-xl border border-white/10 bg-white/5 p-4">
-            <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="grid gap-3 md:grid-cols-2">
               <div>
                 <p className="text-sm font-semibold text-slate-100">System Utility</p>
-                <p className="mt-1 text-sm text-slate-300">Install the default Income Certificate service definition when provisioning a fresh environment.</p>
+                <p className="mt-1 text-sm text-slate-300">Install default service definitions when provisioning a fresh environment.</p>
               </div>
               <form action={installIncomeCertificateService}>
                 <input type="hidden" name="redirectTo" value="/dashboard/admin" />
                 <SubmitButton
-                  idleLabel="Install Default Income Certificate Service"
+                  idleLabel="Install Income Certificate"
+                  pendingLabel="Installing Service..."
+                  className="rounded-lg border border-emerald-300 bg-emerald-100 px-3 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50"
+                />
+              </form>
+              <form action={installNonCreamyLayerService} className="md:col-start-2">
+                <input type="hidden" name="redirectTo" value="/dashboard/admin" />
+                <SubmitButton
+                  idleLabel="Install NCL Certificate"
                   pendingLabel="Installing Service..."
                   className="rounded-lg border border-emerald-300 bg-emerald-100 px-3 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50"
                 />

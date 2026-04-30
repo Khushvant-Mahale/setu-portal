@@ -1,6 +1,13 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { createAdminService, installIncomeCertificateService, toggleAdminServiceStatus } from '@/app/(dashboard)/dashboard/admin/actions';
+import {
+  createAdminService,
+  installCasteCertificateService,
+  installDomicileCertificateService,
+  installIncomeCertificateService,
+  installNonCreamyLayerService,
+  toggleAdminServiceStatus,
+} from '@/app/(dashboard)/dashboard/admin/actions';
 import { SummaryCard } from '@/components/dashboard/agent/summary-card';
 import { ServiceBuilderForm } from '@/components/dashboard/admin/service-builder-form';
 import { SubmitButton } from '@/components/dashboard/submit-button';
@@ -71,20 +78,73 @@ export default async function AdminServicesPage({ searchParams }: AdminServicesP
       <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
         <p className="text-xs uppercase tracking-[0.16em] text-sky-300">Service Utilities</p>
         <h4 className="mt-2 text-xl font-semibold text-white">Provisioning Utilities</h4>
-        <div className="mt-4 rounded-xl border border-white/10 bg-white/5 p-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <p className="text-sm font-semibold text-slate-100">Install Default Income Certificate Service</p>
-              <p className="mt-1 text-sm text-slate-300">Use this only when provisioning a fresh environment.</p>
+        <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          <div className="rounded-xl border border-white/10 bg-white/5 p-4">
+            <div className="flex h-full flex-col gap-3">
+              <div>
+                <p className="text-sm font-semibold text-slate-100">Install Default Income Certificate Service</p>
+                <p className="mt-1 text-sm text-slate-300">Use this only when provisioning a fresh environment.</p>
+              </div>
+              <form action={installIncomeCertificateService} className="mt-auto">
+                <input type="hidden" name="redirectTo" value="/dashboard/admin/services" />
+                <SubmitButton
+                  idleLabel="Install Income Certificate"
+                  pendingLabel="Installing Service..."
+                  className="rounded-lg border border-emerald-300 bg-emerald-100 px-3 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50"
+                />
+              </form>
             </div>
-            <form action={installIncomeCertificateService}>
-              <input type="hidden" name="redirectTo" value="/dashboard/admin/services" />
-              <SubmitButton
-                idleLabel="Install Default Income Certificate Service"
-                pendingLabel="Installing Service..."
-                className="rounded-lg border border-emerald-300 bg-emerald-100 px-3 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50"
-              />
-            </form>
+          </div>
+
+          <div className="rounded-xl border border-white/10 bg-white/5 p-4">
+            <div className="flex h-full flex-col gap-3">
+              <div>
+                <p className="text-sm font-semibold text-slate-100">Install Non-Creamy Layer Certificate Service</p>
+                <p className="mt-1 text-sm text-slate-300">Adds the reusable NCL metadata form, document rules, and active service listing.</p>
+              </div>
+              <form action={installNonCreamyLayerService} className="mt-auto">
+                <input type="hidden" name="redirectTo" value="/dashboard/admin/services" />
+                <SubmitButton
+                  idleLabel="Install NCL Certificate"
+                  pendingLabel="Installing Service..."
+                  className="rounded-lg border border-emerald-300 bg-emerald-100 px-3 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50"
+                />
+              </form>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-white/10 bg-white/5 p-4">
+            <div className="flex h-full flex-col gap-3">
+              <div>
+                <p className="text-sm font-semibold text-slate-100">Install Domicile Certificate Service</p>
+                <p className="mt-1 text-sm text-slate-300">Adds the reusable Domicile metadata form, document rules, and active service listing.</p>
+              </div>
+              <form action={installDomicileCertificateService} className="mt-auto">
+                <input type="hidden" name="redirectTo" value="/dashboard/admin/services" />
+                <SubmitButton
+                  idleLabel="Install Domicile Certificate"
+                  pendingLabel="Installing Service..."
+                  className="rounded-lg border border-emerald-300 bg-emerald-100 px-3 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50"
+                />
+              </form>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-white/10 bg-white/5 p-4">
+            <div className="flex h-full flex-col gap-3">
+              <div>
+                <p className="text-sm font-semibold text-slate-100">Install Caste Certificate Service</p>
+                <p className="mt-1 text-sm text-slate-300">Adds the reusable Caste Certificate metadata form, document rules, and active service listing.</p>
+              </div>
+              <form action={installCasteCertificateService} className="mt-auto">
+                <input type="hidden" name="redirectTo" value="/dashboard/admin/services" />
+                <SubmitButton
+                  idleLabel="Install Caste Certificate"
+                  pendingLabel="Installing Service..."
+                  className="rounded-lg border border-emerald-300 bg-emerald-100 px-3 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50"
+                />
+              </form>
+            </div>
           </div>
         </div>
       </section>
