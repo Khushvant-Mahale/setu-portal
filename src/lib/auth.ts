@@ -24,6 +24,7 @@ export type AppUser = {
 export type RegisterPayload = {
   name: string;
   phone: string;
+  email?: string;
   password: string;
   confirmPassword: string;
   role?: string;
@@ -32,6 +33,20 @@ export type RegisterPayload = {
 export type LoginPayload = {
   phone: string;
   password: string;
+};
+
+type ValidatedRegisterPayload = {
+  name: string;
+  phone: string;
+  password: string;
+  confirmPassword: string;
+  role: Role;
+  email: string;
+};
+
+type ValidatedRegistrationOtpPayload = {
+  phone: string;
+  email?: string;
 };
 
 type AuthResult<T> =
@@ -70,8 +85,15 @@ function normalizePhone(value?: string) {
   return digits.slice(-10);
 }
 
+export { normalizePhone };
+
 function generateSystemEmail(phone: string) {
   return `m${phone}@setu.local`;
+}
+
+function normalizeEmail(value?: string) {
+  const normalized = value?.trim().toLowerCase() ?? '';
+  return normalized || undefined;
 }
 
 function mapToAppUser(user: { id: string; name: string; email: string; phone?: string | null; role: Role }): AppUser {
@@ -135,9 +157,10 @@ export function validateStrongPassword(password: string) {
   return null;
 }
 
-export async function registerUser(payload: RegisterPayload): Promise<AuthResult<RegisteredUserResult>> {
+export function validateRegisterPayload(payload: RegisterPayload): AuthResult<ValidatedRegisterPayload> {
   const name = payload.name.trim();
   const phone = normalizePhone(payload.phone);
+  const normalizedEmail = normalizeEmail(payload.email);
   const password = payload.password;
   const confirmPassword = payload.confirmPassword;
   const role = resolveRegisterRole(payload.role);
@@ -150,7 +173,9 @@ export async function registerUser(payload: RegisterPayload): Promise<AuthResult
     return { ok: false, status: 400, error: 'Enter a valid 10-digit mobile number.' };
   }
 
-  const email = generateSystemEmail(phone);
+  if (normalizedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    return { ok: false, status: 400, error: 'Enter a valid email address.' };
+  }
 
   const passwordValidationError = validateStrongPassword(password);
   if (passwordValidationError) {
@@ -161,10 +186,46 @@ export async function registerUser(payload: RegisterPayload): Promise<AuthResult
     return { ok: false, status: 400, error: 'Password and confirm password do not match.' };
   }
 
-  const duplicateWhere = [{ email }, { phone }];
+  return {
+    ok: true,
+    status: 200,
+    data: {
+      name,
+      phone,
+      password,
+      confirmPassword,
+      role,
+      email: normalizedEmail ?? generateSystemEmail(phone),
+    },
+  };
+}
+
+export function validateRegistrationOtpPayload(payload: Pick<RegisterPayload, 'phone' | 'email'>): AuthResult<ValidatedRegistrationOtpPayload> {
+  const phone = normalizePhone(payload.phone);
+  const normalizedEmail = normalizeEmail(payload.email);
+
+  if (!phone) {
+    return { ok: false, status: 400, error: 'Enter a valid 10-digit mobile number.' };
+  }
+
+  if (normalizedEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+    return { ok: false, status: 400, error: 'Enter a valid email address.' };
+  }
+
+  return {
+    ok: true,
+    status: 200,
+    data: {
+      phone,
+      email: normalizedEmail,
+    },
+  };
+}
+
+export async function ensureRegistrationAvailable(phone: string, email: string): Promise<AuthResult<null>> {
   const existingUser = await prisma.user.findFirst({
     where: {
-      OR: duplicateWhere,
+      OR: [{ email }, { phone }],
     },
     select: {
       id: true,
@@ -179,6 +240,25 @@ export async function registerUser(payload: RegisterPayload): Promise<AuthResult
     }
 
     return { ok: false, status: 409, error: 'User already exists.' };
+  }
+
+  return {
+    ok: true,
+    status: 200,
+    data: null,
+  };
+}
+
+export async function registerUser(payload: RegisterPayload): Promise<AuthResult<RegisteredUserResult>> {
+  const validation = validateRegisterPayload(payload);
+  if (!validation.ok) {
+    return validation;
+  }
+
+  const { name, phone, password, role, email } = validation.data;
+  const availability = await ensureRegistrationAvailable(phone, email);
+  if (!availability.ok) {
+    return availability;
   }
 
   const passwordHash = await hashPassword(password);

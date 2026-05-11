@@ -14,6 +14,8 @@ type ServiceBuilderFormProps = {
     name: string;
     description: string | null;
     turnaroundDays: number | null;
+    regularServiceFee: string | null;
+    fastServiceFee: string | null;
     isActive: boolean;
     fields: Array<{
       id: string;
@@ -418,6 +420,34 @@ export function ServiceBuilderForm({ action, redirectTo = '/dashboard/admin/serv
               min={0}
               defaultValue={initialService?.turnaroundDays ?? ''}
               placeholder="7"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal normal-case tracking-normal text-slate-950 outline-none placeholder:text-slate-400 focus:border-[#0b3b82]"
+            />
+          </label>
+
+          <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-700">
+            Regular service fee
+            <input
+              name="regularServiceFee"
+              type="number"
+              min={0}
+              step="0.01"
+              required
+              defaultValue={initialService?.regularServiceFee ?? '100.00'}
+              placeholder="100.00"
+              className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal normal-case tracking-normal text-slate-950 outline-none placeholder:text-slate-400 focus:border-[#0b3b82]"
+            />
+          </label>
+
+          <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-700">
+            Fast service fee
+            <input
+              name="fastServiceFee"
+              type="number"
+              min={0}
+              step="0.01"
+              required
+              defaultValue={initialService?.fastServiceFee ?? '200.00'}
+              placeholder="200.00"
               className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-normal normal-case tracking-normal text-slate-950 outline-none placeholder:text-slate-400 focus:border-[#0b3b82]"
             />
           </label>

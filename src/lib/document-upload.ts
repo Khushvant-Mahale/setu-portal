@@ -11,6 +11,26 @@ type DocumentRuleLike = {
   maxFiles: number | null;
 };
 
+export function isUploadedFile(value: FormDataEntryValue): value is File {
+  if (!value || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as {
+    arrayBuffer?: unknown;
+    name?: unknown;
+    size?: unknown;
+    type?: unknown;
+  };
+
+  return (
+    typeof candidate.arrayBuffer === 'function' &&
+    typeof candidate.name === 'string' &&
+    typeof candidate.size === 'number' &&
+    candidate.size > 0
+  );
+}
+
 function sanitizeFileName(value: string) {
   return value.replace(/[^a-zA-Z0-9._-]/g, '_');
 }

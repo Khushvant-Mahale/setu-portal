@@ -1,5 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
+import { withdrawUserApplication } from '@/app/(dashboard)/dashboard/user/applications/actions';
 import { ApplicationStateBreakdown } from '@/components/dashboard/agent/application-state-badges';
 import { getCurrentUser } from '@/lib/auth';
 import { APPLICATION_STATUS_LABELS } from '@/lib/application-status';
@@ -18,6 +19,9 @@ type DetailsPageProps = {
   params: Promise<{
     applicationNo: string;
   }>;
+  searchParams?: Promise<{
+    error?: string;
+  }>;
 };
 
 function formatDateTime(date: Date) {
@@ -27,8 +31,9 @@ function formatDateTime(date: Date) {
   }).format(date);
 }
 
-export default async function UserApplicationDetailsPage({ params }: DetailsPageProps) {
+export default async function UserApplicationDetailsPage({ params, searchParams }: DetailsPageProps) {
   const { applicationNo } = await params;
+  const resolvedSearchParams = await searchParams;
   const user = await getCurrentUser();
 
   if (!user || user.role !== 'USER') {
@@ -109,6 +114,10 @@ export default async function UserApplicationDetailsPage({ params }: DetailsPage
   const finalOutputDocuments = application.documents.filter((document) => document.isFinalOutput);
   const inputDocuments = application.documents.filter((document) => !document.isFinalOutput);
   const inputDocumentRules = application.service.documents.filter((rule) => rule.category !== 'FINAL_OUTPUT');
+  const hasActiveAssignment = application.assignments.length > 0;
+  const canEditSubmitted = application.currentStatus === 'SUBMITTED' && !hasActiveAssignment;
+  const canWithdraw = application.currentStatus === 'DRAFT' || canEditSubmitted;
+  const lockedFromDirectEdit = ['UNDER_REVIEW', 'IN_PROCESS', 'CORRECTED'].includes(application.currentStatus) || (application.currentStatus === 'SUBMITTED' && hasActiveAssignment);
 
   const documentsByRule = inputDocuments.reduce((map, document) => {
     const key = document.serviceDocumentRuleId;
@@ -153,8 +162,54 @@ export default async function UserApplicationDetailsPage({ params }: DetailsPage
               Correct & Resubmit
             </Link>
           ) : null}
+          {canEditSubmitted ? (
+            <Link
+              href={`/dashboard/user/new?applicationNo=${application.applicationNo}`}
+              className="rounded-lg bg-emerald-400 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-300"
+            >
+              Edit Submitted Application
+            </Link>
+          ) : null}
         </div>
       </header>
+
+      {resolvedSearchParams?.error ? (
+        <p className="rounded-xl border border-red-300/70 bg-red-50 px-4 py-3 text-sm text-red-800">{resolvedSearchParams.error}</p>
+      ) : null}
+
+      {canWithdraw ? (
+        <section className="rounded-2xl border border-rose-200 bg-rose-50 p-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-rose-700">Withdraw Application</p>
+          <p className="mt-2 text-sm text-rose-900">
+            {application.currentStatus === 'DRAFT'
+              ? 'Cancel this draft without deleting its audit history.'
+              : 'Withdraw this submitted application before processor assignment. It will leave the unassigned pool.'}
+          </p>
+          <form action={withdrawUserApplication} className="mt-3 flex flex-col gap-3 sm:flex-row">
+            <input type="hidden" name="applicationNo" value={application.applicationNo} />
+            <input
+              name="reason"
+              required
+              minLength={5}
+              placeholder="Reason for withdrawal"
+              className="min-w-0 flex-1 rounded-lg border border-rose-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-rose-700 focus:ring-2 focus:ring-rose-100"
+            />
+            <button type="submit" className="rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold !text-white transition hover:bg-rose-800">
+              Withdraw Application
+            </button>
+          </form>
+        </section>
+      ) : lockedFromDirectEdit ? (
+        <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          This application is locked for direct editing because it is assigned or under processor review. If details need changes, wait for a correction request from the processor.
+        </p>
+      ) : application.currentStatus === 'WITHDRAWN' ? (
+        <p className="rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+          This application has been withdrawn and is retained only for history and reporting.
+        </p>
+      ) : application.currentStatus === 'REJECTED' ? (
+        <p className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-900">This application is rejected and locked.</p>
+      ) : null}
 
       {application.currentStatus === 'COMPLETED' ? (
         <section className="rounded-2xl border border-emerald-300/70 bg-emerald-50 p-4 text-emerald-950">

@@ -27,6 +27,7 @@ function getDisplayStateMeta(status: ApplicationStatus, hasActiveAssignment: boo
     CORRECTED: 'border-cyan-300 bg-cyan-100 text-cyan-900',
     COMPLETED: 'border-emerald-300 bg-emerald-100 text-emerald-900',
     REJECTED: 'border-rose-300 bg-rose-100 text-rose-900',
+    WITHDRAWN: 'border-slate-400 bg-slate-200 text-slate-800',
   } as const;
 
   return {

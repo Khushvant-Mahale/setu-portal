@@ -5,10 +5,18 @@ import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
-import { persistUploadFile, validateDocumentFiles } from '@/lib/document-upload';
+import { isUploadedFile, persistUploadFile, validateDocumentFiles } from '@/lib/document-upload';
 import { calculateAgeFromDate, calculateMappedValue, parseFieldValidation, toNumericValue } from '@/lib/dynamic-service';
 import { createApplicationNotification, createNotification, getProcessorUnassignedHref } from '@/lib/notifications';
 import { prisma } from '@/lib/prisma';
+
+function normalizeActionErrorMessage(message: string) {
+  try {
+    return decodeURIComponent(message.replace(/\+/g, ' '));
+  } catch {
+    return message.replace(/\+/g, ' ');
+  }
+}
 
 function parseFieldValue(type: FieldType, rawValue: string) {
   switch (type) {
@@ -49,7 +57,7 @@ export async function createUserApplication(formData: FormData) {
 
   const buildErrorRedirect = (message: string): never => {
     const params = new URLSearchParams();
-    params.set('error', message);
+    params.set('error', normalizeActionErrorMessage(message));
     params.set('serviceId', serviceId);
     if (applicationNo) {
       params.set('applicationNo', applicationNo);
@@ -81,7 +89,7 @@ export async function createUserApplication(formData: FormData) {
     redirect('/dashboard/user/new?error=Selected+service+not+found');
   }
 
-  let targetApplication = null as Awaited<ReturnType<typeof prisma.application.findFirst>>;
+  let targetApplication = null as (Awaited<ReturnType<typeof prisma.application.findFirst>> & { assignments: { id: string }[] }) | null;
 
   if (applicationNo) {
     targetApplication = await prisma.application.findFirst({
@@ -89,14 +97,27 @@ export async function createUserApplication(formData: FormData) {
         applicationNo,
         applicantId: user.id,
       },
+      include: {
+        assignments: {
+          where: {
+            isActive: true,
+          },
+          select: {
+            id: true,
+          },
+          take: 1,
+        },
+      },
     });
 
     if (!targetApplication) {
       redirect('/dashboard/user/new?error=Application+not+found+for+edit');
     }
 
-    if (targetApplication.currentStatus !== 'DRAFT' && targetApplication.currentStatus !== 'NEED_CORRECTION') {
-      redirect('/dashboard/user/new?error=Only+draft+or+correction+applications+can+be+edited');
+    const isSubmittedBeforeAssignment = targetApplication.currentStatus === 'SUBMITTED' && targetApplication.assignments.length === 0;
+
+    if (targetApplication.currentStatus !== 'DRAFT' && targetApplication.currentStatus !== 'NEED_CORRECTION' && !isSubmittedBeforeAssignment) {
+      redirect('/dashboard/user/new?error=Only+draft,+unassigned+submitted,+or+correction+applications+can+be+edited');
     }
 
     if (targetApplication.serviceId !== service.id) {
@@ -105,7 +126,9 @@ export async function createUserApplication(formData: FormData) {
   }
 
   const isCorrectionResubmission = Boolean(targetApplication?.currentStatus === 'NEED_CORRECTION' && submitMode === 'SUBMIT');
-  const toStatus: ApplicationStatus = isCorrectionResubmission ? 'CORRECTED' : submitMode === 'SUBMIT' ? 'SUBMITTED' : targetApplication?.currentStatus === 'NEED_CORRECTION' ? 'NEED_CORRECTION' : 'DRAFT';
+  const isSubmittedEdit = targetApplication?.currentStatus === 'SUBMITTED';
+  const toStatus: ApplicationStatus = isSubmittedEdit ? 'SUBMITTED' : isCorrectionResubmission ? 'CORRECTED' : submitMode === 'SUBMIT' ? 'SUBMITTED' : targetApplication?.currentStatus === 'NEED_CORRECTION' ? 'NEED_CORRECTION' : 'DRAFT';
+  const isSubmitAttempt = submitMode === 'SUBMIT' || isSubmittedEdit;
   const effectiveApplicationNo = targetApplication?.applicationNo ?? (await generateApplicationNo());
 
   const fieldByKey = new Map(service.fields.map((field) => [field.key, field]));
@@ -167,7 +190,7 @@ export async function createUserApplication(formData: FormData) {
       }
 
       if (!value) {
-        if (toStatus === 'SUBMITTED' && field.isRequired) {
+        if (isSubmitAttempt && field.isRequired) {
           missingRequiredFieldLabels.push(field.label);
         }
         return null;
@@ -222,8 +245,30 @@ export async function createUserApplication(formData: FormData) {
     })
     .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
 
-  if (toStatus === 'SUBMITTED' && missingRequiredFieldLabels.length > 0) {
+  if (isSubmitAttempt && missingRequiredFieldLabels.length > 0) {
     buildErrorRedirect(`Missing+required+fields:+${encodeURIComponent(missingRequiredFieldLabels.join(', '))}`);
+  }
+
+  for (const documentRule of service.documents) {
+    const values = formData.getAll(`document_${documentRule.id}`);
+    const files = values.filter(isUploadedFile);
+
+    if (isSubmitAttempt && documentRule.isRequired && files.length === 0) {
+      const hasExisting = targetApplication
+        ? await prisma.document.count({
+            where: {
+              applicationId: targetApplication.id,
+              serviceDocumentRuleId: documentRule.id,
+            },
+          })
+        : 0;
+
+      if (hasExisting === 0) {
+        buildErrorRedirect(`Missing+required+document:+${encodeURIComponent(documentRule.name)}`);
+      }
+    }
+
+    validateDocumentFiles(documentRule, files, buildErrorRedirect);
   }
 
   const persistedApplication = targetApplication
@@ -237,7 +282,9 @@ export async function createUserApplication(formData: FormData) {
             toStatus === 'CORRECTED'
               ? `Correction resubmitted by citizen ${user.name}`
               : toStatus === 'SUBMITTED'
-                ? `Submitted by citizen ${user.name}`
+                ? isSubmittedEdit
+                  ? `Submitted application updated by citizen ${user.name}`
+                  : `Submitted by citizen ${user.name}`
                 : `Draft updated by citizen ${user.name}`,
           correctionRespondedAt: toStatus === 'CORRECTED' ? new Date() : targetApplication.correctionRespondedAt,
         },
@@ -284,22 +331,7 @@ export async function createUserApplication(formData: FormData) {
 
   for (const documentRule of service.documents) {
     const values = formData.getAll(`document_${documentRule.id}`);
-    const files = values.filter((value): value is File => value instanceof File && value.size > 0);
-
-    if (toStatus === 'SUBMITTED' && documentRule.isRequired && files.length === 0) {
-      const hasExisting = await prisma.document.count({
-        where: {
-          applicationId: persistedApplication.id,
-          serviceDocumentRuleId: documentRule.id,
-        },
-      });
-
-      if (hasExisting === 0) {
-        buildErrorRedirect(`Missing+required+document:+${encodeURIComponent(documentRule.name)}`);
-      }
-    }
-
-    validateDocumentFiles(documentRule, files, buildErrorRedirect);
+    const files = values.filter(isUploadedFile);
 
     for (const file of files) {
       const persistedFile = await persistUploadFile(effectiveApplicationNo, file);
@@ -332,6 +364,8 @@ export async function createUserApplication(formData: FormData) {
           ? targetApplication
             ? targetApplication.currentStatus === 'NEED_CORRECTION'
               ? 'Correction updated and resubmitted by citizen on the same application.'
+              : targetApplication.currentStatus === 'SUBMITTED'
+                ? 'Submitted application edited by citizen before processor assignment.'
               : 'Draft updated and submitted by citizen.'
             : 'Submitted by citizen.'
           : targetApplication
@@ -342,7 +376,7 @@ export async function createUserApplication(formData: FormData) {
     },
   });
 
-  if (toStatus === 'SUBMITTED') {
+  if (toStatus === 'SUBMITTED' && targetApplication?.currentStatus !== 'SUBMITTED') {
     const processors = await prisma.user.findMany({
       where: {
         role: 'PROCESSOR',

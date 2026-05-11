@@ -1,6 +1,6 @@
 'use server';
 
-import { DocumentCategory, FieldType, Prisma, Role } from '@prisma/client';
+import { DocumentCategory, FieldType, PortalUpdateCategory, Prisma, Role } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -26,6 +26,7 @@ import {
   NON_CREAMY_LAYER_FIELDS,
   NON_CREAMY_LAYER_SERVICE,
 } from '@/lib/services/non-creamy-layer-definition';
+import { EXPANDED_DEFAULT_SERVICES } from '@/lib/services/expanded-service-definitions';
 
 type ParsedServiceField = {
   id?: string;
@@ -55,6 +56,13 @@ type ParsedDocumentRule = {
 };
 
 type InternalUserRole = 'PROCESSOR' | 'ADMIN' | 'CYBER_AGENT';
+
+function parsePortalUpdateCategory(value: string | null): PortalUpdateCategory | null {
+  if (!value) return null;
+  return (Object.values(PortalUpdateCategory) as string[]).includes(value)
+    ? (value as PortalUpdateCategory)
+    : null;
+}
 
 function normalizePhone(value: string) {
   const digits = value.replace(/\D/g, '');
@@ -93,6 +101,283 @@ function parseNumber(value: FormDataEntryValue | null) {
   }
 
   return parsed;
+}
+
+function parseFee(value: FormDataEntryValue | null, fallback: number) {
+  return parseNumber(value) ?? fallback;
+}
+
+function parseMoney(value: FormDataEntryValue | null) {
+  if (typeof value !== 'string') {
+    return null;
+  }
+  const parsed = Number(value);
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    return null;
+  }
+  return parsed;
+}
+
+function normalizeText(value: FormDataEntryValue | null) {
+  if (typeof value !== 'string') {
+    return '';
+  }
+  return value.trim();
+}
+
+function normalizeUrl(value: FormDataEntryValue | null) {
+  const text = normalizeText(value);
+  if (!text) return null;
+  try {
+    // Accept both http(s) and short links (will throw if malformed).
+    // eslint-disable-next-line no-new
+    new URL(text);
+    return text;
+  } catch {
+    return null;
+  }
+}
+
+export async function createServicePricingRow(formData: FormData) {
+  const currentUser = await getCurrentUser();
+  if (!currentUser || currentUser.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const redirectTo = normalizeText(formData.get('redirectTo')) || '/dashboard/admin/pricing';
+  const serviceIdRaw = normalizeText(formData.get('serviceId'));
+  const serviceName = normalizeText(formData.get('serviceName'));
+  const officialFee = parseMoney(formData.get('officialFee'));
+  const serviceCharge = parseMoney(formData.get('serviceCharge'));
+  const notes = normalizeText(formData.get('notes')) || null;
+  const isActive = normalizeText(formData.get('isActive')) !== 'false';
+
+  if (!serviceName) {
+    redirect(withStatusMessage(redirectTo, 'error', 'Service name is required'));
+  }
+
+  if (officialFee == null || serviceCharge == null) {
+    redirect(withStatusMessage(redirectTo, 'error', 'Official fee and service charge must be valid numbers'));
+  }
+
+  const serviceId = serviceIdRaw || null;
+  if (serviceId) {
+    const service = await prisma.service.findUnique({ where: { id: serviceId }, select: { id: true, name: true } });
+    if (!service) {
+      redirect(withStatusMessage(redirectTo, 'error', 'Selected service was not found'));
+    }
+  }
+
+  await prisma.servicePricingRow.create({
+    data: {
+      serviceId,
+      serviceName,
+      officialFee,
+      serviceCharge,
+      notes,
+      isActive,
+    },
+  });
+
+  revalidatePath('/dashboard/admin/pricing');
+  redirect(withStatusMessage(redirectTo, 'success', 'Pricing row added successfully'));
+}
+
+export async function createPortalUpdate(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const redirectTo = normalizeText(formData.get('redirectTo')) || '/dashboard/admin/updates';
+  const title = normalizeText(formData.get('title'));
+  const description = normalizeText(formData.get('description'));
+  const category = parsePortalUpdateCategory(normalizeText(formData.get('category')));
+  const linkUrl = normalizeUrl(formData.get('linkUrl'));
+  const isPublished = normalizeText(formData.get('isPublished')) === 'true';
+
+  if (!title || !description || !category) {
+    redirect(`${redirectTo}?status=error&message=${encodeURIComponent('Title, description, and category are required.')}`);
+  }
+
+  await prisma.portalUpdate.create({
+    data: {
+      title,
+      description,
+      category,
+      linkUrl,
+      isPublished,
+      createdById: user.id,
+    },
+  });
+
+  revalidatePath('/dashboard/admin/updates');
+  redirect(`${redirectTo}?status=success&message=${encodeURIComponent('Update saved successfully.')}`);
+}
+
+export async function updatePortalUpdate(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const redirectTo = normalizeText(formData.get('redirectTo')) || '/dashboard/admin/updates';
+  const updateId = normalizeText(formData.get('updateId'));
+  const title = normalizeText(formData.get('title'));
+  const description = normalizeText(formData.get('description'));
+  const category = parsePortalUpdateCategory(normalizeText(formData.get('category')));
+  const linkUrl = normalizeUrl(formData.get('linkUrl'));
+  const isPublished = normalizeText(formData.get('isPublished')) === 'true';
+
+  if (!updateId) {
+    redirect(`${redirectTo}?status=error&message=${encodeURIComponent('Update id is required.')}`);
+  }
+  if (!title || !description || !category) {
+    redirect(`${redirectTo}?status=error&message=${encodeURIComponent('Title, description, and category are required.')}&edit=${encodeURIComponent(updateId)}`);
+  }
+
+  await prisma.portalUpdate.update({
+    where: { id: updateId },
+    data: {
+      title,
+      description,
+      category,
+      linkUrl,
+      isPublished,
+    },
+  });
+
+  revalidatePath('/dashboard/admin/updates');
+  redirect(`${redirectTo}?status=success&message=${encodeURIComponent('Update updated successfully.')}`);
+}
+
+export async function togglePortalUpdatePublish(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const redirectTo = normalizeText(formData.get('redirectTo')) || '/dashboard/admin/updates';
+  const updateId = normalizeText(formData.get('updateId'));
+  const nextValue = normalizeText(formData.get('nextIsPublished')) === 'true';
+
+  if (!updateId) {
+    redirect(`${redirectTo}?status=error&message=${encodeURIComponent('Update id is required.')}`);
+  }
+
+  await prisma.portalUpdate.update({
+    where: { id: updateId },
+    data: { isPublished: nextValue },
+  });
+
+  revalidatePath('/dashboard/admin/updates');
+  redirect(`${redirectTo}?status=success&message=${encodeURIComponent(nextValue ? 'Update published.' : 'Update unpublished.')}`);
+}
+
+export async function deletePortalUpdate(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const redirectTo = normalizeText(formData.get('redirectTo')) || '/dashboard/admin/updates';
+  const updateId = normalizeText(formData.get('updateId'));
+  if (!updateId) {
+    redirect(`${redirectTo}?status=error&message=${encodeURIComponent('Update id is required.')}`);
+  }
+
+  await prisma.portalUpdate.delete({ where: { id: updateId } });
+  revalidatePath('/dashboard/admin/updates');
+  redirect(`${redirectTo}?status=success&message=${encodeURIComponent('Update deleted.')}`);
+}
+
+export async function updateServicePricingRow(formData: FormData) {
+  const currentUser = await getCurrentUser();
+  if (!currentUser || currentUser.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const rowId = normalizeText(formData.get('rowId'));
+  const redirectTo = normalizeText(formData.get('redirectTo')) || '/dashboard/admin/pricing';
+  const serviceIdRaw = normalizeText(formData.get('serviceId'));
+  const serviceName = normalizeText(formData.get('serviceName'));
+  const officialFee = parseMoney(formData.get('officialFee'));
+  const serviceCharge = parseMoney(formData.get('serviceCharge'));
+  const notes = normalizeText(formData.get('notes')) || null;
+  const isActive = normalizeText(formData.get('isActive')) !== 'false';
+
+  if (!rowId) {
+    redirect(withStatusMessage(redirectTo, 'error', 'Pricing row was not found'));
+  }
+  if (!serviceName) {
+    redirect(withStatusMessage(redirectTo, 'error', 'Service name is required'));
+  }
+  if (officialFee == null || serviceCharge == null) {
+    redirect(withStatusMessage(redirectTo, 'error', 'Official fee and service charge must be valid numbers'));
+  }
+
+  const serviceId = serviceIdRaw || null;
+
+  try {
+    await prisma.servicePricingRow.update({
+      where: { id: rowId },
+      data: {
+        serviceId,
+        serviceName,
+        officialFee,
+        serviceCharge,
+        notes,
+        isActive,
+      },
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to update pricing row';
+    redirect(withStatusMessage(redirectTo, 'error', message));
+  }
+
+  revalidatePath('/dashboard/admin/pricing');
+  redirect(withStatusMessage(redirectTo, 'success', 'Pricing row updated successfully'));
+}
+
+export async function deleteServicePricingRow(formData: FormData) {
+  const currentUser = await getCurrentUser();
+  if (!currentUser || currentUser.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const rowId = normalizeText(formData.get('rowId'));
+  const redirectTo = normalizeText(formData.get('redirectTo')) || '/dashboard/admin/pricing';
+
+  if (!rowId) {
+    redirect(withStatusMessage(redirectTo, 'error', 'Pricing row was not found'));
+  }
+
+  await prisma.servicePricingRow.delete({ where: { id: rowId } });
+
+  revalidatePath('/dashboard/admin/pricing');
+  redirect(withStatusMessage(redirectTo, 'success', 'Pricing row deleted successfully'));
+}
+
+export async function toggleServicePricingRow(formData: FormData) {
+  const currentUser = await getCurrentUser();
+  if (!currentUser || currentUser.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const rowId = normalizeText(formData.get('rowId'));
+  const redirectTo = normalizeText(formData.get('redirectTo')) || '/dashboard/admin/pricing';
+  const nextIsActiveRaw = normalizeText(formData.get('nextIsActive'));
+
+  if (!rowId) {
+    redirect(withStatusMessage(redirectTo, 'error', 'Pricing row was not found'));
+  }
+
+  const nextIsActive = nextIsActiveRaw ? nextIsActiveRaw === 'true' : true;
+
+  await prisma.servicePricingRow.update({ where: { id: rowId }, data: { isActive: nextIsActive } });
+
+  revalidatePath('/dashboard/admin/pricing');
+  redirect(withStatusMessage(redirectTo, 'success', `Pricing row ${nextIsActive ? 'activated' : 'deactivated'} successfully`));
 }
 
 function parseJsonArray(raw: string) {
@@ -219,6 +504,8 @@ export async function createAdminService(formData: FormData) {
   const name = String(formData.get('name') ?? '').trim();
   const description = String(formData.get('description') ?? '').trim() || null;
   const turnaroundDays = parseNumber(formData.get('turnaroundDays'));
+  const regularServiceFee = parseFee(formData.get('regularServiceFee'), 100);
+  const fastServiceFee = parseFee(formData.get('fastServiceFee'), 200);
   const fieldsJsonRaw = String(formData.get('fieldsJson') ?? '').trim();
   const documentsJsonRaw = String(formData.get('documentsJson') ?? '').trim();
 
@@ -236,6 +523,8 @@ export async function createAdminService(formData: FormData) {
         name,
         description,
         turnaroundDays,
+        regularServiceFee: new Prisma.Decimal(regularServiceFee),
+        fastServiceFee: new Prisma.Decimal(fastServiceFee),
         isActive: true,
         fields: fields.length
           ? {
@@ -274,6 +563,8 @@ export async function updateAdminService(formData: FormData) {
   const name = String(formData.get('name') ?? '').trim();
   const description = String(formData.get('description') ?? '').trim() || null;
   const turnaroundDays = parseNumber(formData.get('turnaroundDays'));
+  const regularServiceFee = parseFee(formData.get('regularServiceFee'), 100);
+  const fastServiceFee = parseFee(formData.get('fastServiceFee'), 200);
   const isActive = String(formData.get('isActive') ?? 'true') !== 'false';
   const fieldsJsonRaw = String(formData.get('fieldsJson') ?? '').trim();
   const documentsJsonRaw = String(formData.get('documentsJson') ?? '').trim();
@@ -351,6 +642,8 @@ export async function updateAdminService(formData: FormData) {
           name,
           description,
           turnaroundDays,
+          regularServiceFee: new Prisma.Decimal(regularServiceFee),
+          fastServiceFee: new Prisma.Decimal(fastServiceFee),
           isActive,
         },
       });
@@ -439,6 +732,64 @@ export async function updateAdminService(formData: FormData) {
   revalidatePath('/dashboard/agent/new');
   revalidatePath('/dashboard/user/new');
   redirect(withStatusMessage(`/dashboard/admin/services/${serviceId}/edit`, 'success', 'Service updated successfully'));
+}
+
+export async function updateAdminServicePricing(formData: FormData) {
+  const user = await getCurrentUser();
+
+  if (!user || user.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const serviceId = String(formData.get('serviceId') ?? '').trim();
+  const redirectTo = String(formData.get('redirectTo') ?? `/dashboard/admin/services/${serviceId}/edit`).trim() || `/dashboard/admin/services/${serviceId}/edit`;
+  const regularServiceFee = parseFee(formData.get('regularServiceFee'), 100);
+  const fastServiceFee = parseFee(formData.get('fastServiceFee'), 200);
+
+  if (!serviceId) {
+    redirect(withStatusMessage('/dashboard/admin/services', 'error', 'Selected service was not found'));
+  }
+
+  if (regularServiceFee < 0 || fastServiceFee < 0) {
+    redirect(withStatusMessage(redirectTo, 'error', 'Service fees cannot be negative'));
+  }
+
+  const service = await prisma.service.findUnique({
+    where: {
+      id: serviceId,
+    },
+    select: {
+      id: true,
+      name: true,
+    },
+  });
+
+  if (!service) {
+    redirect(withStatusMessage('/dashboard/admin/services', 'error', 'Selected service was not found'));
+  }
+
+  try {
+    await prisma.service.update({
+      where: {
+        id: serviceId,
+      },
+      data: {
+        regularServiceFee: new Prisma.Decimal(regularServiceFee),
+        fastServiceFee: new Prisma.Decimal(fastServiceFee),
+      },
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to update service pricing';
+    redirect(withStatusMessage(redirectTo, 'error', message));
+  }
+
+  revalidatePath('/dashboard/admin');
+  revalidatePath('/dashboard/admin/services');
+  revalidatePath(`/dashboard/admin/services/${serviceId}`);
+  revalidatePath(`/dashboard/admin/services/${serviceId}/edit`);
+  revalidatePath('/dashboard/agent/new');
+  revalidatePath('/dashboard/user/new');
+  redirect(withStatusMessage(redirectTo, 'success', `${service.name} pricing updated successfully`));
 }
 
 export async function toggleAdminServiceStatus(formData: FormData) {
@@ -850,6 +1201,82 @@ export async function installCasteCertificateService(formData?: FormData) {
   revalidatePath('/dashboard/agent/new');
   revalidatePath('/dashboard/user/new');
   redirect(`${redirectTo}?status=success&message=Caste+Certificate+service+installed`);
+}
+
+export async function installExpandedDefaultServices(formData?: FormData) {
+  const user = await getCurrentUser();
+
+  if (!user || user.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const redirectTo = String(formData?.get('redirectTo') ?? '/dashboard/admin/services').trim() || '/dashboard/admin/services';
+
+  try {
+    await prisma.$transaction(async (transaction) => {
+      for (const definition of EXPANDED_DEFAULT_SERVICES) {
+        const service = await transaction.service.upsert({
+          where: {
+            code: definition.service.code,
+          },
+          update: {
+            name: definition.service.name,
+            description: definition.service.description,
+            isActive: definition.service.isActive,
+            turnaroundDays: definition.service.turnaroundDays ?? null,
+          },
+          create: {
+            code: definition.service.code,
+            name: definition.service.name,
+            description: definition.service.description,
+            isActive: definition.service.isActive,
+            turnaroundDays: definition.service.turnaroundDays ?? null,
+          },
+        });
+
+        for (const field of definition.fields) {
+          await transaction.serviceField.upsert({
+            where: {
+              serviceId_key: {
+                serviceId: service.id,
+                key: field.key,
+              },
+            },
+            update: field,
+            create: {
+              serviceId: service.id,
+              ...field,
+            },
+          });
+        }
+
+        for (const documentRule of definition.documents) {
+          await transaction.serviceDocumentRule.upsert({
+            where: {
+              serviceId_key: {
+                serviceId: service.id,
+                key: documentRule.key,
+              },
+            },
+            update: documentRule,
+            create: {
+              serviceId: service.id,
+              ...documentRule,
+            },
+          });
+        }
+      }
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to install expanded default services';
+    redirect(`${redirectTo}?status=error&message=${encodeURIComponent(message)}`);
+  }
+
+  revalidatePath('/dashboard/admin');
+  revalidatePath('/dashboard/admin/services');
+  revalidatePath('/dashboard/agent/new');
+  revalidatePath('/dashboard/user/new');
+  redirect(`${redirectTo}?status=success&message=Ration,+Senior+Citizen,+and+Shop+Act+services+installed`);
 }
 
 export async function createInternalUser(formData: FormData) {

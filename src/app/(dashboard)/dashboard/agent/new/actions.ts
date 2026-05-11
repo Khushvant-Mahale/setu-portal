@@ -1,12 +1,13 @@
 'use server';
 
-import { ApplicationStatus, FieldType, Role } from '@prisma/client';
+import { ApplicationStatus, FieldType, Prisma, Role } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getCurrentUser, hashPassword } from '@/lib/auth';
-import { persistUploadFile, validateDocumentFiles } from '@/lib/document-upload';
+import { isUploadedFile, persistUploadFile, validateDocumentFiles } from '@/lib/document-upload';
 import { calculateAgeFromDate, calculateMappedValue, parseFieldValidation, toNumericValue } from '@/lib/dynamic-service';
+import { decimalToNumber, getApplicationPaymentState, parsePaymentMode, parsePaymentStatus } from '@/lib/cyber-agent';
 import { createApplicationNotification, createNotification, getProcessorUnassignedHref } from '@/lib/notifications';
 import { prisma } from '@/lib/prisma';
 
@@ -17,6 +18,14 @@ function normalizePhone(value: string) {
   }
 
   return digits;
+}
+
+function normalizeActionErrorMessage(message: string) {
+  try {
+    return decodeURIComponent(message.replace(/\+/g, ' '));
+  } catch {
+    return message.replace(/\+/g, ' ');
+  }
 }
 
 function parseFieldValue(type: FieldType, rawValue: string) {
@@ -75,9 +84,36 @@ export async function createCyberAgentApplication(formData: FormData) {
 
   const serviceId = String(formData.get('serviceId') ?? '');
   const applicationNo = String(formData.get('applicationNo') ?? '').trim();
-  const customerName = String(formData.get('customerName') ?? '').trim();
-  const customerPhoneRaw = String(formData.get('customerPhone') ?? '');
+  const customerProfileId = String(formData.get('customerProfileId') ?? '').trim();
+  let customerName = String(formData.get('customerName') ?? '').trim();
+  let customerPhoneRaw = String(formData.get('customerPhone') ?? '');
   const submitMode = String(formData.get('submitMode') ?? 'DRAFT');
+  const paymentStatus = parsePaymentStatus(String(formData.get('paymentStatus') ?? 'PENDING')) ?? 'PENDING';
+  const paymentMode = parsePaymentMode(String(formData.get('paymentMode') ?? ''));
+  const paymentNotes = String(formData.get('paymentNotes') ?? '').trim();
+  const amountChargedRaw = String(formData.get('amountCharged') ?? '').trim();
+  const amountCharged = amountChargedRaw ? Number(amountChargedRaw) : null;
+  const amountPaidNowRaw = String(formData.get('amountPaidNow') ?? '').trim();
+  const amountPaidNow = amountPaidNowRaw ? Number(amountPaidNowRaw) : 0;
+
+  let selectedCustomerProfile = null as Awaited<ReturnType<typeof prisma.customerProfile.findFirst>>;
+
+  if (customerProfileId) {
+    selectedCustomerProfile = await prisma.customerProfile.findFirst({
+      where: {
+        id: customerProfileId,
+        agentId: user.id,
+        isActive: true,
+      },
+    });
+
+    if (!selectedCustomerProfile) {
+      redirect('/dashboard/agent/new?error=Selected+customer+not+found');
+    }
+
+    customerName = selectedCustomerProfile.name;
+    customerPhoneRaw = selectedCustomerProfile.mobile;
+  }
 
   const customerPhone = normalizePhone(customerPhoneRaw);
 
@@ -85,10 +121,21 @@ export async function createCyberAgentApplication(formData: FormData) {
     redirect('/dashboard/agent/new?error=Missing+required+fields');
   }
 
+  if (
+    (amountCharged !== null && (Number.isNaN(amountCharged) || amountCharged < 0)) ||
+    Number.isNaN(amountPaidNow) ||
+    amountPaidNow < 0
+  ) {
+    redirect('/dashboard/agent/new?error=Invalid+payment+amount');
+  }
+
   const buildErrorRedirect = (message: string): never => {
     const params = new URLSearchParams();
-    params.set('error', message);
+    params.set('error', normalizeActionErrorMessage(message));
     params.set('serviceId', serviceId);
+    if (customerProfileId) {
+      params.set('customerId', customerProfileId);
+    }
     if (applicationNo) {
       params.set('applicationNo', applicationNo);
     }
@@ -119,7 +166,7 @@ export async function createCyberAgentApplication(formData: FormData) {
     redirect('/dashboard/agent/new?error=Selected+service+not+found');
   }
 
-  let targetApplication = null as Awaited<ReturnType<typeof prisma.application.findFirst>>;
+  let targetApplication = null as (Awaited<ReturnType<typeof prisma.application.findFirst>> & { assignments: { id: string }[] }) | null;
 
   if (applicationNo) {
     targetApplication = await prisma.application.findFirst({
@@ -127,14 +174,27 @@ export async function createCyberAgentApplication(formData: FormData) {
         applicationNo,
         submittedById: user.id,
       },
+      include: {
+        assignments: {
+          where: {
+            isActive: true,
+          },
+          select: {
+            id: true,
+          },
+          take: 1,
+        },
+      },
     });
 
     if (!targetApplication) {
       redirect('/dashboard/agent/new?error=Application+not+found+for+edit');
     }
 
-    if (targetApplication.currentStatus !== 'DRAFT' && targetApplication.currentStatus !== 'NEED_CORRECTION') {
-      redirect('/dashboard/agent/new?error=Only+draft+or+correction+applications+can+be+edited');
+    const isSubmittedBeforeAssignment = targetApplication.currentStatus === 'SUBMITTED' && targetApplication.assignments.length === 0;
+
+    if (targetApplication.currentStatus !== 'DRAFT' && targetApplication.currentStatus !== 'NEED_CORRECTION' && !isSubmittedBeforeAssignment) {
+      redirect('/dashboard/agent/new?error=Only+draft,+unassigned+submitted,+or+correction+applications+can+be+edited');
     }
 
     if (targetApplication.serviceId !== service.id) {
@@ -143,23 +203,17 @@ export async function createCyberAgentApplication(formData: FormData) {
   }
 
   const isCorrectionResubmission = Boolean(targetApplication?.currentStatus === 'NEED_CORRECTION' && submitMode === 'SUBMIT');
-  const toStatus: ApplicationStatus = isCorrectionResubmission ? 'CORRECTED' : submitMode === 'SUBMIT' ? 'SUBMITTED' : targetApplication?.currentStatus === 'NEED_CORRECTION' ? 'NEED_CORRECTION' : 'DRAFT';
-
-  const customer = await getOrCreateCustomer(customerName, customerPhone);
-
-  if (customer.name !== customerName || customer.phone !== customerPhone) {
-    await prisma.user.update({
-      where: {
-        id: customer.id,
-      },
-      data: {
-        name: customerName,
-        phone: customerPhone,
-      },
-    });
-  }
+  const isSubmittedEdit = targetApplication?.currentStatus === 'SUBMITTED';
+  const toStatus: ApplicationStatus = isSubmittedEdit ? 'SUBMITTED' : isCorrectionResubmission ? 'CORRECTED' : submitMode === 'SUBMIT' ? 'SUBMITTED' : targetApplication?.currentStatus === 'NEED_CORRECTION' ? 'NEED_CORRECTION' : 'DRAFT';
+  const isSubmitAttempt = submitMode === 'SUBMIT' || isSubmittedEdit;
 
   const effectiveApplicationNo = targetApplication?.applicationNo ?? (await generateApplicationNo());
+  const previousAmountCharged = decimalToNumber(targetApplication?.amountCharged);
+  const nextAmountPaid = Number(targetApplication?.amountPaid ?? 0) + amountPaidNow;
+  const effectiveAmountCharged = amountCharged === null ? targetApplication?.amountCharged ?? null : new Prisma.Decimal(amountCharged);
+  const nextAmountCharged = amountCharged === null ? 0 : amountCharged;
+  const chargedDelta = nextAmountCharged - previousAmountCharged;
+  const effectivePaymentStatus = getApplicationPaymentState(effectiveAmountCharged, nextAmountPaid, paymentStatus);
 
   const fieldByKey = new Map(service.fields.map((field) => [field.key, field]));
   const valueByKey = new Map<string, string>();
@@ -220,7 +274,7 @@ export async function createCyberAgentApplication(formData: FormData) {
       }
 
       if (!value) {
-        if (toStatus === 'SUBMITTED' && field.isRequired) {
+        if (isSubmitAttempt && field.isRequired) {
           missingRequiredFieldLabels.push(field.label);
         }
         return null;
@@ -275,8 +329,55 @@ export async function createCyberAgentApplication(formData: FormData) {
     })
     .filter((entry): entry is NonNullable<typeof entry> => Boolean(entry));
 
-  if (toStatus === 'SUBMITTED' && missingRequiredFieldLabels.length > 0) {
+  if (isSubmitAttempt && missingRequiredFieldLabels.length > 0) {
     buildErrorRedirect(`Missing+required+fields:+${encodeURIComponent(missingRequiredFieldLabels.join(', '))}`);
+  }
+
+  for (const documentRule of service.documents) {
+    const values = formData.getAll(`document_${documentRule.id}`);
+    const files = values.filter(isUploadedFile);
+
+    if (isSubmitAttempt && documentRule.isRequired && files.length === 0) {
+      const hasExisting = targetApplication
+        ? await prisma.document.count({
+            where: {
+              applicationId: targetApplication.id,
+              serviceDocumentRuleId: documentRule.id,
+            },
+          })
+        : 0;
+
+      if (hasExisting === 0) {
+        buildErrorRedirect(`Missing+required+document:+${encodeURIComponent(documentRule.name)}`);
+      }
+    }
+
+    validateDocumentFiles(documentRule, files, buildErrorRedirect);
+  }
+
+  const customer = await getOrCreateCustomer(customerName, customerPhone);
+
+  if (customer.name !== customerName || customer.phone !== customerPhone) {
+    await prisma.user.update({
+      where: {
+        id: customer.id,
+      },
+      data: {
+        name: customerName,
+        phone: customerPhone,
+      },
+    });
+  }
+
+  if (selectedCustomerProfile && selectedCustomerProfile.userId !== customer.id) {
+    await prisma.customerProfile.update({
+      where: {
+        id: selectedCustomerProfile.id,
+      },
+      data: {
+        userId: customer.id,
+      },
+    });
   }
 
   const persistedApplication = targetApplication
@@ -286,12 +387,21 @@ export async function createCyberAgentApplication(formData: FormData) {
         },
         data: {
           applicantId: customer.id,
+          customerProfileId: selectedCustomerProfile?.id ?? targetApplication.customerProfileId,
           currentStatus: toStatus,
+          amountCharged: amountCharged === null ? null : new Prisma.Decimal(amountCharged),
+          amountPaid: new Prisma.Decimal(nextAmountPaid),
+          paymentStatus: effectivePaymentStatus,
+          paymentMode: paymentMode ?? null,
+          paymentNotes: paymentNotes || null,
+          paidAt: nextAmountPaid > 0 ? targetApplication.paidAt ?? new Date() : null,
           remarks:
             toStatus === 'CORRECTED'
               ? `Correction resubmitted by Cyber Agent ${user.name}`
               : toStatus === 'SUBMITTED'
-                ? `Submitted by Cyber Agent ${user.name}`
+                ? isSubmittedEdit
+                  ? `Submitted application updated by Cyber Agent ${user.name}`
+                  : `Submitted by Cyber Agent ${user.name}`
                 : `Draft updated by Cyber Agent ${user.name}`,
           correctionRespondedAt: toStatus === 'CORRECTED' ? new Date() : targetApplication.correctionRespondedAt,
         },
@@ -302,11 +412,68 @@ export async function createCyberAgentApplication(formData: FormData) {
           serviceId: service.id,
           applicantId: customer.id,
           submittedById: user.id,
+          customerProfileId: selectedCustomerProfile?.id ?? null,
           currentStatus: toStatus,
+          amountCharged: amountCharged === null ? null : new Prisma.Decimal(amountCharged),
+          amountPaid: new Prisma.Decimal(nextAmountPaid),
+          paymentStatus: effectivePaymentStatus,
+          paymentMode: paymentMode ?? null,
+          paymentNotes: paymentNotes || null,
+          paidAt: nextAmountPaid > 0 ? new Date() : null,
           remarks: `Created by Cyber Agent ${user.name}`,
           correctionRespondedAt: toStatus === 'CORRECTED' ? new Date() : null,
         },
       });
+
+  if (amountPaidNow > 0 && persistedApplication.customerProfileId) {
+    await prisma.customerPayment.create({
+      data: {
+        agentId: user.id,
+        customerProfileId: persistedApplication.customerProfileId,
+        applicationId: persistedApplication.id,
+        amount: new Prisma.Decimal(amountPaidNow),
+        paymentMode: paymentMode ?? 'CASH',
+        note: paymentNotes || null,
+        paidAt: new Date(),
+      },
+    });
+  }
+
+  if (amountPaidNow > 0 || chargedDelta !== 0) {
+    await prisma.$transaction(async (tx) => {
+      if (chargedDelta !== 0) {
+        await tx.paymentTransaction.create({
+          data: {
+            applicationId: persistedApplication.id,
+            customerProfileId: persistedApplication.customerProfileId,
+            agentId: user.id,
+            createdById: user.id,
+            type: chargedDelta > 0 ? 'CHARGE' : 'ADJUSTMENT',
+            target: 'CHARGE',
+            amount: new Prisma.Decimal(Math.abs(chargedDelta)),
+            note: chargedDelta > 0 ? 'Application charge recorded.' : 'Application charge reduced during edit.',
+            reason: chargedDelta < 0 ? paymentNotes || 'Charge amount reduced during application edit.' : null,
+          },
+        });
+      }
+
+      if (amountPaidNow > 0) {
+        await tx.paymentTransaction.create({
+          data: {
+            applicationId: persistedApplication.id,
+            customerProfileId: persistedApplication.customerProfileId,
+            agentId: user.id,
+            createdById: user.id,
+            type: 'PAYMENT',
+            target: 'PAYMENT',
+            amount: new Prisma.Decimal(amountPaidNow),
+            mode: paymentMode ?? 'CASH',
+            note: paymentNotes || null,
+          },
+        });
+      }
+    });
+  }
 
   const fieldValuesPayload = parsedFieldValuesPayload.map((entry) => ({
     applicationId: persistedApplication.id,
@@ -339,22 +506,7 @@ export async function createCyberAgentApplication(formData: FormData) {
 
   for (const documentRule of service.documents) {
     const values = formData.getAll(`document_${documentRule.id}`);
-    const files = values.filter((value): value is File => value instanceof File && value.size > 0);
-
-    if (toStatus === 'SUBMITTED' && documentRule.isRequired && files.length === 0) {
-      const hasExisting = await prisma.document.count({
-        where: {
-          applicationId: persistedApplication.id,
-          serviceDocumentRuleId: documentRule.id,
-        },
-      });
-
-      if (hasExisting === 0) {
-        buildErrorRedirect(`Missing+required+document:+${encodeURIComponent(documentRule.name)}`);
-      }
-    }
-
-    validateDocumentFiles(documentRule, files, buildErrorRedirect);
+    const files = values.filter(isUploadedFile);
 
     for (const file of files) {
       const persistedFile = await persistUploadFile(effectiveApplicationNo, file);
@@ -387,6 +539,8 @@ export async function createCyberAgentApplication(formData: FormData) {
           ? targetApplication
             ? targetApplication.currentStatus === 'NEED_CORRECTION'
               ? 'Correction updated and resubmitted by cyber agent on the same application.'
+              : targetApplication.currentStatus === 'SUBMITTED'
+                ? 'Submitted application edited by cyber agent before processor assignment.'
               : 'Draft updated and submitted by cyber agent.'
             : 'Submitted by cyber agent.'
           : targetApplication
@@ -397,7 +551,7 @@ export async function createCyberAgentApplication(formData: FormData) {
     },
   });
 
-  if (toStatus === 'SUBMITTED') {
+  if (toStatus === 'SUBMITTED' && targetApplication?.currentStatus !== 'SUBMITTED') {
     const processors = await prisma.user.findMany({
       where: {
         role: 'PROCESSOR',
@@ -450,6 +604,10 @@ export async function createCyberAgentApplication(formData: FormData) {
   }
 
   revalidatePath('/dashboard/agent');
+  revalidatePath('/dashboard/agent/customers');
+  if (selectedCustomerProfile?.id) {
+    revalidatePath(`/dashboard/agent/customers/${selectedCustomerProfile.id}`);
+  }
   revalidatePath('/dashboard/agent/applications');
   revalidatePath(`/dashboard/agent/applications/${effectiveApplicationNo}`);
   revalidatePath('/dashboard/processor/unassigned');

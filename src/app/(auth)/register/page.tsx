@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 import { AuthField, AuthInput, AuthSelect } from '@/components/auth/auth-field';
 import { AuthFormMessage } from '@/components/auth/auth-form-message';
 import { AuthShell } from '@/components/auth/auth-shell';
@@ -17,18 +17,119 @@ const passwordChecks = [
   { key: 'number', label: 'One number', test: (value: string) => /\d/.test(value) },
   { key: 'special', label: 'One special character', test: (value: string) => /[^A-Za-z0-9]/.test(value) },
 ] as const;
+const OTP_RESEND_SECONDS = 120;
 
 export default function RegisterPage() {
   const router = useRouter();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [role, setRole] = useState<RegisterRole>('USER');
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSendingOtp, setIsSendingOtp] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [otpSessionId, setOtpSessionId] = useState<string | null>(null);
+  const [otpPhone, setOtpPhone] = useState<string | null>(null);
+  const [otpCooldownSeconds, setOtpCooldownSeconds] = useState(0);
   const showPasswordChecklist = password.length > 0;
+
+  useEffect(() => {
+    if (otpPhone && otpPhone !== phone) {
+      setOtpSessionId(null);
+      setOtpCode('');
+      setOtpCooldownSeconds(0);
+      setSuccess(null);
+    }
+  }, [otpPhone, phone]);
+
+  useEffect(() => {
+    if (otpCooldownSeconds <= 0) {
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      setOtpCooldownSeconds((current) => {
+        if (current <= 1) {
+          window.clearInterval(timer);
+          return 0;
+        }
+
+        return current - 1;
+      });
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [otpCooldownSeconds]);
+
+  const otpCooldownLabel = `${Math.floor(otpCooldownSeconds / 60)
+    .toString()
+    .padStart(2, '0')}:${(otpCooldownSeconds % 60).toString().padStart(2, '0')}`;
+
+  const validateBeforeOtp = () => {
+    if (phone.length !== 10) {
+      return 'Enter a valid 10-digit mobile number.';
+    }
+
+    if (email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      return 'Enter a valid email address.';
+    }
+
+    return null;
+  };
+
+  const handleSendOtp = async () => {
+    const validationError = validateBeforeOtp();
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+
+    if (otpCooldownSeconds > 0) {
+      setError(`Please wait ${otpCooldownLabel} before requesting another OTP call.`);
+      return;
+    }
+
+    setError(null);
+    setSuccess(null);
+    setIsSendingOtp(true);
+
+    try {
+      const response = await fetch('/api/auth/register/send-otp', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name,
+          phone,
+          email,
+          password,
+          confirmPassword,
+          role,
+        }),
+      });
+
+      const data = (await response.json()) as { error?: string; message?: string; sessionId?: string; phone?: string };
+
+      if (!response.ok || !data.sessionId || !data.phone) {
+        setError(data.error ?? 'Unable to send OTP right now.');
+        return;
+      }
+
+      setOtpSessionId(data.sessionId);
+      setOtpPhone(data.phone);
+      setOtpCooldownSeconds(OTP_RESEND_SECONDS);
+      setSuccess(data.message ?? 'OTP call initiated successfully.');
+    } catch {
+      setError('Unable to send OTP right now.');
+    } finally {
+      setIsSendingOtp(false);
+    }
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -56,6 +157,16 @@ export default function RegisterPage() {
       return;
     }
 
+    if (!otpSessionId || otpPhone !== phone) {
+      setError('Request an OTP call for this mobile number before completing registration.');
+      return;
+    }
+
+    if (otpCode.trim().length < 4) {
+      setError('Enter the OTP received on the verification call.');
+      return;
+    }
+
     setIsSubmitting(true);
 
     try {
@@ -67,9 +178,12 @@ export default function RegisterPage() {
         body: JSON.stringify({
           name,
           phone,
+          email,
           password,
           confirmPassword,
           role,
+          otpCode: otpCode.trim(),
+          otpSessionId,
         }),
       });
 
@@ -135,6 +249,54 @@ export default function RegisterPage() {
           />
         </AuthField>
 
+        <AuthField label="Email address" hint="Optional, but recommended for communication updates." error={error && error.toLowerCase().includes('email') ? error : undefined}>
+          <AuthInput
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            autoComplete="email"
+            placeholder="name@example.com"
+          />
+        </AuthField>
+
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-500">Mobile Verification</p>
+              <p className="mt-1 text-xs leading-5 text-slate-500">Request an OTP call to verify this number before creating the account.</p>
+            </div>
+            <button
+              type="button"
+              onClick={handleSendOtp}
+              disabled={isSendingOtp || isSubmitting || otpCooldownSeconds > 0}
+              className="rounded-xl border border-blue-200 bg-white px-4 py-3 text-sm font-semibold text-blue-700 transition hover:bg-blue-50 disabled:cursor-not-allowed disabled:opacity-70"
+            >
+              {isSendingOtp
+                ? 'Requesting OTP Call...'
+                : otpCooldownSeconds > 0
+                  ? `Retry OTP Call in ${otpCooldownLabel}`
+                  : otpSessionId && otpPhone === phone
+                    ? 'Request OTP Call Again'
+                    : 'Get OTP Call'}
+            </button>
+          </div>
+
+          <div className="mt-4">
+            <AuthField label="OTP code" hint={otpSessionId && otpPhone === phone ? `Enter the OTP received on the call to ${otpPhone}.` : 'Request the OTP call first, then enter the code here.'}>
+              <AuthInput
+                type="text"
+                value={otpCode}
+                onChange={(event) => setOtpCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
+                inputMode="numeric"
+                maxLength={6}
+                placeholder="Enter OTP"
+                disabled={!otpSessionId || otpPhone !== phone}
+                required
+              />
+            </AuthField>
+          </div>
+        </div>
+
         <AuthField label="Account type" hint="Citizen accounts are for self-service. Cyber agent accounts are for assisted submissions.">
           <AuthSelect value={role} onChange={(event) => setRole(event.target.value as RegisterRole)}>
             <option value="USER">Citizen</option>
@@ -182,15 +344,15 @@ export default function RegisterPage() {
           </AuthField>
         </div>
 
-        {error && !error.toLowerCase().includes('mobile') && error !== STRONG_PASSWORD_HINT ? <AuthFormMessage type="error" message={error} /> : null}
+        {error && !error.toLowerCase().includes('mobile') && !error.toLowerCase().includes('email') && error !== STRONG_PASSWORD_HINT ? <AuthFormMessage type="error" message={error} /> : null}
         {success ? <AuthFormMessage type="success" message={success} /> : null}
 
         <button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || !otpSessionId || otpPhone !== phone}
           className="mt-1 w-full rounded-xl bg-gradient-to-r from-blue-700 to-blue-600 px-4 py-3 text-sm font-semibold text-white shadow-[0_10px_22px_rgba(37,99,235,0.35)] transition hover:from-blue-600 hover:to-blue-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-70"
         >
-          {isSubmitting ? 'Creating account...' : 'Register'}
+          {isSubmitting ? 'Verifying OTP & creating account...' : 'Verify OTP & Register'}
         </button>
       </form>
 

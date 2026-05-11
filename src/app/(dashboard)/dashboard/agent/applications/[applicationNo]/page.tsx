@@ -1,10 +1,12 @@
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
+import { withdrawCyberAgentApplication } from '@/app/(dashboard)/dashboard/agent/applications/actions';
+import { updateAgentApplicationPayment } from '@/app/(dashboard)/dashboard/agent/customers/actions';
 import { ApplicationStateBreakdown } from '@/components/dashboard/agent/application-state-badges';
 import { getCurrentUser } from '@/lib/auth';
 import { APPLICATION_STATUS_LABELS } from '@/lib/application-status';
 import { getDocumentDownloadHref } from '@/lib/document-access';
-import { getCyberAgentApplicationDetail } from '@/lib/cyber-agent';
+import { decimalToNumber, formatMoney, getCyberAgentApplicationDetail } from '@/lib/cyber-agent';
 import { formatSubmittedFieldValue, getFieldSection, parseFieldValidation } from '@/lib/dynamic-service';
 
 type TableCell = {
@@ -18,6 +20,9 @@ type DetailsPageProps = {
   params: Promise<{
     applicationNo: string;
   }>;
+  searchParams?: Promise<{
+    error?: string;
+  }>;
 };
 
 function formatDateTime(date: Date) {
@@ -27,8 +32,50 @@ function formatDateTime(date: Date) {
   }).format(date);
 }
 
-export default async function CyberAgentApplicationDetailsPage({ params }: DetailsPageProps) {
+function paymentStatusBadgeClass(status: string) {
+  switch (status) {
+    case 'PAID':
+      return 'border-emerald-200 bg-emerald-50 text-emerald-800';
+    case 'PARTIAL':
+      return 'border-amber-200 bg-amber-50 text-amber-800';
+    case 'WAIVED':
+      return 'border-slate-200 bg-slate-50 text-slate-700';
+    default:
+      return 'border-rose-200 bg-rose-50 text-rose-800';
+  }
+}
+
+function MoneySummaryCard({ label, value, tone }: { label: string; value: string; tone: 'charged' | 'paid' | 'pending' }) {
+  const toneClass = {
+    charged: 'border-blue-100 bg-blue-50/60 text-[#0b3b82]',
+    paid: 'border-emerald-200 bg-emerald-50 text-emerald-800',
+    pending: 'border-rose-200 bg-rose-50 text-rose-800',
+  }[tone];
+
+  return (
+    <article className={`rounded-lg border p-4 ${toneClass}`}>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.12em]">{label}</p>
+      <p className="mt-2 text-2xl font-semibold">{value}</p>
+    </article>
+  );
+}
+
+function transactionBadgeClass(type: string) {
+  switch (type) {
+    case 'PAYMENT':
+      return 'border-emerald-200 bg-emerald-50 text-emerald-800';
+    case 'CHARGE':
+      return 'border-rose-200 bg-rose-50 text-rose-800';
+    case 'REVERSAL':
+      return 'border-orange-200 bg-orange-50 text-orange-800';
+    default:
+      return 'border-blue-200 bg-blue-50 text-[#0b3b82]';
+  }
+}
+
+export default async function CyberAgentApplicationDetailsPage({ params, searchParams }: DetailsPageProps) {
   const { applicationNo } = await params;
+  const resolvedSearchParams = await searchParams;
   const user = await getCurrentUser();
 
   if (!user || user.role !== 'CYBER_AGENT') {
@@ -109,6 +156,13 @@ export default async function CyberAgentApplicationDetailsPage({ params }: Detai
   const finalOutputDocuments = application.documents.filter((document) => document.isFinalOutput);
   const inputDocuments = application.documents.filter((document) => !document.isFinalOutput);
   const inputDocumentRules = application.service.documents.filter((rule) => rule.category !== 'FINAL_OUTPUT');
+  const amountCharged = decimalToNumber(application.amountCharged);
+  const amountPaid = decimalToNumber(application.amountPaid);
+  const pendingAmount = Math.max(amountCharged - amountPaid, 0);
+  const hasActiveAssignment = application.assignments.length > 0;
+  const canEditSubmitted = application.currentStatus === 'SUBMITTED' && !hasActiveAssignment;
+  const canWithdraw = application.currentStatus === 'DRAFT' || canEditSubmitted;
+  const lockedFromDirectEdit = ['UNDER_REVIEW', 'IN_PROCESS', 'CORRECTED'].includes(application.currentStatus) || (application.currentStatus === 'SUBMITTED' && hasActiveAssignment);
 
   const documentsByRule = inputDocuments.reduce((map, document) => {
     const key = document.serviceDocumentRuleId;
@@ -131,16 +185,13 @@ export default async function CyberAgentApplicationDetailsPage({ params }: Detai
           <ApplicationStateBreakdown status={application.currentStatus} hasActiveAssignment={application.assignments.length > 0} />
         </div>
         <div className="mt-4 flex flex-wrap gap-2">
-          <Link
-            href="/dashboard/agent/applications"
-            className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:bg-white/10"
-          >
+          <Link href="/dashboard/agent/applications" className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">
             Back to My Applications
           </Link>
           {application.currentStatus === 'DRAFT' ? (
             <Link
               href={`/dashboard/agent/new?applicationNo=${application.applicationNo}`}
-              className="rounded-lg bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-sky-400"
+              className="rounded-lg bg-[#0b3b82] px-3 py-1.5 text-xs font-semibold !text-white transition hover:bg-[#0d4a9b]"
             >
               Continue Draft
             </Link>
@@ -153,8 +204,54 @@ export default async function CyberAgentApplicationDetailsPage({ params }: Detai
               Correct & Resubmit
             </Link>
           ) : null}
+          {canEditSubmitted ? (
+            <Link
+              href={`/dashboard/agent/new?applicationNo=${application.applicationNo}`}
+              className="rounded-lg bg-[#0b3b82] px-3 py-1.5 text-xs font-semibold !text-white transition hover:bg-[#0d4a9b]"
+            >
+              Edit Submitted Application
+            </Link>
+          ) : null}
         </div>
       </header>
+
+      {resolvedSearchParams?.error ? (
+        <p className="rounded-xl border border-red-300/70 bg-red-50 px-4 py-3 text-sm text-red-800">{resolvedSearchParams.error}</p>
+      ) : null}
+
+      {canWithdraw ? (
+        <section className="rounded-2xl border border-rose-200 bg-rose-50 p-4">
+          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-rose-700">Withdraw Application</p>
+          <p className="mt-2 text-sm text-rose-900">
+            {application.currentStatus === 'DRAFT'
+              ? 'Cancel this draft without deleting its audit history.'
+              : 'Withdraw this submitted application before processor assignment. It will leave the unassigned pool.'}
+          </p>
+          <form action={withdrawCyberAgentApplication} className="mt-3 flex flex-col gap-3 sm:flex-row">
+            <input type="hidden" name="applicationNo" value={application.applicationNo} />
+            <input
+              name="reason"
+              required
+              minLength={5}
+              placeholder="Reason for withdrawal"
+              className="min-w-0 flex-1 rounded-lg border border-rose-200 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-rose-700 focus:ring-2 focus:ring-rose-100"
+            />
+            <button type="submit" className="rounded-lg bg-rose-700 px-4 py-2 text-sm font-semibold !text-white transition hover:bg-rose-800">
+              Withdraw Application
+            </button>
+          </form>
+        </section>
+      ) : lockedFromDirectEdit ? (
+        <p className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          This application is locked for direct editing because it is assigned or under processor review. If details need changes, request a correction from the processor.
+        </p>
+      ) : application.currentStatus === 'WITHDRAWN' ? (
+        <p className="rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-slate-700">
+          This application has been withdrawn and is retained only for history and reporting.
+        </p>
+      ) : application.currentStatus === 'REJECTED' ? (
+        <p className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm text-rose-900">This application is rejected and locked.</p>
+      ) : null}
 
       {application.currentStatus === 'COMPLETED' ? (
         <section className="rounded-2xl border border-emerald-300/70 bg-emerald-50 p-4 text-emerald-950">
@@ -201,22 +298,206 @@ export default async function CyberAgentApplicationDetailsPage({ params }: Detai
       ) : null}
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-          <h4 className="text-lg font-semibold text-white">Customer Information</h4>
-          <dl className="mt-3 space-y-2 text-sm text-slate-300">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <h4 className="text-lg font-semibold text-slate-950">Customer Information</h4>
+          </div>
+          <dl className="mt-3 grid gap-3 text-sm text-slate-700 sm:grid-cols-2">
             <div>
-              <dt className="text-slate-400">Name</dt>
+              <dt className="text-slate-500">Name</dt>
               <dd>{application.applicant.name}</dd>
             </div>
             <div>
-              <dt className="text-slate-400">Mobile</dt>
+              <dt className="text-slate-500">Mobile</dt>
               <dd>{application.applicant.phone ?? 'N/A'}</dd>
             </div>
+            {application.customerProfile ? (
+              <div className="sm:col-span-2">
+                <dt className="text-slate-500">Linked Customer Profile</dt>
+                <dd>{application.customerProfile.name} | {application.customerProfile.mobile}</dd>
+              </div>
+            ) : null}
             <div>
-              <dt className="text-slate-400">Service</dt>
+              <dt className="text-slate-500">Service</dt>
               <dd>{application.service.name}</dd>
             </div>
           </dl>
+        </section>
+
+        <section className="rounded-2xl border border-slate-200 bg-white p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h4 className="text-lg font-semibold text-slate-950">Payment Tracking</h4>
+              <p className="mt-1 text-sm text-slate-600">
+                {application.customerProfile ? 'Payments updated here are also recorded in this customer record.' : 'Track amount charged and amount received for this application.'}
+              </p>
+            </div>
+            <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${paymentStatusBadgeClass(application.paymentStatus)}`}>
+              {application.paymentStatus}
+            </span>
+          </div>
+
+          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+            <MoneySummaryCard label="Amount charged" value={formatMoney(amountCharged)} tone="charged" />
+            <MoneySummaryCard label="Amount paid" value={formatMoney(amountPaid)} tone="paid" />
+            <MoneySummaryCard label="Pending amount" value={formatMoney(pendingAmount)} tone={pendingAmount > 0 ? 'pending' : 'paid'} />
+          </div>
+
+          <dl className="mt-4 grid gap-3 text-sm text-slate-700 sm:grid-cols-2">
+            <div>
+              <dt className="text-slate-500">Payment Mode</dt>
+              <dd>{application.paymentMode ?? 'Not recorded'}</dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Paid At</dt>
+              <dd>{application.paidAt ? formatDateTime(application.paidAt) : 'Not paid'}</dd>
+            </div>
+            <div className="sm:col-span-2">
+              <dt className="text-slate-500">Payment Notes</dt>
+              <dd>{application.paymentNotes ?? 'No notes recorded'}</dd>
+            </div>
+          </dl>
+
+          <form action={updateAgentApplicationPayment} className="mt-5 grid gap-3 sm:grid-cols-2">
+            <input type="hidden" name="applicationNo" value={application.applicationNo} />
+            <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-700">
+              Amount Charged
+              <input
+                name="amountCharged"
+                type="number"
+                min="0"
+                step="0.01"
+                defaultValue={application.amountCharged ? String(application.amountCharged) : ''}
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0b3b82] focus:ring-2 focus:ring-blue-100"
+              />
+            </label>
+            <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-700">
+              Payment Status
+              <select name="paymentStatus" defaultValue={application.paymentStatus} className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0b3b82] focus:ring-2 focus:ring-blue-100">
+                <option value="PENDING">Pending</option>
+                <option value="PAID">Paid</option>
+                <option value="PARTIAL">Partial</option>
+                <option value="WAIVED">Waived</option>
+              </select>
+            </label>
+            <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-700">
+              Amount Paid Now
+              <input
+                name="amountPaidNow"
+                type="number"
+                min="0"
+                step="0.01"
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0b3b82] focus:ring-2 focus:ring-blue-100"
+                placeholder="0.00"
+              />
+            </label>
+            <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-700">
+              Payment Mode
+              <select name="paymentMode" defaultValue={application.paymentMode ?? ''} className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0b3b82] focus:ring-2 focus:ring-blue-100">
+                <option value="">Select mode</option>
+                <option value="CASH">Cash</option>
+                <option value="UPI">UPI</option>
+                <option value="BANK_TRANSFER">Bank Transfer</option>
+                <option value="CARD">Card</option>
+                <option value="OTHER">Other</option>
+              </select>
+            </label>
+            <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-700">
+              Payment Notes
+              <input
+                name="paymentNotes"
+                defaultValue={application.paymentNotes ?? ''}
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0b3b82] focus:ring-2 focus:ring-blue-100"
+              />
+            </label>
+            <div className="sm:col-span-2">
+              <button type="submit" className="rounded-lg bg-[#0b3b82] px-5 py-2.5 text-sm font-semibold !text-white transition hover:bg-[#0d4a9b]">
+                Update Payment
+              </button>
+            </div>
+          </form>
+
+          {application.customerPayments.length > 0 ? (
+            <div className="mt-5 overflow-hidden rounded-lg border border-slate-200">
+              <table className="min-w-full divide-y divide-slate-200 text-sm">
+                <thead>
+                  <tr className="bg-slate-50 text-left text-xs uppercase tracking-[0.08em] text-slate-600">
+                    <th className="px-3 py-2">Receipt Date</th>
+                    <th className="px-3 py-2">Amount Paid</th>
+                    <th className="px-3 py-2">Mode</th>
+                    <th className="px-3 py-2">Note</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-slate-700">
+                  {application.customerPayments.map((payment) => (
+                    <tr key={payment.id}>
+                      <td className="px-3 py-2 text-xs text-slate-500">{formatDateTime(payment.paidAt)}</td>
+                      <td className="px-3 py-2 font-semibold text-emerald-700">{formatMoney(payment.amount)}</td>
+                      <td className="px-3 py-2">{payment.paymentMode}</td>
+                      <td className="px-3 py-2">{payment.note ?? 'No note'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+
+          {application.customerCharges.length > 0 ? (
+            <div className="mt-5 overflow-hidden rounded-lg border border-rose-200">
+              <table className="min-w-full divide-y divide-slate-200 text-sm">
+                <thead>
+                  <tr className="bg-rose-50 text-left text-xs uppercase tracking-[0.08em] text-slate-600">
+                    <th className="px-3 py-2">Due Date</th>
+                    <th className="px-3 py-2">Pending Amount</th>
+                    <th className="px-3 py-2">Note</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-slate-700">
+                  {application.customerCharges.map((charge) => (
+                    <tr key={charge.id}>
+                      <td className="px-3 py-2 text-xs text-slate-500">{formatDateTime(charge.chargedAt)}</td>
+                      <td className="px-3 py-2 font-semibold text-rose-700">{formatMoney(charge.amount)}</td>
+                      <td className="px-3 py-2">{charge.note ?? 'No note'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
+
+          {application.paymentTransactions.length > 0 ? (
+            <div className="mt-5 overflow-hidden rounded-lg border border-slate-200">
+              <table className="min-w-full divide-y divide-slate-200 text-sm">
+                <thead>
+                  <tr className="bg-slate-50 text-left text-xs uppercase tracking-[0.08em] text-slate-600">
+                    <th className="px-3 py-2">Date</th>
+                    <th className="px-3 py-2">Type</th>
+                    <th className="px-3 py-2">Target</th>
+                    <th className="px-3 py-2">Amount</th>
+                    <th className="px-3 py-2">Reason / Note</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-slate-700">
+                  {application.paymentTransactions.map((transaction) => (
+                    <tr key={transaction.id}>
+                      <td className="px-3 py-2 text-xs text-slate-500">{formatDateTime(transaction.createdAt)}</td>
+                      <td className="px-3 py-2">
+                        <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${transactionBadgeClass(transaction.type)}`}>
+                          {transaction.type}
+                        </span>
+                      </td>
+                      <td className="px-3 py-2">{transaction.target ?? '-'}</td>
+                      <td className="px-3 py-2 font-semibold">{formatMoney(transaction.amount)}</td>
+                      <td className="px-3 py-2">
+                        {transaction.reason ?? transaction.note ?? 'No note'}
+                        <span className="block text-xs text-slate-500">By {transaction.createdBy.name}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : null}
         </section>
 
         <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5" id="documents">

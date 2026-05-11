@@ -30,7 +30,7 @@ export function AuthShell({
         <div className="absolute bottom-0 right-0 h-[28rem] w-[28rem] rounded-full bg-blue-300/10 blur-3xl" />
       </div>
 
-      <div className="relative mx-auto grid w-full max-w-[92rem] gap-6 xl:grid-cols-[1.12fr_0.88fr] xl:gap-8 xl:items-stretch">
+      <div className="relative mx-auto grid w-full max-w-[92rem] gap-6 xl:grid-cols-[1.12fr_0.88fr] xl:items-stretch xl:gap-8">
         <section className="flex flex-col justify-between rounded-[2.25rem] border border-white/10 bg-white/5 p-6 shadow-[0_24px_64px_rgba(2,8,23,0.22)] backdrop-blur sm:p-8 lg:p-10">
           <div>
             <Link href="/" className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-4 py-2 text-sm font-medium text-white transition hover:bg-white/15">

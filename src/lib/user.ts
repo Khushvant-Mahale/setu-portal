@@ -1,7 +1,7 @@
 import type { ApplicationStatus, Prisma } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 
-const VALID_STATUS: ApplicationStatus[] = ['DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'IN_PROCESS', 'NEED_CORRECTION', 'CORRECTED', 'COMPLETED', 'REJECTED'];
+const VALID_STATUS: ApplicationStatus[] = ['DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'IN_PROCESS', 'NEED_CORRECTION', 'CORRECTED', 'COMPLETED', 'REJECTED', 'WITHDRAWN'];
 
 type UserApplicationFilters = {
   status?: string;

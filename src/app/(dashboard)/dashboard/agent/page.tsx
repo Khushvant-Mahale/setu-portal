@@ -32,7 +32,7 @@ export default async function AgentDashboardPage() {
         <SummaryCard label="Completed" value={data.metrics.completed} />
         <SummaryCard label="Rejected" value={data.metrics.rejected} />
         <SummaryCard label="Today's submissions" value={data.metrics.todaysSubmissions} />
-        <SummaryCard label="Wallet balance" value={data.metrics.walletBalance ?? 'Not configured'} hint="Wallet model is not present in current schema." />
+        <SummaryCard label="Wallet balance" value={data.metrics.walletBalance ?? 'Not configured'} hint="Use Payment Ledger for manual balances." />
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[1.2fr_0.8fr]">
@@ -85,6 +85,12 @@ export default async function AgentDashboardPage() {
               <Link href="/dashboard/agent/new" className="rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-sky-400">
                 Start New Application
               </Link>
+              <Link href="/dashboard/agent/payment-ledger" className="rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10">
+                Open Payment Ledger
+              </Link>
+              <Link href="/dashboard/agent/certificate-followups" className="rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10">
+                Open Certificate Follow-up
+              </Link>
               <Link href="/dashboard/agent/applications?status=DRAFT" className="rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10">
                 Resume Draft Applications
               </Link>
@@ -102,7 +108,17 @@ export default async function AgentDashboardPage() {
                   ? `${data.alerts.correctionCount} application(s) need correction.`
                   : 'No correction requests pending.'}
               </li>
-              <li className="rounded-xl border border-slate-300/30 bg-slate-500/10 px-3 py-2">Wallet/balance module pending schema support.</li>
+                <li className="rounded-xl border border-slate-300/30 bg-slate-500/10 px-3 py-2">Use Payment Ledger for Khatabook-style dues and collections.</li>
+                <li>
+                  <Link
+                    href="/dashboard/agent/certificate-followups"
+                    className="block rounded-xl border border-rose-300/30 bg-rose-500/10 px-3 py-2 text-rose-200 hover:bg-rose-500/5"
+                  >
+                    {data.alerts.certificateReminders > 0
+                      ? `${data.alerts.certificateReminders} certificate follow-up(s) due`
+                      : 'No certificate follow-ups due.'}
+                  </Link>
+                </li>
             </ul>
           </section>
         </aside>

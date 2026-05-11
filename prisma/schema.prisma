@@ -23,6 +23,9 @@ enum ApplicationStatus {
   CORRECTED
   COMPLETED
   REJECTED
+  WITHDRAWN
+  UNASSIGNED
+  ASSIGNED
 }
 
 enum FieldType {
@@ -44,6 +47,58 @@ enum DocumentCategory {
   FINAL_OUTPUT
 }
 
+enum PaymentStatus {
+  PENDING
+  PAID
+  PARTIAL
+  WAIVED
+}
+
+enum PaymentMode {
+  CASH
+  UPI
+  BANK_TRANSFER
+  CARD
+  OTHER
+}
+
+enum AgentLedgerEntryType {
+  DUE
+  PAYMENT
+}
+
+enum CustomerPaymentEntryType {
+  RECEIVED
+  PENDING
+  ADJUSTMENT
+}
+
+enum PaymentTransactionType {
+  CHARGE
+  PAYMENT
+  REVERSAL
+  ADJUSTMENT
+}
+
+enum PaymentTransactionTarget {
+  CHARGE
+  PAYMENT
+}
+
+enum ReminderStatus {
+  PENDING
+  SENT
+  DISMISSED
+}
+
+enum PortalUpdateCategory {
+  NEW_GR_UPDATES
+  FORM_FILLING_GUIDE
+  PORTAL_UPDATES
+  TRAINING_VIDEO
+  IMPORTANT_NOTICE
+}
+
 model User {
   id           String   @id @default(cuid())
   name         String
@@ -55,13 +110,40 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  applicationsCreated   Application[]          @relation("ApplicationCreatedBy")
-  submittedApplications Application[]          @relation("ApplicationSubmittedBy")
-  processorAssignments  Assignment[]           @relation("AssignmentProcessor")
-  assignedByAssignments Assignment[]           @relation("AssignmentAssignedBy")
-  uploadedDocuments     Document[]
-  statusLogs            ApplicationStatusLog[]
-  notifications         Notification[]
+  applicationsCreated    Application[]          @relation("ApplicationCreatedBy")
+  submittedApplications  Application[]          @relation("ApplicationSubmittedBy")
+  processorAssignments   Assignment[]           @relation("AssignmentProcessor")
+  assignedByAssignments  Assignment[]           @relation("AssignmentAssignedBy")
+  uploadedDocuments      Document[]
+  statusLogs             ApplicationStatusLog[]
+  notifications          Notification[]
+  customerProfiles       CustomerProfile[]      @relation("CustomerProfileAgent")
+  linkedCustomerProfiles CustomerProfile[]      @relation("CustomerProfileUser")
+  customerPayments       CustomerPayment[]      @relation("CustomerPaymentAgent")
+  customerCharges        CustomerCharge[]       @relation("CustomerChargeAgent")
+  paymentTransactions    PaymentTransaction[]   @relation("PaymentTransactionAgent")
+  paymentActionsCreated  PaymentTransaction[]   @relation("PaymentTransactionCreatedBy")
+  certificateRecords      CertificateRecord[]    @relation("CertificateRecordAgent")
+  agentLedgerParties     AgentLedgerParty[]     @relation("AgentLedgerPartyAgent")
+  agentLedgerEntries     AgentLedgerEntry[]     @relation("AgentLedgerEntryAgent")
+  portalUpdatesCreated   PortalUpdate[]         @relation("PortalUpdateCreatedBy")
+}
+
+model PortalUpdate {
+  id          String              @id @default(cuid())
+  title       String
+  description String
+  category    PortalUpdateCategory
+  linkUrl     String?
+  isPublished Boolean             @default(false)
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  createdById String
+
+  createdBy User @relation("PortalUpdateCreatedBy", fields: [createdById], references: [id], onDelete: Cascade)
+
+  @@index([category, createdAt])
+  @@index([isPublished, createdAt])
 }
 
 model Service {
@@ -71,12 +153,33 @@ model Service {
   description    String?
   isActive       Boolean  @default(true)
   turnaroundDays Int?
+  regularServiceFee Decimal @default(100) @db.Decimal(10, 2)
+  fastServiceFee    Decimal @default(200) @db.Decimal(10, 2)
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 
   fields       ServiceField[]
   documents    ServiceDocumentRule[]
   applications Application[]
+  pricingRows  ServicePricingRow[]
+}
+
+model ServicePricingRow {
+  id             String   @id @default(cuid())
+  serviceId      String?
+  serviceName    String
+  officialFee    Decimal  @default(0) @db.Decimal(10, 2)
+  serviceCharge  Decimal  @default(0) @db.Decimal(10, 2)
+  notes          String?
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  service Service? @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+
+  @@index([serviceId])
+  @@index([serviceName])
+  @@index([isActive])
 }
 
 model ServiceField {
@@ -130,6 +233,7 @@ model Application {
   serviceId             String
   applicantId           String
   submittedById         String?
+  customerProfileId     String?
   currentStatus         ApplicationStatus @default(DRAFT)
   assignedAt            DateTime?
   completedAt           DateTime?
@@ -137,20 +241,172 @@ model Application {
   correctionRemark      String?
   correctionRequestedAt DateTime?
   correctionRespondedAt DateTime?
+  amountCharged         Decimal?          @db.Decimal(10, 2)
+  amountPaid            Decimal           @default(0) @db.Decimal(10, 2)
+  paymentStatus         PaymentStatus     @default(PENDING)
+  paymentMode           PaymentMode?
+  paymentNotes          String?
+  paidAt                DateTime?
   createdAt             DateTime          @default(now())
   updatedAt             DateTime          @updatedAt
 
-  service       Service                 @relation(fields: [serviceId], references: [id])
-  applicant     User                    @relation("ApplicationCreatedBy", fields: [applicantId], references: [id])
-  submittedBy   User?                   @relation("ApplicationSubmittedBy", fields: [submittedById], references: [id])
-  fieldValues   ApplicationFieldValue[]
-  documents     Document[]
-  assignments   Assignment[]
-  statusLogs    ApplicationStatusLog[]
-  notifications Notification[]
+  service          Service                 @relation(fields: [serviceId], references: [id])
+  applicant        User                    @relation("ApplicationCreatedBy", fields: [applicantId], references: [id])
+  submittedBy      User?                   @relation("ApplicationSubmittedBy", fields: [submittedById], references: [id])
+  customerProfile  CustomerProfile?        @relation(fields: [customerProfileId], references: [id], onDelete: SetNull)
+  fieldValues      ApplicationFieldValue[]
+  documents        Document[]
+  assignments      Assignment[]
+  statusLogs       ApplicationStatusLog[]
+  notifications    Notification[]
+  customerPayments CustomerPayment[]
+  customerCharges  CustomerCharge[]
+  paymentTransactions PaymentTransaction[]
+  certificateRecords CertificateRecord[] @relation("CertificateRecordApplication")
+  
 
   @@index([serviceId, currentStatus])
   @@index([applicantId, createdAt])
+  @@index([customerProfileId, createdAt])
+}
+
+model CustomerProfile {
+  id           String   @id @default(cuid())
+  agentId      String
+  userId       String?
+  name         String
+  mobile       String
+  email        String?
+  aadhaarLast4 String?
+  panLast4     String?
+  addressLine  String?
+  district     String?
+  taluka       String?
+  villageTown  String?
+  pincode      String?
+  notes        String?
+  documentChecklist Json?
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  agent        User              @relation("CustomerProfileAgent", fields: [agentId], references: [id], onDelete: Cascade)
+  user         User?             @relation("CustomerProfileUser", fields: [userId], references: [id], onDelete: SetNull)
+  applications Application[]
+  certificateRecords CertificateRecord[] @relation("CertificateRecordCustomerProfile")
+  payments     CustomerPayment[]
+  charges      CustomerCharge[]
+  paymentTransactions PaymentTransaction[]
+
+  @@unique([agentId, mobile])
+  @@index([agentId, isActive])
+  @@index([mobile])
+  @@index([name])
+}
+
+model CustomerPayment {
+  id                String                   @id @default(cuid())
+  agentId           String
+  customerProfileId String
+  applicationId     String?
+  amount            Decimal                  @db.Decimal(10, 2)
+  entryType         CustomerPaymentEntryType @default(RECEIVED)
+  paymentMode       PaymentMode              @default(CASH)
+  note              String?
+  paidAt            DateTime                 @default(now())
+  createdAt         DateTime                 @default(now())
+
+  agent           User            @relation("CustomerPaymentAgent", fields: [agentId], references: [id], onDelete: Cascade)
+  customerProfile CustomerProfile @relation(fields: [customerProfileId], references: [id], onDelete: Cascade)
+  application     Application?    @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  reversals       PaymentTransaction[] @relation("PaymentTransactionSourcePayment")
+
+  @@index([agentId, paidAt])
+  @@index([customerProfileId, paidAt])
+  @@index([applicationId, paidAt])
+}
+
+model CustomerCharge {
+  id                String   @id @default(cuid())
+  agentId           String
+  customerProfileId String
+  applicationId     String?
+  amount            Decimal  @db.Decimal(10, 2)
+  note              String?
+  chargedAt         DateTime @default(now())
+  createdAt         DateTime @default(now())
+
+  agent           User            @relation("CustomerChargeAgent", fields: [agentId], references: [id], onDelete: Cascade)
+  customerProfile CustomerProfile @relation(fields: [customerProfileId], references: [id], onDelete: Cascade)
+  application     Application?    @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+
+  @@index([agentId, chargedAt])
+  @@index([customerProfileId, chargedAt])
+  @@index([applicationId, chargedAt])
+}
+
+model AgentLedgerParty {
+  id        String   @id @default(cuid())
+  agentId   String
+  name      String
+  mobile    String
+  notes     String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  agent   User               @relation("AgentLedgerPartyAgent", fields: [agentId], references: [id], onDelete: Cascade)
+  entries AgentLedgerEntry[]
+
+  @@unique([agentId, mobile])
+  @@index([agentId, isActive])
+  @@index([agentId, createdAt])
+}
+
+model AgentLedgerEntry {
+  id         String              @id @default(cuid())
+  partyId    String
+  agentId    String
+  entryType  AgentLedgerEntryType
+  amount     Decimal             @db.Decimal(10, 2)
+  mode       PaymentMode?
+  note       String?
+  entryDate  DateTime
+  createdAt  DateTime            @default(now())
+
+  party AgentLedgerParty @relation(fields: [partyId], references: [id], onDelete: Cascade)
+  agent User             @relation("AgentLedgerEntryAgent", fields: [agentId], references: [id], onDelete: Cascade)
+
+  @@index([agentId, entryDate])
+  @@index([partyId, entryDate])
+}
+
+model PaymentTransaction {
+  id                String                    @id @default(cuid())
+  applicationId     String?
+  customerProfileId String?
+  agentId           String
+  sourcePaymentId   String?                   @unique
+  type              PaymentTransactionType
+  target            PaymentTransactionTarget?
+  amount            Decimal                   @db.Decimal(10, 2)
+  mode              PaymentMode?
+  note              String?
+  reason            String?
+  createdById       String
+  createdAt         DateTime                  @default(now())
+
+  application     Application?     @relation(fields: [applicationId], references: [id], onDelete: SetNull)
+  customerProfile CustomerProfile? @relation(fields: [customerProfileId], references: [id], onDelete: SetNull)
+  sourcePayment   CustomerPayment? @relation("PaymentTransactionSourcePayment", fields: [sourcePaymentId], references: [id], onDelete: SetNull)
+  agent           User             @relation("PaymentTransactionAgent", fields: [agentId], references: [id], onDelete: Cascade)
+  createdBy       User             @relation("PaymentTransactionCreatedBy", fields: [createdById], references: [id])
+
+  @@index([agentId, createdAt])
+  @@index([customerProfileId, createdAt])
+  @@index([applicationId, createdAt])
+  @@index([sourcePaymentId])
+  @@index([type, target])
 }
 
 model ApplicationFieldValue {
@@ -309,4 +565,31 @@ model MasterDataImportLog {
   createdAt     DateTime @default(now())
 
   @@index([createdAt])
+}
+
+model CertificateRecord {
+  id                String         @id @default(cuid())
+  agentId           String
+  customerProfileId String?
+  applicationId     String?
+  certificateType   String         @default("Income Certificate")
+  serviceName       String?
+  customerName      String
+  customerMobile    String
+  issuedAt          DateTime?
+  expiresAt         DateTime
+  reminderDaysBefore Int           @default(30)
+  reminderStatus    ReminderStatus @default(PENDING)
+  lastReminderAt    DateTime?
+  note              String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  agent           User            @relation("CertificateRecordAgent", fields: [agentId], references: [id], onDelete: Cascade)
+  customerProfile CustomerProfile? @relation("CertificateRecordCustomerProfile", fields: [customerProfileId], references: [id], onDelete: SetNull)
+  application     Application?    @relation("CertificateRecordApplication", fields: [applicationId], references: [id], onDelete: SetNull)
+
+  @@index([agentId, reminderStatus])
+  @@index([agentId, expiresAt])
+  @@index([customerProfileId, expiresAt])
 }

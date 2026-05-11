@@ -130,7 +130,7 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
   const inputDocuments = application.documents.filter((document) => !document.isFinalOutput);
   const hasActiveAssignment = application.assignments.some((assignment) => assignment.isActive);
   const latestAssignment = application.assignments[0];
-  const canUpdateApplication = application.currentStatus !== 'COMPLETED' && application.currentStatus !== 'REJECTED';
+  const canUpdateApplication = application.currentStatus !== 'COMPLETED' && application.currentStatus !== 'REJECTED' && application.currentStatus !== 'WITHDRAWN';
 
   return (
     <section className="space-y-5">

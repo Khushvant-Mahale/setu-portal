@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "Service" ADD COLUMN "regularServiceFee" DECIMAL(10,2) NOT NULL DEFAULT 100,
+ADD COLUMN "fastServiceFee" DECIMAL(10,2) NOT NULL DEFAULT 200;

@@ -1,15 +1,14 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import {
-  createAdminService,
   installCasteCertificateService,
   installDomicileCertificateService,
+  installExpandedDefaultServices,
   installIncomeCertificateService,
   installNonCreamyLayerService,
   toggleAdminServiceStatus,
 } from '@/app/(dashboard)/dashboard/admin/actions';
 import { SummaryCard } from '@/components/dashboard/agent/summary-card';
-import { ServiceBuilderForm } from '@/components/dashboard/admin/service-builder-form';
 import { SubmitButton } from '@/components/dashboard/submit-button';
 import { getCurrentUser } from '@/lib/auth';
 import { getAdminServiceDashboard, getAdminServices } from '@/lib/admin';
@@ -47,7 +46,7 @@ export default async function AdminServicesPage({ searchParams }: AdminServicesP
         <p className="text-xs uppercase tracking-[0.16em] text-sky-300">Service Administration</p>
         <h3 className="mt-2 text-2xl font-semibold text-white">Portal Service Administration</h3>
         <p className="mt-2 text-sm text-slate-300">
-          Manage portal services, metadata-driven forms, required documents, and service availability.
+          Manage installed portal services and update pricing without changing service schema from the admin panel.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Link href="/dashboard/admin" className="rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10">
@@ -78,7 +77,7 @@ export default async function AdminServicesPage({ searchParams }: AdminServicesP
       <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
         <p className="text-xs uppercase tracking-[0.16em] text-sky-300">Service Utilities</p>
         <h4 className="mt-2 text-xl font-semibold text-white">Provisioning Utilities</h4>
-        <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-5">
           <div className="rounded-xl border border-white/10 bg-white/5 p-4">
             <div className="flex h-full flex-col gap-3">
               <div>
@@ -146,19 +145,25 @@ export default async function AdminServicesPage({ searchParams }: AdminServicesP
               </form>
             </div>
           </div>
-        </div>
-      </section>
 
-      <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-        <div className="mb-4">
-          <p className="text-xs uppercase tracking-[0.16em] text-sky-300">Create Service</p>
-          <h4 className="mt-2 text-xl font-semibold text-white">Visual Service Builder</h4>
-          <p className="mt-2 text-sm text-slate-300">
-            Build metadata-driven forms visually, then submit them through the existing service creation workflow. Advanced JSON remains available as a fallback.
-          </p>
-        </div>
+          <div className="rounded-xl border border-white/10 bg-white/5 p-4">
+            <div className="flex h-full flex-col gap-3">
+              <div>
+                <p className="text-sm font-semibold text-slate-100">Install Ration, Senior Citizen & Shop Act Forms</p>
+                <p className="mt-1 text-sm text-slate-300">Adds only implemented dynamic forms. Other expansion categories remain coming soon.</p>
+              </div>
+              <form action={installExpandedDefaultServices} className="mt-auto">
+                <input type="hidden" name="redirectTo" value="/dashboard/admin/services" />
+                <SubmitButton
+                  idleLabel="Install Service Forms"
+                  pendingLabel="Installing Forms..."
+                  className="rounded-lg border border-sky-300 bg-sky-100 px-3 py-2 text-sm font-semibold text-sky-800 transition hover:bg-sky-50"
+                />
+              </form>
+            </div>
+          </div>
 
-        <ServiceBuilderForm action={createAdminService} redirectTo="/dashboard/admin/services" />
+        </div>
       </section>
 
       <section className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
@@ -219,7 +224,7 @@ export default async function AdminServicesPage({ searchParams }: AdminServicesP
                           href={`/dashboard/admin/services/${service.id}/edit`}
                           className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-50"
                         >
-                          Edit / Builder
+                          Edit Pricing
                         </Link>
                         <form action={toggleAdminServiceStatus}>
                           <input type="hidden" name="serviceId" value={service.id} />

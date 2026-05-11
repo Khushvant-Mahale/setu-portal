@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { updateAdminService } from '@/app/(dashboard)/dashboard/admin/actions';
-import { ServiceBuilderForm } from '@/components/dashboard/admin/service-builder-form';
+import { updateAdminServicePricing } from '@/app/(dashboard)/dashboard/admin/actions';
+import { SubmitButton } from '@/components/dashboard/submit-button';
 import { getAdminServiceForEdit } from '@/lib/admin';
 import { getCurrentUser } from '@/lib/auth';
 
@@ -33,39 +33,6 @@ export default async function AdminServiceEditPage({ params, searchParams }: Adm
   const isSuccess = resolvedSearchParams?.status === 'success';
   const hasMessage = Boolean(resolvedSearchParams?.message);
   const applicationCount = service.applications.length;
-  const initialService = {
-    id: service.id,
-    code: service.code,
-    name: service.name,
-    description: service.description,
-    turnaroundDays: service.turnaroundDays,
-    isActive: service.isActive,
-    fields: service.fields.map((field) => ({
-      id: field.id,
-      label: field.label,
-      key: field.key,
-      fieldType: field.fieldType,
-      placeholder: field.placeholder,
-      helpText: field.helpText,
-      isRequired: field.isRequired,
-      isActive: field.isActive,
-      sortOrder: field.sortOrder,
-      defaultValue: field.defaultValue,
-      options: field.options,
-      validation: field.validation,
-    })),
-    documents: service.documents.map((document) => ({
-      id: document.id,
-      name: document.name,
-      key: document.key,
-      category: document.category,
-      isRequired: document.isRequired,
-      allowMultiple: document.allowMultiple,
-      acceptedTypes: document.acceptedTypes,
-      maxFiles: document.maxFiles,
-      sortOrder: document.sortOrder,
-    })),
-  };
 
   return (
     <section className="space-y-5">
@@ -73,7 +40,7 @@ export default async function AdminServiceEditPage({ params, searchParams }: Adm
         <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0b3b82]">Edit Service</p>
         <h3 className="mt-2 text-2xl font-semibold text-slate-950">{service.name}</h3>
         <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-700">
-          Maintain service metadata, field rows, document rules, and service availability. Service code is locked to protect existing references.
+          Update service pricing only. Service schema, fields, and document rules remain code-managed.
         </p>
         <div className="mt-4 flex flex-wrap gap-2">
           <Link href={`/dashboard/admin/services/${service.id}`} className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-800 transition hover:bg-slate-50">
@@ -102,19 +69,49 @@ export default async function AdminServiceEditPage({ params, searchParams }: Adm
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="mb-4">
-          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0b3b82]">Service Builder</p>
-          <h4 className="mt-2 text-xl font-semibold text-slate-950">Edit Metadata-driven Service</h4>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0b3b82]">Service Pricing</p>
+          <h4 className="mt-2 text-xl font-semibold text-slate-950">Update Regular and Fast Fees</h4>
           <p className="mt-2 text-sm text-slate-700">
-            Existing field removal marks fields inactive. Existing document rules can be edited but not deleted in this phase.
+            Changes apply to new submissions. Existing application records remain unchanged.
           </p>
         </div>
 
-        <ServiceBuilderForm
-          action={updateAdminService}
-          mode="edit"
-          initialService={initialService}
-          redirectTo={`/dashboard/admin/services/${service.id}/edit`}
-        />
+        <form action={updateAdminServicePricing} className="space-y-4">
+          <input type="hidden" name="serviceId" value={service.id} />
+          <input type="hidden" name="redirectTo" value={`/dashboard/admin/services/${service.id}/edit`} />
+
+          <div className="grid gap-4 md:grid-cols-2">
+            <label className="text-xs text-slate-700">
+              <span className="mb-1 block uppercase tracking-[0.08em]">Regular service fee</span>
+              <input
+                name="regularServiceFee"
+                type="number"
+                min="0"
+                step="0.01"
+                defaultValue={Number(service.regularServiceFee ?? 100)}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              />
+            </label>
+
+            <label className="text-xs text-slate-700">
+              <span className="mb-1 block uppercase tracking-[0.08em]">Fast service fee</span>
+              <input
+                name="fastServiceFee"
+                type="number"
+                min="0"
+                step="0.01"
+                defaultValue={Number(service.fastServiceFee ?? 200)}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              />
+            </label>
+          </div>
+
+          <SubmitButton
+            idleLabel="Save Pricing"
+            pendingLabel="Saving..."
+            className="rounded-xl bg-[#0b3b82] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0a326f]"
+          />
+        </form>
       </section>
     </section>
   );

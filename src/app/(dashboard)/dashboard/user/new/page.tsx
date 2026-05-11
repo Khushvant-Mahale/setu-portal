@@ -1,7 +1,9 @@
-import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { ApplicationFormShell } from '@/components/dashboard/application-form-shell';
+import { ApplicationSubmitControls } from '@/components/dashboard/application-submit-controls';
 import { DynamicServiceFields } from '@/components/dashboard/agent/dynamic-service-fields';
 import { DocumentFileInput } from '@/components/dashboard/agent/document-file-input';
+import { ServiceSelector } from '@/components/dashboard/agent/service-selector';
 import { createUserApplication } from '@/app/(dashboard)/dashboard/user/new/actions';
 import { getCurrentUser } from '@/lib/auth';
 import { getUserApplicationDetail, getUserServices } from '@/lib/user';
@@ -14,6 +16,18 @@ type NewPageProps = {
     applicationNo?: string;
   }>;
 };
+
+function formatActionError(value?: string) {
+  if (!value) {
+    return null;
+  }
+
+  try {
+    return decodeURIComponent(value.replace(/\+/g, ' '));
+  } catch {
+    return value.replace(/\+/g, ' ');
+  }
+}
 
 export default async function NewUserApplicationPage({ searchParams }: NewPageProps) {
   const resolvedSearchParams = await searchParams;
@@ -28,9 +42,10 @@ export default async function NewUserApplicationPage({ searchParams }: NewPagePr
   const editingApplication = editingApplicationNo ? await getUserApplicationDetail(user.id, editingApplicationNo) : null;
   const isEditingDraft = Boolean(editingApplication && editingApplication.currentStatus === 'DRAFT');
   const isEditingCorrection = Boolean(editingApplication && editingApplication.currentStatus === 'NEED_CORRECTION');
-  const isEditableApplication = Boolean(editingApplication && (editingApplication.currentStatus === 'DRAFT' || editingApplication.currentStatus === 'NEED_CORRECTION'));
+  const isEditingSubmittedBeforeAssignment = Boolean(editingApplication && editingApplication.currentStatus === 'SUBMITTED' && editingApplication.assignments.length === 0);
+  const isEditableApplication = Boolean(editingApplication && (editingApplication.currentStatus === 'DRAFT' || editingApplication.currentStatus === 'NEED_CORRECTION' || isEditingSubmittedBeforeAssignment));
 
-  const selectedServiceId = editingApplication?.serviceId ?? resolvedSearchParams?.serviceId ?? services[0]?.id;
+  const selectedServiceId = editingApplication?.serviceId ?? resolvedSearchParams?.serviceId;
   const selectedService = services.find((service) => service.id === selectedServiceId);
   const fieldValueEntries =
     (editingApplication?.fieldValues ?? []).map((fieldValue) => {
@@ -44,6 +59,26 @@ export default async function NewUserApplicationPage({ searchParams }: NewPagePr
     }) ?? [];
 
   const fieldValueMap = Object.fromEntries(fieldValueEntries);
+  const errorMessage = formatActionError(resolvedSearchParams?.error);
+  const existingDocumentRuleIds = new Set(
+    (editingApplication?.documents ?? [])
+      .map((document) => document.serviceDocumentRuleId)
+      .filter((documentRuleId): documentRuleId is string => Boolean(documentRuleId)),
+  );
+
+  if (!selectedService && !editingApplicationNo) {
+    return (
+      <section className="space-y-5">
+        <header className="rounded-2xl border border-white/10 bg-white/5 p-5">
+          <p className="text-xs uppercase tracking-[0.16em] text-emerald-300">Citizen Services</p>
+          <h3 className="mt-2 text-2xl font-semibold text-white">New Application</h3>
+          <p className="mt-2 text-sm text-slate-300">Choose an active service to begin your application.</p>
+        </header>
+
+        <ServiceSelector services={services} />
+      </section>
+    );
+  }
 
   return (
     <section className="space-y-5">
@@ -71,13 +106,13 @@ export default async function NewUserApplicationPage({ searchParams }: NewPagePr
         </label>
       </form>
 
-      {resolvedSearchParams?.error ? (
-        <p className="rounded-xl border border-red-300/70 bg-red-50 px-4 py-3 text-sm text-red-800">{resolvedSearchParams.error}</p>
+      {errorMessage ? (
+        <p className="rounded-xl border border-red-300/70 bg-red-50 px-4 py-3 text-sm text-red-800">{errorMessage}</p>
       ) : null}
 
       {editingApplicationNo && !isEditableApplication ? (
         <p className="rounded-xl border border-amber-300/70 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          This application cannot be edited because it is not in draft or correction status.
+          This application is locked. Assigned, under review, completed, rejected, or withdrawn applications cannot be edited directly.
         </p>
       ) : null}
 
@@ -92,8 +127,8 @@ export default async function NewUserApplicationPage({ searchParams }: NewPagePr
         </section>
       ) : null}
 
-      {selectedService ? (
-        <form action={createUserApplication} method="post" encType="multipart/form-data" className="space-y-5 rounded-2xl border border-white/10 bg-slate-900/70 p-5">
+      {selectedService && (!editingApplicationNo || isEditableApplication) ? (
+        <ApplicationFormShell action={createUserApplication} className="space-y-5 rounded-2xl border border-white/10 bg-slate-900/70 p-5">
           <input type="hidden" name="serviceId" value={selectedService.id} />
           {isEditableApplication ? <input type="hidden" name="applicationNo" value={editingApplicationNo} /> : null}
 
@@ -131,6 +166,8 @@ export default async function NewUserApplicationPage({ searchParams }: NewPagePr
                       accept={document.acceptedTypes.join(',')}
                       className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 file:mr-3 file:rounded-md file:border-0 file:bg-emerald-400 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-950 hover:file:bg-emerald-300"
                       maxSizeMB={MAX_UPLOAD_SIZE_MB}
+                      requiredForSubmit={document.isRequired && !existingDocumentRuleIds.has(document.id)}
+                      documentLabel={document.name}
                     />
                     <p className="mt-1 text-[11px] text-slate-400">
                       Accepted: {document.acceptedTypes.join(', ')} | Max size: {MAX_UPLOAD_SIZE_MB}MB
@@ -144,21 +181,17 @@ export default async function NewUserApplicationPage({ searchParams }: NewPagePr
             <p className="mt-3 text-xs text-slate-400">Document fields are loaded from the selected service configuration.</p>
           </section>
 
-          <div className="flex flex-wrap gap-2">
-            <button type="submit" name="submitMode" value="DRAFT" formNoValidate className="rounded-lg border border-white/15 px-4 py-2 text-sm font-semibold text-slate-100 transition hover:bg-white/10">
-              {isEditingDraft ? 'Update Draft' : isEditingCorrection ? 'Save Correction Progress' : 'Save as Draft'}
-            </button>
-            <button type="submit" name="submitMode" value="SUBMIT" className="rounded-lg bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300">
-              {isEditingDraft ? 'Submit Draft' : isEditingCorrection ? 'Resubmit Application' : 'Submit Application'}
-            </button>
-            <Link href="/dashboard/user/applications" className="rounded-lg border border-white/15 px-4 py-2 text-sm font-semibold text-slate-100 transition hover:bg-white/10">
-              Cancel
-            </Link>
-          </div>
-        </form>
-      ) : (
+          <ApplicationSubmitControls
+            draftLabel={isEditingDraft ? 'Update Draft' : isEditingCorrection ? 'Save Correction Progress' : isEditingSubmittedBeforeAssignment ? 'Save Submitted Edit' : 'Save as Draft'}
+            submitLabel={isEditingDraft ? 'Submit Draft' : isEditingCorrection ? 'Resubmit Application' : isEditingSubmittedBeforeAssignment ? 'Update Submitted Application' : 'Submit Application'}
+            cancelHref="/dashboard/user/applications"
+            draftPendingLabel="Saving..."
+            submitPendingLabel="Submitting..."
+          />
+        </ApplicationFormShell>
+      ) : !selectedService ? (
         <p className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-slate-300">No active services found. Ask admin to configure a service first.</p>
-      )}
+      ) : null}
     </section>
   );
 }

@@ -8,9 +8,19 @@ type DocumentFileInputProps = {
   accept: string;
   className: string;
   maxSizeMB?: number;
+  requiredForSubmit?: boolean;
+  documentLabel?: string;
 };
 
-export function DocumentFileInput({ name, multiple, accept, className, maxSizeMB = MAX_UPLOAD_SIZE_MB }: DocumentFileInputProps) {
+export function DocumentFileInput({
+  name,
+  multiple,
+  accept,
+  className,
+  maxSizeMB = MAX_UPLOAD_SIZE_MB,
+  requiredForSubmit = false,
+  documentLabel,
+}: DocumentFileInputProps) {
   return (
     <input
       type="file"
@@ -18,6 +28,8 @@ export function DocumentFileInput({ name, multiple, accept, className, maxSizeMB
       multiple={multiple}
       accept={accept}
       className={className}
+      data-required-submit-document={requiredForSubmit ? 'true' : undefined}
+      data-document-label={documentLabel}
       onChangeCapture={(e) => {
         const input = e.currentTarget;
         const files = input.files;

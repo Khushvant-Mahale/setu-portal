@@ -4,23 +4,36 @@ import { ApplicationStatus, DocumentCategory } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
-import { persistUploadFile, validateDocumentFiles } from '@/lib/document-upload';
+import { isUploadedFile, persistUploadFile, validateDocumentFiles } from '@/lib/document-upload';
 import { createApplicationNotification } from '@/lib/notifications';
 import { prisma } from '@/lib/prisma';
 
 const TARGET_STATUSES: ApplicationStatus[] = ['UNDER_REVIEW', 'IN_PROCESS', 'NEED_CORRECTION', 'COMPLETED', 'REJECTED'];
-const ACTIVE_PROCESSOR_STATUSES: ApplicationStatus[] = ['SUBMITTED', 'UNDER_REVIEW', 'IN_PROCESS', 'NEED_CORRECTION', 'CORRECTED'];
+// Some environments may include assignment-aware workflow statuses (UNASSIGNED/ASSIGNED).
+// Treat them as active processor queue states without changing the core workflow logic.
+const ACTIVE_PROCESSOR_STATUSES: ApplicationStatus[] = [
+  'SUBMITTED',
+  'UNASSIGNED',
+  'ASSIGNED',
+  'UNDER_REVIEW',
+  'IN_PROCESS',
+  'NEED_CORRECTION',
+  'CORRECTED',
+];
 const PROCESSOR_REVIEW_TARGETS: ApplicationStatus[] = ['UNDER_REVIEW', 'IN_PROCESS', 'NEED_CORRECTION', 'COMPLETED', 'REJECTED'];
 
 const ALLOWED_TRANSITIONS: Record<ApplicationStatus, ApplicationStatus[]> = {
   DRAFT: [],
   SUBMITTED: PROCESSOR_REVIEW_TARGETS,
+  UNASSIGNED: PROCESSOR_REVIEW_TARGETS,
+  ASSIGNED: PROCESSOR_REVIEW_TARGETS,
   UNDER_REVIEW: PROCESSOR_REVIEW_TARGETS,
   IN_PROCESS: PROCESSOR_REVIEW_TARGETS,
   NEED_CORRECTION: PROCESSOR_REVIEW_TARGETS,
   CORRECTED: PROCESSOR_REVIEW_TARGETS,
   COMPLETED: [],
   REJECTED: [],
+  WITHDRAWN: [],
 };
 
 function parseTargetStatus(value: string) {
@@ -68,7 +81,7 @@ export async function claimProcessorApplication(formData: FormData) {
     buildUnassignedErrorRedirect('Application not found.');
   }
 
-  if (application.currentStatus !== 'SUBMITTED') {
+  if (!['SUBMITTED', 'UNASSIGNED'].includes(application.currentStatus)) {
     buildUnassignedErrorRedirect('Only submitted applications can be claimed.');
   }
 
@@ -93,7 +106,9 @@ export async function claimProcessorApplication(formData: FormData) {
     const claimedNow = await transaction.application.updateMany({
       where: {
         id: application.id,
-        currentStatus: 'SUBMITTED',
+        currentStatus: {
+          in: ['SUBMITTED', 'UNASSIGNED'],
+        },
         assignedAt: null,
       },
       data: {
@@ -231,7 +246,7 @@ export async function updateProcessorApplication(formData: FormData) {
 
   for (const rule of finalOutputRules) {
     const values = formData.getAll(`final_document_${rule.id}`);
-    const files = values.filter((value): value is File => value instanceof File && value.size > 0);
+    const files = values.filter(isUploadedFile);
 
     validateDocumentFiles(rule, files, (message) => buildProcessorErrorRedirect(applicationNo, decodeURIComponent(message.replace(/\+/g, ' '))));
 
@@ -264,7 +279,7 @@ export async function updateProcessorApplication(formData: FormData) {
 
   if (finalOutputRules.length === 0) {
     const fallbackValues = formData.getAll('final_document_generic');
-    const fallbackFiles = fallbackValues.filter((value): value is File => value instanceof File && value.size > 0);
+    const fallbackFiles = fallbackValues.filter(isUploadedFile);
 
     validateDocumentFiles(
       {

@@ -1,20 +1,34 @@
 import { Prisma } from '@prisma/client';
 import { NextResponse } from 'next/server';
 import { registerUser } from '@/lib/auth';
+import { verifyRegistrationOtp } from '@/lib/twofactor';
 
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as {
       name?: string;
       phone?: string;
+      email?: string;
       password?: string;
       confirmPassword?: string;
       role?: string;
+      otpCode?: string;
+      otpSessionId?: string;
     };
+
+    if (!body.otpSessionId || !body.otpCode) {
+      return NextResponse.json({ error: 'Verify the OTP before completing registration.' }, { status: 400 });
+    }
+
+    const otpVerification = await verifyRegistrationOtp(body.otpSessionId, body.otpCode);
+    if (!otpVerification.ok) {
+      return NextResponse.json({ error: otpVerification.error }, { status: otpVerification.status });
+    }
 
     const result = await registerUser({
       name: body.name ?? '',
       phone: body.phone ?? '',
+      email: body.email ?? '',
       password: body.password ?? '',
       confirmPassword: body.confirmPassword ?? '',
       role: body.role,

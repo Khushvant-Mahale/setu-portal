@@ -193,125 +193,134 @@ export default async function AgentApplicationsPage({ searchParams }: AgentAppli
 
       {applications.length === 0 ? (
         <section className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
-          <div className="px-4 py-6 text-sm text-slate-400">No applications found for the selected filters.</div>
+          <div className="px-6 py-12 text-center">
+            <p className="text-sm text-slate-400">No applications found for the selected filters.</p>
+            <Link href="/dashboard/agent/new" className="mt-4 inline-block rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-sky-400">
+              Start New Application
+            </Link>
+          </div>
         </section>
       ) : (
         <>
-          <section className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
-            <div className="border-b border-white/10 px-5 py-4">
-              <h4 className="text-lg font-semibold text-white">Active Applications</h4>
-              <p className="mt-1 text-sm text-slate-400">Draft, assigned/unassigned submissions, and applications still moving through workflow.</p>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-white/10 text-sm">
-                <thead>
-                  <tr className="text-left text-xs uppercase tracking-[0.08em] text-slate-400">
-                    <th className="px-4 py-3">Application ID</th>
-                    <th className="px-4 py-3">Customer</th>
-                    <th className="px-4 py-3">Service</th>
-                    <th className="px-4 py-3">Submitted At</th>
-                    <th className="px-4 py-3">State</th>
-                    <th className="px-4 py-3">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/5 text-slate-200">
-                  {activeApplications.length === 0 ? (
-                    <tr>
-                      <td className="px-4 py-6 text-slate-400" colSpan={6}>
-                        No active applications found for the selected filters.
-                      </td>
-                    </tr>
-                  ) : (
-                    activeApplications.map((application) => (
-                      <tr key={application.id}>
-                        <td className="px-4 py-3 font-medium text-slate-100">{application.applicationNo}</td>
-                        <td className="px-4 py-3">
-                          <p>{application.applicant.name}</p>
-                          <p className="text-xs text-slate-400">{application.applicant.phone ?? 'No mobile number'}</p>
-                        </td>
-                        <td className="px-4 py-3">{application.service.name}</td>
-                        <td className="px-4 py-3 text-xs text-slate-400">{formatDateTime(application.createdAt)}</td>
-                        <td className="px-4 py-3">
-                          <ApplicationPrimaryStateBadge status={application.currentStatus} hasActiveAssignment={application.assignments.length > 0} />
-                        </td>
-                        <td className="px-4 py-3">
-                          <div className="flex flex-wrap gap-2">
-                            <Link
-                              href={`/dashboard/agent/applications/${application.applicationNo}`}
-                              className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:bg-white/10"
-                            >
-                              {application.currentStatus === 'DRAFT' ? 'Review Draft' : application.currentStatus === 'NEED_CORRECTION' ? 'Review Correction' : 'Review'}
-                            </Link>
-                            {application.currentStatus === 'DRAFT' || application.currentStatus === 'NEED_CORRECTION' ? (
-                              <Link
-                                href={`/dashboard/agent/new?applicationNo=${application.applicationNo}`}
-                                className="rounded-lg bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-sky-400"
-                              >
-                                {application.currentStatus === 'NEED_CORRECTION' ? 'Correct & Resubmit' : 'Continue'}
-                              </Link>
-                            ) : null}
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
+          {activeApplications.length > 0 && (
+            <section className="space-y-3">
+              <div>
+                <h4 className="text-lg font-semibold text-white">Active Applications</h4>
+                <p className="mt-1 text-sm text-slate-400">Draft, assigned/unassigned submissions, and applications still moving through workflow.</p>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {activeApplications.map((application) => (
+                  <article
+                    key={application.id}
+                    className="group rounded-xl border border-white/10 bg-slate-900/70 p-4 transition hover:border-sky-300/50 hover:bg-slate-900"
+                  >
+                    <div className="mb-3 flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">App ID</p>
+                        <p className="mt-1 truncate font-semibold text-slate-100">{application.applicationNo}</p>
+                      </div>
+                      <ApplicationPrimaryStateBadge status={application.currentStatus} hasActiveAssignment={application.assignments.length > 0} />
+                    </div>
 
-          <section className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
-            <div className="border-b border-white/10 px-5 py-4">
-              <h4 className="text-lg font-semibold text-white">Inactive Applications</h4>
-              <p className="mt-1 text-sm text-slate-400">Completed and rejected applications are grouped separately for easier tracking.</p>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-white/10 text-sm">
-                <thead>
-                  <tr className="text-left text-xs uppercase tracking-[0.08em] text-slate-400">
-                    <th className="px-4 py-3">Application ID</th>
-                    <th className="px-4 py-3">Customer</th>
-                    <th className="px-4 py-3">Service</th>
-                    <th className="px-4 py-3">Submitted At</th>
-                    <th className="px-4 py-3">State</th>
-                    <th className="px-4 py-3">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-white/5 text-slate-200">
-                  {inactiveApplications.length === 0 ? (
-                    <tr>
-                      <td className="px-4 py-6 text-slate-400" colSpan={6}>
-                        No inactive applications found for the selected filters.
-                      </td>
-                    </tr>
-                  ) : (
-                    inactiveApplications.map((application) => (
-                      <tr key={application.id}>
-                        <td className="px-4 py-3 font-medium text-slate-100">{application.applicationNo}</td>
-                        <td className="px-4 py-3">
-                          <p>{application.applicant.name}</p>
-                          <p className="text-xs text-slate-400">{application.applicant.phone ?? 'No mobile number'}</p>
-                        </td>
-                        <td className="px-4 py-3">{application.service.name}</td>
-                        <td className="px-4 py-3 text-xs text-slate-400">{formatDateTime(application.createdAt)}</td>
-                        <td className="px-4 py-3">
-                          <ApplicationPrimaryStateBadge status={application.currentStatus} hasActiveAssignment={application.assignments.length > 0} />
-                        </td>
-                        <td className="px-4 py-3">
-                          <Link
-                            href={`/dashboard/agent/applications/${application.applicationNo}`}
-                            className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:bg-white/10"
-                          >
-                            Review
-                          </Link>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </section>
+                    <div className="space-y-2 border-t border-white/10 pt-3">
+                      <div>
+                        <p className="text-xs text-slate-400">Customer</p>
+                        <p className="text-sm font-medium text-slate-200">{application.applicant.name}</p>
+                        {application.applicant.phone && (
+                          <p className="text-xs text-slate-500">{application.applicant.phone}</p>
+                        )}
+                      </div>
+
+                      <div>
+                        <p className="text-xs text-slate-400">Service</p>
+                        <p className="text-sm font-medium text-slate-200">{application.service.name}</p>
+                      </div>
+
+                      <div className="flex items-center justify-between text-xs text-slate-400">
+                        <span>Submitted: {formatDateTime(application.createdAt)}</span>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex flex-wrap gap-2 border-t border-white/10 pt-3">
+                      <Link
+                        href={`/dashboard/agent/applications/${application.applicationNo}`}
+                        className="rounded-lg border border-white/15 px-2.5 py-1 text-xs font-semibold text-slate-300 transition hover:border-sky-300/50 hover:bg-white/5"
+                      >
+                        Open
+                      </Link>
+                      <span className="rounded-lg border border-white/15 px-2.5 py-1 text-xs font-semibold text-slate-300 group-hover:border-sky-300/50">
+                        {application.currentStatus === 'DRAFT' ? 'Review Draft' : application.currentStatus === 'NEED_CORRECTION' ? 'Review Correction' : 'Review'}
+                      </span>
+                      {(application.currentStatus === 'DRAFT' || application.currentStatus === 'NEED_CORRECTION') && (
+                        <Link
+                          href={`/dashboard/agent/new?applicationNo=${application.applicationNo}`}
+                          className="rounded-lg bg-sky-500/20 px-2.5 py-1 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/30"
+                        >
+                          {application.currentStatus === 'NEED_CORRECTION' ? 'Correct' : 'Continue'}
+                        </Link>
+                      )}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {inactiveApplications.length > 0 && (
+            <section className="space-y-3">
+              <div>
+                <h4 className="text-lg font-semibold text-white">Completed & Archived</h4>
+                <p className="mt-1 text-sm text-slate-400">Completed and rejected applications for reference.</p>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {inactiveApplications.map((application) => (
+                  <article
+                    key={application.id}
+                    className="group rounded-xl border border-white/10 bg-slate-900/70 p-4 transition hover:border-slate-300/50 hover:bg-slate-900"
+                  >
+                    <div className="mb-3 flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">App ID</p>
+                        <p className="mt-1 truncate font-semibold text-slate-100">{application.applicationNo}</p>
+                      </div>
+                      <ApplicationPrimaryStateBadge status={application.currentStatus} hasActiveAssignment={application.assignments.length > 0} />
+                    </div>
+
+                    <div className="space-y-2 border-t border-white/10 pt-3">
+                      <div>
+                        <p className="text-xs text-slate-400">Customer</p>
+                        <p className="text-sm font-medium text-slate-200">{application.applicant.name}</p>
+                        {application.applicant.phone && (
+                          <p className="text-xs text-slate-500">{application.applicant.phone}</p>
+                        )}
+                      </div>
+
+                      <div>
+                        <p className="text-xs text-slate-400">Service</p>
+                        <p className="text-sm font-medium text-slate-200">{application.service.name}</p>
+                      </div>
+
+                      <div className="flex items-center justify-between text-xs text-slate-400">
+                        <span>Submitted: {formatDateTime(application.createdAt)}</span>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex items-center justify-between gap-2 border-t border-white/10 pt-3">
+                      <span className="rounded-lg border border-white/15 px-2.5 py-1 text-xs font-semibold text-slate-300 group-hover:border-slate-300/50">
+                        View Details
+                      </span>
+                      <Link
+                        href={`/dashboard/agent/applications/${application.applicationNo}`}
+                        className="rounded-lg border border-white/15 px-2.5 py-1 text-xs font-semibold text-slate-300 transition hover:border-slate-300/50 hover:bg-white/5"
+                      >
+                        Open
+                      </Link>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
         </>
       )}
     </section>
