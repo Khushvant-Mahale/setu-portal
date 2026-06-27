@@ -638,6 +638,7 @@ export async function getAdminApplications(filters: AdminApplicationFilters = {}
     select: {
       id: true,
       applicationNo: true,
+      officialApplicationId: true,
       currentStatus: true,
       createdAt: true,
       submittedBy: {

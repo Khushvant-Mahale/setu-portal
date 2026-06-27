@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { ApplicationStateBreakdown } from '@/components/dashboard/agent/application-state-badges';
+import { ApplicationDetailsTabbedLayout } from '@/components/dashboard/application-details-tabbed-layout';
 import { OfficialApplicationIdBadge } from '@/components/dashboard/official-application-id-badge';
 import { APPLICATION_STATUS_LABELS } from '@/lib/application-status';
 import { getAdminApplicationDetail } from '@/lib/admin';
@@ -192,203 +193,212 @@ export default async function AdminApplicationDetailPage({ params }: AdminApplic
         </section>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-3">
-        <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-          <h4 className="text-lg font-semibold text-white">Applicant Information</h4>
-          <dl className="mt-3 space-y-2 text-sm text-slate-300">
-            <div>
-              <dt className="text-slate-400">Name</dt>
-              <dd>{application.applicant.name}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-400">Mobile</dt>
-              <dd>{application.applicant.phone ?? 'N/A'}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-400">Email</dt>
-              <dd className="break-all">{application.applicant.email}</dd>
-            </div>
-          </dl>
-        </section>
-
-        <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-          <h4 className="text-lg font-semibold text-white">Submission Information</h4>
-          <dl className="mt-3 space-y-2 text-sm text-slate-300">
-            <div>
-              <dt className="text-slate-400">Submitted By</dt>
-              <dd>{application.submittedBy?.name ?? 'Citizen self-service'}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-400">Submitter Mobile</dt>
-              <dd>{application.submittedBy?.phone ?? application.applicant.phone ?? 'N/A'}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-400">Created</dt>
-              <dd>{formatDateTime(application.createdAt)}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-400">Last Updated</dt>
-              <dd>{formatDateTime(application.updatedAt)}</dd>
-            </div>
-          </dl>
-        </section>
-
-        <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-          <h4 className="text-lg font-semibold text-white">Service & Assignment</h4>
-          <dl className="mt-3 space-y-2 text-sm text-slate-300">
-            <div>
-              <dt className="text-slate-400">Service</dt>
-              <dd>{application.service.name}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-400">Service Code</dt>
-              <dd>{application.service.code}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-400">Assigned Processor</dt>
-              <dd>{displayAssignment?.processor.name ?? 'Unassigned'}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-400">Assigned At</dt>
-              <dd>{displayAssignment ? formatDateTime(displayAssignment.assignedAt) : 'N/A'}</dd>
-            </div>
-          </dl>
-        </section>
-      </div>
-
-      <section className="space-y-4">
-        <h4 className="text-lg font-semibold text-white">Submitted Field Values</h4>
-        {sections.length === 0 ? <p className="text-sm text-slate-400">No field values captured.</p> : null}
-        {sections.map(([sectionName, section]) => (
-          <article key={sectionName} className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-            <h5 className="text-base font-semibold text-slate-100">{sectionName}</h5>
-
-            {section.normal.length > 0 ? (
-              <dl className="mt-3 grid gap-2 sm:grid-cols-2">
-                {section.normal.map((entry) => (
-                  <div key={entry.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-slate-300">
-                    <dt className="font-semibold text-slate-100">{entry.label}</dt>
-                    <dd className="mt-1">{entry.value}</dd>
+      <ApplicationDetailsTabbedLayout
+        formFieldsTab={
+          <div className="space-y-4">
+            <div className="grid gap-4 lg:grid-cols-3">
+              <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
+                <h4 className="text-lg font-semibold text-white">Applicant Information</h4>
+                <dl className="mt-3 space-y-2 text-sm text-slate-300">
+                  <div>
+                    <dt className="text-slate-400">Name</dt>
+                    <dd className="font-semibold text-white">{application.applicant.name}</dd>
                   </div>
-                ))}
-              </dl>
-            ) : null}
+                  <div>
+                    <dt className="text-slate-400">Mobile</dt>
+                    <dd className="font-semibold text-white">{application.applicant.phone ?? 'N/A'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-400">Email</dt>
+                    <dd className="break-all font-semibold text-white">{application.applicant.email}</dd>
+                  </div>
+                </dl>
+              </section>
 
-            {Array.from(section.tables.entries()).map(([groupKey, table]) => (
-              <div key={groupKey} className="mt-4 overflow-x-auto rounded-xl border border-white/10">
-                <table className="min-w-full divide-y divide-white/10 text-sm text-slate-200">
-                  <thead className="bg-white/5 text-xs uppercase tracking-[0.08em] text-slate-300">
-                    <tr>
-                      <th className="px-3 py-2 text-left">Item</th>
-                      {table.columns.map((column) => (
-                        <th key={column} className="px-3 py-2 text-left">
-                          {column}
-                        </th>
+              <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
+                <h4 className="text-lg font-semibold text-white">Submission Information</h4>
+                <dl className="mt-3 space-y-2 text-sm text-slate-300">
+                  <div>
+                    <dt className="text-slate-400">Submitted By</dt>
+                    <dd className="font-semibold text-white">{application.submittedBy?.name ?? 'Citizen self-service'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-400">Submitter Mobile</dt>
+                    <dd className="font-semibold text-white">{application.submittedBy?.phone ?? application.applicant.phone ?? 'N/A'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-400">Created</dt>
+                    <dd className="font-semibold text-white">{formatDateTime(application.createdAt)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-400">Last Updated</dt>
+                    <dd className="font-semibold text-white">{formatDateTime(application.updatedAt)}</dd>
+                  </div>
+                </dl>
+              </section>
+
+              <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
+                <h4 className="text-lg font-semibold text-white">Service & Assignment</h4>
+                <dl className="mt-3 space-y-2 text-sm text-slate-300">
+                  <div>
+                    <dt className="text-slate-400">Service</dt>
+                    <dd className="font-semibold text-white">{application.service.name}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-400">Service Code</dt>
+                    <dd className="font-semibold text-white">{application.service.code}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-400">Assigned Processor</dt>
+                    <dd className="font-semibold text-white">{displayAssignment?.processor.name ?? 'Unassigned'}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-400">Assigned At</dt>
+                    <dd className="font-semibold text-white">{displayAssignment ? formatDateTime(displayAssignment.assignedAt) : 'N/A'}</dd>
+                  </div>
+                </dl>
+              </section>
+            </div>
+
+            <section className="space-y-4">
+              <h4 className="text-lg font-semibold text-white">Submitted Field Values</h4>
+              {sections.length === 0 ? <p className="text-sm text-slate-400">No field values captured.</p> : null}
+              {sections.map(([sectionName, section]) => (
+                <article key={sectionName} className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
+                  <h5 className="text-base font-semibold text-slate-100">{sectionName}</h5>
+
+                  {section.normal.length > 0 ? (
+                    <dl className="mt-3 grid gap-2 sm:grid-cols-2">
+                      {section.normal.map((entry) => (
+                        <div key={entry.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-slate-300">
+                          <dt className="font-semibold text-slate-100">{entry.label}</dt>
+                          <dd className="mt-1">{entry.value}</dd>
+                        </div>
                       ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/5">
-                    {table.rows.map((row) => {
-                      const rowCells = table.cells.get(row) ?? new Map<string, TableCell>();
+                    </dl>
+                  ) : null}
 
-                      return (
-                        <tr key={row}>
-                          <td className="px-3 py-2 font-medium text-slate-100">{row}</td>
-                          {table.columns.map((column) => {
-                            const cell = rowCells.get(column);
+                  {Array.from(section.tables.entries()).map(([groupKey, table]) => (
+                    <div key={groupKey} className="mt-4 overflow-x-auto rounded-xl border border-white/10">
+                      <table className="min-w-full divide-y divide-white/10 text-sm text-slate-200">
+                        <thead className="bg-white/5 text-xs uppercase tracking-[0.08em] text-slate-300">
+                          <tr>
+                            <th className="px-3 py-2 text-left">Item</th>
+                            {table.columns.map((column) => (
+                              <th key={column} className="px-3 py-2 text-left">
+                                {column}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/5">
+                          {table.rows.map((row) => {
+                            const rowCells = table.cells.get(row) ?? new Map<string, TableCell>();
+
                             return (
-                              <td key={`${row}_${column}`} className="px-3 py-2 text-slate-300">
-                                {cell?.value ?? '-'}
-                              </td>
+                              <tr key={row}>
+                                <td className="px-3 py-2 font-medium text-slate-100">{row}</td>
+                                {table.columns.map((column) => {
+                                  const cell = rowCells.get(column);
+                                  return (
+                                    <td key={`${row}_${column}`} className="px-3 py-2 text-slate-300">
+                                      {cell?.value ?? '-'}
+                                    </td>
+                                  );
+                                })}
+                              </tr>
                             );
                           })}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            ))}
-          </article>
-        ))}
-      </section>
-
-      <section className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-          <h4 className="text-lg font-semibold text-white">Uploaded Documents</h4>
-          {inputDocuments.length === 0 ? (
-            <p className="mt-3 text-sm text-slate-400">No uploaded documents available.</p>
-          ) : (
-            <ul className="mt-3 space-y-2 text-sm text-slate-300">
-              {inputDocuments.map((document) => (
-                <li key={document.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
-                  <p className="font-semibold text-slate-100">{document.fileName}</p>
-                  <p className="mt-1 text-xs text-slate-400">
-                    {document.serviceDocumentRule?.name ?? 'Unmapped document'} | {(document.fileSize / (1024 * 1024)).toFixed(2)} MB | Uploaded by {document.uploadedBy.name}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-400">Uploaded at {formatDateTime(document.createdAt)}</p>
-                  <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-xs font-semibold text-sky-300 hover:text-sky-200">
-                    Open document
-                  </a>
-                </li>
+                        </tbody>
+                      </table>
+                    </div>
+                  ))}
+                </article>
               ))}
-            </ul>
-          )}
-        </section>
+            </section>
+          </div>
+        }
+        documentsTab={
+          <div className="space-y-4">
+            <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
+              <h4 className="text-lg font-semibold text-white">Uploaded Documents</h4>
+              {inputDocuments.length === 0 ? (
+                <p className="mt-3 text-sm text-slate-400">No uploaded documents available.</p>
+              ) : (
+                <ul className="mt-3 space-y-2 text-sm text-slate-300">
+                  {inputDocuments.map((document) => (
+                    <li key={document.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="font-semibold text-slate-100">{document.fileName}</p>
+                        <p className="mt-1 text-xs text-slate-400">
+                          {document.serviceDocumentRule?.name ?? 'Unmapped document'} | {(document.fileSize / (1024 * 1024)).toFixed(2)} MB | Uploaded by {document.uploadedBy.name}
+                        </p>
+                      </div>
+                      <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="rounded-lg bg-sky-500/20 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/30">
+                        Open document
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
 
-        <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-          <h4 className="text-lg font-semibold text-white">Document Checklist</h4>
-          {inputDocumentRules.length === 0 ? (
-            <p className="mt-3 text-sm text-slate-400">No document rules configured for this service.</p>
-          ) : (
-            <ul className="mt-3 space-y-2 text-sm text-slate-300">
-              {inputDocumentRules.map((rule) => {
-                const uploadedDocuments = documentsByRule.get(rule.id) ?? [];
+            <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
+              <h4 className="text-lg font-semibold text-white">Document Checklist</h4>
+              {inputDocumentRules.length === 0 ? (
+                <p className="mt-3 text-sm text-slate-400">No document rules configured for this service.</p>
+              ) : (
+                <ul className="mt-3 space-y-2 text-sm text-slate-300">
+                  {inputDocumentRules.map((rule) => {
+                    const uploadedDocuments = documentsByRule.get(rule.id) ?? [];
 
-                return (
-                  <li key={rule.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
-                    <p className="font-semibold text-slate-100">{rule.name}</p>
-                    <p className="mt-1 text-xs text-slate-400">{rule.isRequired ? 'Required' : 'Optional'}</p>
-                    {uploadedDocuments.length > 0 ? (
-                      <ul className="mt-1 space-y-1 text-sm text-slate-300">
-                        {uploadedDocuments.map((document) => (
-                          <li key={document.id}>
-                            Uploaded:{' '}
-                            <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="text-sky-300 hover:text-sky-200">
-                              {document.fileName}
-                            </a>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="mt-1 text-sm text-amber-200">Not uploaded yet.</p>
-                    )}
+                    return (
+                      <li key={rule.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
+                        <p className="font-semibold text-slate-100">{rule.name}</p>
+                        <p className="mt-1 text-xs text-slate-400">{rule.isRequired ? 'Required' : 'Optional'}</p>
+                        {uploadedDocuments.length > 0 ? (
+                          <ul className="mt-1 space-y-1 text-sm text-slate-300">
+                            {uploadedDocuments.map((document) => (
+                              <li key={document.id}>
+                                Uploaded:{' '}
+                                <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="text-sky-300 hover:text-sky-200">
+                                  {document.fileName}
+                                </a>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="mt-1 text-sm text-amber-200">Not uploaded yet.</p>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          </div>
+        }
+        timelineTab={
+          <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
+            <h4 className="text-lg font-semibold text-white">Status Timeline & Remarks</h4>
+            {application.statusLogs.length === 0 ? (
+              <p className="mt-3 text-sm text-slate-400">No status timeline entries yet.</p>
+            ) : (
+              <ul className="mt-3 space-y-2 text-sm text-slate-300">
+                {application.statusLogs.map((log) => (
+                  <li key={log.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
+                    <p className="font-semibold text-slate-100">{APPLICATION_STATUS_LABELS[log.toStatus]}</p>
+                    <p className="text-xs text-slate-400">
+                      By {log.changedBy.name} ({log.changedBy.role.replace(/_/g, ' ')}) on {formatDateTime(log.createdAt)}
+                    </p>
+                    {log.note ? <p className="mt-1 text-slate-200">{log.note}</p> : null}
                   </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
-      </section>
-
-      <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-        <h4 className="text-lg font-semibold text-white">Status Timeline & Remarks</h4>
-        {application.statusLogs.length === 0 ? (
-          <p className="mt-3 text-sm text-slate-400">No status timeline entries yet.</p>
-        ) : (
-          <ul className="mt-3 space-y-2 text-sm text-slate-300">
-            {application.statusLogs.map((log) => (
-              <li key={log.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
-                <p className="font-semibold text-slate-100">{APPLICATION_STATUS_LABELS[log.toStatus]}</p>
-                <p className="text-xs text-slate-400">
-                  By {log.changedBy.name} ({log.changedBy.role.replace(/_/g, ' ')}) on {formatDateTime(log.createdAt)}
-                </p>
-                {log.note ? <p className="mt-1">{log.note}</p> : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                ))}
+              </ul>
+            )}
+          </section>
+        }
+      />
     </section>
   );
 }

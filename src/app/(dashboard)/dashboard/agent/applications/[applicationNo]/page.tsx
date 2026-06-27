@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { withdrawCyberAgentApplication } from '@/app/(dashboard)/dashboard/agent/applications/actions';
 import { updateAgentApplicationPayment } from '@/app/(dashboard)/dashboard/agent/customers/actions';
 import { ApplicationStateBreakdown } from '@/components/dashboard/agent/application-state-badges';
+import { ApplicationDetailsTabbedLayout } from '@/components/dashboard/application-details-tabbed-layout';
 import { OfficialApplicationIdBadge } from '@/components/dashboard/official-application-id-badge';
 import { getCurrentUser } from '@/lib/auth';
 import { APPLICATION_STATUS_LABELS } from '@/lib/application-status';
@@ -61,18 +62,6 @@ function MoneySummaryCard({ label, value, tone }: { label: string; value: string
   );
 }
 
-function transactionBadgeClass(type: string) {
-  switch (type) {
-    case 'PAYMENT':
-      return 'border-emerald-200 bg-emerald-50 text-emerald-800';
-    case 'CHARGE':
-      return 'border-rose-200 bg-rose-50 text-rose-800';
-    case 'REVERSAL':
-      return 'border-orange-200 bg-orange-50 text-orange-800';
-    default:
-      return 'border-blue-200 bg-blue-50 text-[#0b3b82]';
-  }
-}
 
 export default async function CyberAgentApplicationDetailsPage({ params, searchParams }: DetailsPageProps) {
   const { applicationNo } = await params;
@@ -300,336 +289,264 @@ export default async function CyberAgentApplicationDetailsPage({ params, searchP
         </section>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-2xl border border-slate-200 bg-white p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <h4 className="text-lg font-semibold text-slate-950">Customer Information</h4>
-          </div>
-          <dl className="mt-3 grid gap-3 text-sm text-slate-700 sm:grid-cols-2">
-            <div>
-              <dt className="text-slate-500">Name</dt>
-              <dd>{application.applicant.name}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">Mobile</dt>
-              <dd>{application.applicant.phone ?? 'N/A'}</dd>
-            </div>
-            {application.customerProfile ? (
-              <div className="sm:col-span-2">
-                <dt className="text-slate-500">Linked Customer Profile</dt>
-                <dd>{application.customerProfile.name} | {application.customerProfile.mobile}</dd>
+      <ApplicationDetailsTabbedLayout
+        formFieldsTab={
+          <div className="space-y-4">
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <h4 className="text-lg font-semibold text-slate-950">Customer Information</h4>
               </div>
-            ) : null}
-            <div>
-              <dt className="text-slate-500">Service</dt>
-              <dd>{application.service.name}</dd>
-            </div>
-          </dl>
-        </section>
-
-        <section className="rounded-2xl border border-slate-200 bg-white p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h4 className="text-lg font-semibold text-slate-950">Payment Tracking</h4>
-              <p className="mt-1 text-sm text-slate-600">
-                {application.customerProfile ? 'Payments updated here are also recorded in this customer record.' : 'Track amount charged and amount received for this application.'}
-              </p>
-            </div>
-            <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${paymentStatusBadgeClass(application.paymentStatus)}`}>
-              {application.paymentStatus}
-            </span>
-          </div>
-
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
-            <MoneySummaryCard label="Amount charged" value={formatMoney(amountCharged)} tone="charged" />
-            <MoneySummaryCard label="Amount paid" value={formatMoney(amountPaid)} tone="paid" />
-            <MoneySummaryCard label="Pending amount" value={formatMoney(pendingAmount)} tone={pendingAmount > 0 ? 'pending' : 'paid'} />
-          </div>
-
-          <dl className="mt-4 grid gap-3 text-sm text-slate-700 sm:grid-cols-2">
-            <div>
-              <dt className="text-slate-500">Payment Mode</dt>
-              <dd>{application.paymentMode ?? 'Not recorded'}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-500">Paid At</dt>
-              <dd>{application.paidAt ? formatDateTime(application.paidAt) : 'Not paid'}</dd>
-            </div>
-            <div className="sm:col-span-2">
-              <dt className="text-slate-500">Payment Notes</dt>
-              <dd>{application.paymentNotes ?? 'No notes recorded'}</dd>
-            </div>
-          </dl>
-
-          <form action={updateAgentApplicationPayment} className="mt-5 grid gap-3 sm:grid-cols-2">
-            <input type="hidden" name="applicationNo" value={application.applicationNo} />
-            <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-700">
-              Amount Charged
-              <input
-                name="amountCharged"
-                type="number"
-                min="0"
-                step="0.01"
-                defaultValue={application.amountCharged ? String(application.amountCharged) : ''}
-                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0b3b82] focus:ring-2 focus:ring-blue-100"
-              />
-            </label>
-            <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-700">
-              Payment Status
-              <select name="paymentStatus" defaultValue={application.paymentStatus} className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0b3b82] focus:ring-2 focus:ring-blue-100">
-                <option value="PENDING">Pending</option>
-                <option value="PAID">Paid</option>
-                <option value="PARTIAL">Partial</option>
-                <option value="WAIVED">Waived</option>
-              </select>
-            </label>
-            <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-700">
-              Amount Paid Now
-              <input
-                name="amountPaidNow"
-                type="number"
-                min="0"
-                step="0.01"
-                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0b3b82] focus:ring-2 focus:ring-blue-100"
-                placeholder="0.00"
-              />
-            </label>
-            <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-700">
-              Payment Mode
-              <select name="paymentMode" defaultValue={application.paymentMode ?? ''} className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0b3b82] focus:ring-2 focus:ring-blue-100">
-                <option value="">Select mode</option>
-                <option value="CASH">Cash</option>
-                <option value="UPI">UPI</option>
-                <option value="BANK_TRANSFER">Bank Transfer</option>
-                <option value="CARD">Card</option>
-                <option value="OTHER">Other</option>
-              </select>
-            </label>
-            <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-700">
-              Payment Notes
-              <input
-                name="paymentNotes"
-                defaultValue={application.paymentNotes ?? ''}
-                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0b3b82] focus:ring-2 focus:ring-blue-100"
-              />
-            </label>
-            <div className="sm:col-span-2">
-              <button type="submit" className="rounded-lg bg-[#0b3b82] px-5 py-2.5 text-sm font-semibold !text-white transition hover:bg-[#0d4a9b]">
-                Update Payment
-              </button>
-            </div>
-          </form>
-
-          {application.customerPayments.length > 0 ? (
-            <div className="mt-5 overflow-hidden rounded-lg border border-slate-200">
-              <table className="min-w-full divide-y divide-slate-200 text-sm">
-                <thead>
-                  <tr className="bg-slate-50 text-left text-xs uppercase tracking-[0.08em] text-slate-600">
-                    <th className="px-3 py-2">Receipt Date</th>
-                    <th className="px-3 py-2">Amount Paid</th>
-                    <th className="px-3 py-2">Mode</th>
-                    <th className="px-3 py-2">Note</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-700">
-                  {application.customerPayments.map((payment) => (
-                    <tr key={payment.id}>
-                      <td className="px-3 py-2 text-xs text-slate-500">{formatDateTime(payment.paidAt)}</td>
-                      <td className="px-3 py-2 font-semibold text-emerald-700">{formatMoney(payment.amount)}</td>
-                      <td className="px-3 py-2">{payment.paymentMode}</td>
-                      <td className="px-3 py-2">{payment.note ?? 'No note'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : null}
-
-          {application.customerCharges.length > 0 ? (
-            <div className="mt-5 overflow-hidden rounded-lg border border-rose-200">
-              <table className="min-w-full divide-y divide-slate-200 text-sm">
-                <thead>
-                  <tr className="bg-rose-50 text-left text-xs uppercase tracking-[0.08em] text-slate-600">
-                    <th className="px-3 py-2">Due Date</th>
-                    <th className="px-3 py-2">Pending Amount</th>
-                    <th className="px-3 py-2">Note</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-700">
-                  {application.customerCharges.map((charge) => (
-                    <tr key={charge.id}>
-                      <td className="px-3 py-2 text-xs text-slate-500">{formatDateTime(charge.chargedAt)}</td>
-                      <td className="px-3 py-2 font-semibold text-rose-700">{formatMoney(charge.amount)}</td>
-                      <td className="px-3 py-2">{charge.note ?? 'No note'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : null}
-
-          {application.paymentTransactions.length > 0 ? (
-            <div className="mt-5 overflow-hidden rounded-lg border border-slate-200">
-              <table className="min-w-full divide-y divide-slate-200 text-sm">
-                <thead>
-                  <tr className="bg-slate-50 text-left text-xs uppercase tracking-[0.08em] text-slate-600">
-                    <th className="px-3 py-2">Date</th>
-                    <th className="px-3 py-2">Type</th>
-                    <th className="px-3 py-2">Target</th>
-                    <th className="px-3 py-2">Amount</th>
-                    <th className="px-3 py-2">Reason / Note</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-700">
-                  {application.paymentTransactions.map((transaction) => (
-                    <tr key={transaction.id}>
-                      <td className="px-3 py-2 text-xs text-slate-500">{formatDateTime(transaction.createdAt)}</td>
-                      <td className="px-3 py-2">
-                        <span className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${transactionBadgeClass(transaction.type)}`}>
-                          {transaction.type}
-                        </span>
-                      </td>
-                      <td className="px-3 py-2">{transaction.target ?? '-'}</td>
-                      <td className="px-3 py-2 font-semibold">{formatMoney(transaction.amount)}</td>
-                      <td className="px-3 py-2">
-                        {transaction.reason ?? transaction.note ?? 'No note'}
-                        <span className="block text-xs text-slate-500">By {transaction.createdBy.name}</span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          ) : null}
-        </section>
-
-        <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5" id="documents">
-          <h4 className="text-lg font-semibold text-white">Uploaded Documents</h4>
-          {inputDocuments.length === 0 ? (
-            <p className="mt-3 text-sm text-slate-400">No documents uploaded yet.</p>
-          ) : (
-            <ul className="mt-3 space-y-2 text-sm text-slate-300">
-              {inputDocuments.map((document) => (
-                <li key={document.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
-                  <p className="font-semibold text-slate-100">{document.fileName}</p>
-                  <p className="mt-1 text-xs text-slate-400">
-                    {document.serviceDocumentRule?.name ?? 'Unmapped document'} | {(document.fileSize / (1024 * 1024)).toFixed(2)} MB | Uploaded by {document.uploadedBy.name}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-400">Uploaded at {formatDateTime(document.createdAt)}</p>
-                  <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="mt-2 inline-flex text-xs font-semibold text-sky-300 hover:text-sky-200">
-                    Open document
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
-
-      <section className="space-y-4">
-        <h4 className="text-lg font-semibold text-white">Submitted Field Values</h4>
-        {sections.length === 0 ? <p className="text-sm text-slate-400">No field values captured.</p> : null}
-        {sections.map(([sectionName, section]) => (
-          <article key={sectionName} className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-            <h5 className="text-base font-semibold text-slate-100">{sectionName}</h5>
-
-            {section.normal.length > 0 ? (
-              <dl className="mt-3 grid gap-2 sm:grid-cols-2">
-                {section.normal.map((entry) => (
-                  <div key={entry.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-slate-300">
-                    <dt className="font-semibold text-slate-100">{entry.label}</dt>
-                    <dd className="mt-1">{entry.value}</dd>
+              <dl className="mt-3 grid gap-3 text-sm text-slate-700 sm:grid-cols-2">
+                <div>
+                  <dt className="text-slate-500">Name</dt>
+                  <dd className="font-semibold text-slate-900">{application.applicant.name}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate-500">Mobile</dt>
+                  <dd className="font-semibold text-slate-900">{application.applicant.phone ?? 'N/A'}</dd>
+                </div>
+                {application.customerProfile ? (
+                  <div className="sm:col-span-2">
+                    <dt className="text-slate-500">Linked Customer Profile</dt>
+                    <dd className="font-semibold text-slate-900">{application.customerProfile.name} | {application.customerProfile.mobile}</dd>
                   </div>
-                ))}
+                ) : null}
+                <div>
+                  <dt className="text-slate-500">Service</dt>
+                  <dd className="font-semibold text-slate-900">{application.service.name}</dd>
+                </div>
               </dl>
-            ) : null}
+            </section>
 
-            {Array.from(section.tables.entries()).map(([groupKey, table]) => (
-              <div key={groupKey} className="mt-4 overflow-x-auto rounded-xl border border-white/10">
-                <table className="min-w-full divide-y divide-white/10 text-sm text-slate-200">
-                  <thead className="bg-white/5 text-xs uppercase tracking-[0.08em] text-slate-300">
-                    <tr>
-                      <th className="px-3 py-2 text-left">Item</th>
-                      {table.columns.map((column) => (
-                        <th key={column} className="px-3 py-2 text-left">
-                          {column}
-                        </th>
+            <section className="space-y-4">
+              <h4 className="text-lg font-semibold text-white">Submitted Field Values</h4>
+              {sections.length === 0 ? <p className="text-sm text-slate-400">No field values captured.</p> : null}
+              {sections.map(([sectionName, section]) => (
+                <article key={sectionName} className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
+                  <h5 className="text-base font-semibold text-slate-100">{sectionName}</h5>
+
+                  {section.normal.length > 0 ? (
+                    <dl className="mt-3 grid gap-2 sm:grid-cols-2">
+                      {section.normal.map((entry) => (
+                        <div key={entry.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-slate-300">
+                          <dt className="font-semibold text-slate-100">{entry.label}</dt>
+                          <dd className="mt-1">{entry.value}</dd>
+                        </div>
                       ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/5">
-                    {table.rows.map((row) => {
-                      const rowCells = table.cells.get(row) ?? new Map<string, TableCell>();
+                    </dl>
+                  ) : null}
 
-                      return (
-                        <tr key={row}>
-                          <td className="px-3 py-2 font-medium text-slate-100">{row}</td>
-                          {table.columns.map((column) => {
-                            const cell = rowCells.get(column);
+                  {Array.from(section.tables.entries()).map(([groupKey, table]) => (
+                    <div key={groupKey} className="mt-4 overflow-x-auto rounded-xl border border-white/10">
+                      <table className="min-w-full divide-y divide-white/10 text-sm text-slate-200">
+                        <thead className="bg-white/5 text-xs uppercase tracking-[0.08em] text-slate-300">
+                          <tr>
+                            <th className="px-3 py-2 text-left">Item</th>
+                            {table.columns.map((column) => (
+                              <th key={column} className="px-3 py-2 text-left">
+                                {column}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/5">
+                          {table.rows.map((row) => {
+                            const rowCells = table.cells.get(row) ?? new Map<string, TableCell>();
+
                             return (
-                              <td key={`${row}_${column}`} className="px-3 py-2 text-slate-300">
-                                {cell?.value ?? '-'}
-                              </td>
+                              <tr key={row}>
+                                <td className="px-3 py-2 font-medium text-slate-100">{row}</td>
+                                {table.columns.map((column) => {
+                                  const cell = rowCells.get(column);
+                                  return (
+                                    <td key={`${row}_${column}`} className="px-3 py-2 text-slate-300">
+                                      {cell?.value ?? '-'}
+                                    </td>
+                                  );
+                                })}
+                              </tr>
                             );
                           })}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+                        </tbody>
+                      </table>
+                    </div>
+                  ))}
+                </article>
+              ))}
+            </section>
+          </div>
+        }
+        documentsTab={
+          <div className="space-y-4">
+            <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm" id="documents">
+              <h4 className="text-lg font-semibold text-white">Uploaded Documents</h4>
+              {inputDocuments.length === 0 ? (
+                <p className="mt-3 text-sm text-slate-400">No documents uploaded yet.</p>
+              ) : (
+                <ul className="mt-3 space-y-2 text-sm text-slate-300">
+                  {inputDocuments.map((document) => (
+                    <li key={document.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="font-semibold text-slate-100">{document.fileName}</p>
+                        <p className="mt-1 text-xs text-slate-400">
+                          {document.serviceDocumentRule?.name ?? 'Unmapped document'} | {(document.fileSize / (1024 * 1024)).toFixed(2)} MB | Uploaded by {document.uploadedBy.name}
+                        </p>
+                      </div>
+                      <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="rounded-lg bg-sky-500/20 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/30">
+                        Open document
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+
+            <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
+              <h4 className="text-lg font-semibold text-white">Document Verification Checklist</h4>
+              {inputDocumentRules.length === 0 ? (
+                <p className="mt-3 text-sm text-slate-400">No document rules configured for this service.</p>
+              ) : (
+                <ul className="mt-3 space-y-2 text-sm text-slate-300">
+                  {inputDocumentRules.map((rule) => {
+                    const uploadedDocuments = documentsByRule.get(rule.id) ?? [];
+
+                    return (
+                      <li key={rule.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
+                        <p className="font-semibold text-slate-100">{rule.name}</p>
+                        <p className="mt-1 text-xs text-slate-400">{rule.isRequired ? 'Required' : 'Optional'}</p>
+                        {uploadedDocuments.length > 0 ? (
+                          <ul className="mt-1 space-y-1 text-sm text-slate-300">
+                            {uploadedDocuments.map((document) => (
+                              <li key={document.id}>
+                                Uploaded: <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="text-sky-300 hover:text-sky-200">{document.fileName}</a>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="mt-1 text-sm text-amber-200">Not uploaded yet.</p>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </section>
+          </div>
+        }
+        paymentTab={
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h4 className="text-lg font-semibold text-slate-950">Payment Tracking</h4>
+                <p className="mt-1 text-sm text-slate-600">
+                  {application.customerProfile ? 'Payments updated here are also recorded in this customer record.' : 'Track amount charged and amount received for this application.'}
+                </p>
               </div>
-            ))}
-          </article>
-        ))}
-      </section>
+              <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${paymentStatusBadgeClass(application.paymentStatus)}`}>
+                {application.paymentStatus}
+              </span>
+            </div>
 
-      <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-        <h4 className="text-lg font-semibold text-white">Document Checklist</h4>
-        {inputDocumentRules.length === 0 ? (
-          <p className="mt-3 text-sm text-slate-400">No document rules configured for this service.</p>
-        ) : (
-          <ul className="mt-3 space-y-2 text-sm text-slate-300">
-            {inputDocumentRules.map((rule) => {
-              const uploadedDocuments = documentsByRule.get(rule.id) ?? [];
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <MoneySummaryCard label="Amount charged" value={formatMoney(amountCharged)} tone="charged" />
+              <MoneySummaryCard label="Amount paid" value={formatMoney(amountPaid)} tone="paid" />
+              <MoneySummaryCard label="Pending amount" value={formatMoney(pendingAmount)} tone={pendingAmount > 0 ? 'pending' : 'paid'} />
+            </div>
 
-              return (
-                <li key={rule.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
-                  <p className="font-semibold text-slate-100">{rule.name}</p>
-                  <p className="mt-1 text-xs text-slate-400">{rule.isRequired ? 'Required' : 'Optional'}</p>
-                  {uploadedDocuments.length > 0 ? (
-                    <ul className="mt-1 space-y-1 text-sm text-slate-300">
-                      {uploadedDocuments.map((document) => (
-                        <li key={document.id}>
-                          Uploaded: <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="text-sky-300 hover:text-sky-200">{document.fileName}</a>
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="mt-1 text-sm text-amber-200">Not uploaded yet.</p>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+            <dl className="mt-4 grid gap-3 text-sm text-slate-700 sm:grid-cols-2">
+              <div>
+                <dt className="text-slate-500">Payment Mode</dt>
+                <dd>{application.paymentMode ?? 'Not recorded'}</dd>
+              </div>
+              <div>
+                <dt className="text-slate-500">Paid At</dt>
+                <dd>{application.paidAt ? formatDateTime(application.paidAt) : 'Not paid'}</dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-slate-500">Payment Notes</dt>
+                <dd>{application.paymentNotes ?? 'No notes recorded'}</dd>
+              </div>
+            </dl>
 
-      <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-        <h4 className="text-lg font-semibold text-white">Status Timeline & Remarks</h4>
-        {application.statusLogs.length === 0 ? (
-          <p className="mt-3 text-sm text-slate-400">No status history yet.</p>
-        ) : (
-          <ul className="mt-3 space-y-2 text-sm text-slate-300">
-            {application.statusLogs.map((log) => (
-              <li key={log.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
-                <p className="font-semibold text-slate-100">{APPLICATION_STATUS_LABELS[log.toStatus]}</p>
-                <p className="text-xs text-slate-400">By {log.changedBy.name} on {new Date(log.createdAt).toLocaleString()}</p>
-                {log.note ? <p className="mt-1">{log.note}</p> : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+            <form action={updateAgentApplicationPayment} className="mt-5 grid gap-3 sm:grid-cols-2">
+              <input type="hidden" name="applicationNo" value={application.applicationNo} />
+              <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-700">
+                Amount Charged
+                <input
+                  name="amountCharged"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  defaultValue={application.amountCharged ? String(application.amountCharged) : ''}
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0b3b82] focus:ring-2 focus:ring-blue-100"
+                />
+              </label>
+              <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-700">
+                Payment Status
+                <select name="paymentStatus" defaultValue={application.paymentStatus} className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0b3b82] focus:ring-2 focus:ring-blue-100">
+                  <option value="PENDING">Pending</option>
+                  <option value="PAID">Paid</option>
+                  <option value="PARTIAL">Partial</option>
+                  <option value="WAIVED">Waived</option>
+                </select>
+              </label>
+              <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-700">
+                Amount Paid Now
+                <input
+                  name="amountPaidNow"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0b3b82] focus:ring-2 focus:ring-blue-100"
+                  placeholder="0.00"
+                />
+              </label>
+              <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-700">
+                Payment Mode
+                <select name="paymentMode" defaultValue={application.paymentMode ?? ''} className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0b3b82] focus:ring-2 focus:ring-blue-100">
+                  <option value="">Select mode</option>
+                  <option value="CASH">Cash</option>
+                  <option value="UPI">UPI</option>
+                  <option value="BANK_TRANSFER">Bank Transfer</option>
+                  <option value="CARD">Card</option>
+                  <option value="OTHER">Other</option>
+                </select>
+              </label>
+              <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-700">
+                Payment Notes
+                <input
+                  name="paymentNotes"
+                  defaultValue={application.paymentNotes ?? ''}
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0b3b82] focus:ring-2 focus:ring-blue-100"
+                />
+              </label>
+              <div className="sm:col-span-2">
+                <button type="submit" className="rounded-lg bg-[#0b3b82] px-5 py-2.5 text-sm font-semibold !text-white transition hover:bg-[#0d4a9b]">
+                  Update Payment
+                </button>
+              </div>
+            </form>
+          </section>
+        }
+        timelineTab={
+          <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
+            <h4 className="text-lg font-semibold text-white">Status Timeline & Audit Remarks</h4>
+            {application.statusLogs.length === 0 ? (
+              <p className="mt-3 text-sm text-slate-400">No status history yet.</p>
+            ) : (
+              <ul className="mt-3 space-y-2 text-sm text-slate-300">
+                {application.statusLogs.map((log) => (
+                  <li key={log.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
+                    <p className="font-semibold text-slate-100">{APPLICATION_STATUS_LABELS[log.toStatus]}</p>
+                    <p className="text-xs text-slate-400">By {log.changedBy.name} on {new Date(log.createdAt).toLocaleString()}</p>
+                    {log.note ? <p className="mt-1 text-slate-200">{log.note}</p> : null}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        }
+      />
     </section>
   );
 }

@@ -2,6 +2,7 @@ import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import type { ApplicationStatus } from '@prisma/client';
 import { ApplicationStateBreakdown } from '@/components/dashboard/agent/application-state-badges';
+import { ApplicationDetailsTabbedLayout } from '@/components/dashboard/application-details-tabbed-layout';
 import { DocumentFileInput } from '@/components/dashboard/agent/document-file-input';
 import { OfficialApplicationIdBadge } from '@/components/dashboard/official-application-id-badge';
 import { updateOfficialApplicationId, updateProcessorApplication } from '@/app/(dashboard)/dashboard/processor/actions';
@@ -219,252 +220,261 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
         <p className="rounded-xl border border-emerald-300/70 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">{resolvedSearchParams.success}</p>
       ) : null}
 
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-          <h4 className="text-lg font-semibold text-white">Applicant Details</h4>
-          <dl className="mt-3 space-y-2 text-sm text-slate-300">
-            <div>
-              <dt className="text-slate-400">Name</dt>
-              <dd>{application.applicant.name}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-400">Mobile</dt>
-              <dd>{application.applicant.phone ?? 'N/A'}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-400">Service</dt>
-              <dd>{application.service.name}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-400">Submitted by</dt>
-              <dd>{application.submittedBy?.name ?? 'N/A'}</dd>
-            </div>
-            <div>
-              <dt className="text-slate-400">Assigned at</dt>
-              <dd>{latestAssignment ? formatDateTime(latestAssignment.assignedAt) : 'N/A'}</dd>
-            </div>
-          </dl>
-        </section>
-
-        <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-          <h4 className="text-lg font-semibold text-white">Uploaded Documents</h4>
-          {inputDocuments.length === 0 ? (
-            <p className="mt-3 text-sm text-slate-400">No uploaded documents available.</p>
-          ) : (
-            <ul className="mt-3 space-y-2 text-sm text-slate-300">
-              {inputDocuments.map((document) => (
-                <li key={document.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
-                  <p className="font-semibold text-slate-100">{document.fileName}</p>
-                  <p className="mt-1 text-xs text-slate-400">
-                    {document.serviceDocumentRule?.name ?? 'Unmapped'} | {(document.fileSize / (1024 * 1024)).toFixed(2)} MB | Uploaded by {document.uploadedBy.name}
-                  </p>
-                  <p className="mt-1 text-xs text-slate-400">{formatDateTime(document.createdAt)}</p>
-                  <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="mt-1 inline-flex text-xs font-semibold text-sky-300 hover:text-sky-200">
-                    Open document
-                  </a>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
-
-      <section className="space-y-4">
-        <h4 className="text-lg font-semibold text-white">Submitted Field Values</h4>
-        {sections.length === 0 ? <p className="text-sm text-slate-400">No field values captured.</p> : null}
-        {sections.map(([sectionName, section]) => (
-          <article key={sectionName} className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-            <h5 className="text-base font-semibold text-slate-100">{sectionName}</h5>
-
-            {section.normal.length > 0 ? (
-              <dl className="mt-3 grid gap-2 sm:grid-cols-2">
-                {section.normal.map((entry) => (
-                  <div key={entry.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-slate-300">
-                    <dt className="font-semibold text-slate-100">{entry.label}</dt>
-                    <dd className="mt-1">{entry.value}</dd>
-                  </div>
-                ))}
+      <ApplicationDetailsTabbedLayout
+        formFieldsTab={
+          <div className="space-y-4">
+            <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
+              <h4 className="text-lg font-semibold text-white">Applicant Details</h4>
+              <dl className="mt-3 grid gap-3 text-sm text-slate-300 sm:grid-cols-2">
+                <div>
+                  <dt className="text-slate-400">Name</dt>
+                  <dd className="font-semibold text-white">{application.applicant.name}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate-400">Mobile</dt>
+                  <dd className="font-semibold text-white">{application.applicant.phone ?? 'N/A'}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate-400">Service</dt>
+                  <dd className="font-semibold text-white">{application.service.name}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate-400">Submitted by</dt>
+                  <dd className="font-semibold text-white">{application.submittedBy?.name ?? 'N/A'}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate-400">Assigned at</dt>
+                  <dd className="font-semibold text-white">{latestAssignment ? formatDateTime(latestAssignment.assignedAt) : 'N/A'}</dd>
+                </div>
               </dl>
-            ) : null}
+            </section>
 
-            {Array.from(section.tables.entries()).map(([groupKey, table]) => (
-              <div key={groupKey} className="mt-4 overflow-x-auto rounded-xl border border-white/10">
-                <table className="min-w-full divide-y divide-white/10 text-sm text-slate-200">
-                  <thead className="bg-white/5 text-xs uppercase tracking-[0.08em] text-slate-300">
-                    <tr>
-                      <th className="px-3 py-2 text-left">Item</th>
-                      {table.columns.map((column) => (
-                        <th key={column} className="px-3 py-2 text-left">
-                          {column}
-                        </th>
+            <section className="space-y-4">
+              <h4 className="text-lg font-semibold text-white">Submitted Field Values</h4>
+              {sections.length === 0 ? <p className="text-sm text-slate-400">No field values captured.</p> : null}
+              {sections.map(([sectionName, section]) => (
+                <article key={sectionName} className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
+                  <h5 className="text-base font-semibold text-slate-100">{sectionName}</h5>
+
+                  {section.normal.length > 0 ? (
+                    <dl className="mt-3 grid gap-2 sm:grid-cols-2">
+                      {section.normal.map((entry) => (
+                        <div key={entry.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-slate-300">
+                          <dt className="font-semibold text-slate-100">{entry.label}</dt>
+                          <dd className="mt-1">{entry.value}</dd>
+                        </div>
                       ))}
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-white/5">
-                    {table.rows.map((row) => {
-                      const rowCells = table.cells.get(row) ?? new Map<string, TableCell>();
+                    </dl>
+                  ) : null}
 
-                      return (
-                        <tr key={row}>
-                          <td className="px-3 py-2 font-medium text-slate-100">{row}</td>
-                          {table.columns.map((column) => {
-                            const cell = rowCells.get(column);
+                  {Array.from(section.tables.entries()).map(([groupKey, table]) => (
+                    <div key={groupKey} className="mt-4 overflow-x-auto rounded-xl border border-white/10">
+                      <table className="min-w-full divide-y divide-white/10 text-sm text-slate-200">
+                        <thead className="bg-white/5 text-xs uppercase tracking-[0.08em] text-slate-300">
+                          <tr>
+                            <th className="px-3 py-2 text-left">Item</th>
+                            {table.columns.map((column) => (
+                              <th key={column} className="px-3 py-2 text-left">
+                                {column}
+                              </th>
+                            ))}
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-white/5">
+                          {table.rows.map((row) => {
+                            const rowCells = table.cells.get(row) ?? new Map<string, TableCell>();
+
                             return (
-                              <td key={`${row}_${column}`} className="px-3 py-2 text-slate-300">
-                                {cell?.value ?? '-'}
-                              </td>
+                              <tr key={row}>
+                                <td className="px-3 py-2 font-medium text-slate-100">{row}</td>
+                                {table.columns.map((column) => {
+                                  const cell = rowCells.get(column);
+                                  return (
+                                    <td key={`${row}_${column}`} className="px-3 py-2 text-slate-300">
+                                      {cell?.value ?? '-'}
+                                    </td>
+                                  );
+                                })}
+                              </tr>
                             );
                           })}
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-            ))}
-          </article>
-        ))}
-      </section>
-
-      {canUpdateApplication ? (
-        <>
-          <section className="rounded-2xl border border-amber-400/30 bg-slate-900/70 p-5 shadow-[0_0_15px_rgba(245,158,11,0.05)]">
-            <h4 className="text-lg font-semibold text-amber-300 flex items-center gap-2">
-              <span>🏛️ Official Government Application ID</span>
-            </h4>
-            <p className="mt-1 text-xs text-slate-400">
-              Record or update the official government reference number for this application once submitted to the official portal.
-            </p>
-            <form action={updateOfficialApplicationId} className="mt-4 flex flex-wrap gap-3 items-end">
-              <input type="hidden" name="applicationNo" value={application.applicationNo} />
-              <div className="flex-1 min-w-[240px]">
-                <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-300 block mb-1.5">
-                  Official Application / Reference ID
-                </label>
-                <input
-                  type="text"
-                  name="officialApplicationId"
-                  defaultValue={application.officialApplicationId ?? ''}
-                  placeholder="e.g. MH-2026-88776655"
-                  className="w-full rounded-xl border border-amber-400/40 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white outline-none font-mono placeholder:text-slate-500 focus:border-amber-400"
-                />
-              </div>
-              <button
-                type="submit"
-                className="rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-amber-300 shadow-[0_0_10px_rgba(245,158,11,0.3)]"
-              >
-                Save Official ID
-              </button>
-            </form>
+                        </tbody>
+                      </table>
+                    </div>
+                  ))}
+                </article>
+              ))}
+            </section>
+          </div>
+        }
+        documentsTab={
+          <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
+            <h4 className="text-lg font-semibold text-white">Uploaded Documents</h4>
+            {inputDocuments.length === 0 ? (
+              <p className="mt-3 text-sm text-slate-400">No uploaded documents available.</p>
+            ) : (
+              <ul className="mt-3 space-y-2 text-sm text-slate-300">
+                {inputDocuments.map((document) => (
+                  <li key={document.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <p className="font-semibold text-slate-100">{document.fileName}</p>
+                      <p className="mt-1 text-xs text-slate-400">
+                        {document.serviceDocumentRule?.name ?? 'Unmapped'} | {(document.fileSize / (1024 * 1024)).toFixed(2)} MB | Uploaded by {document.uploadedBy.name}
+                      </p>
+                    </div>
+                    <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="rounded-lg bg-sky-500/20 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/30">
+                      Open document
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
           </section>
-
-          <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-            <h4 className="text-lg font-semibold text-white">Review & Update Status</h4>
-            <form action={updateProcessorApplication} className="mt-4 space-y-4" encType="multipart/form-data">
-              <input type="hidden" name="applicationNo" value={application.applicationNo} />
-
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="text-xs text-slate-300">
-                  <span className="mb-1 block uppercase tracking-[0.08em] font-semibold text-amber-300">Official Govt Application ID</span>
-                  <input
-                    type="text"
-                    name="officialApplicationId"
-                    defaultValue={application.officialApplicationId ?? ''}
-                    placeholder="e.g. MH-2026-88776655"
-                    className="w-full rounded-xl border border-amber-400/30 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-amber-400 font-mono"
-                  />
-                </label>
-
-                <label className="text-xs text-slate-300">
-                  <span className="mb-1 block uppercase tracking-[0.08em]">New status</span>
-                  <select name="toStatus" required defaultValue="" className="w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-300">
-                    <option value="" disabled>
-                      Select next status
-                    </option>
-                    {nextStatusOptions.map((option) => (
-                      <option key={option.value} value={option.value}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              </div>
-
-              <label className="text-xs text-slate-300">
-                <span className="mb-1 block uppercase tracking-[0.08em]">Review remarks / completion note</span>
-                <textarea
-                  name="remarks"
-                  rows={4}
-                  placeholder="Add processor review notes, correction instructions, final completion remark, or rejection reason."
-                  className="w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-emerald-300"
-                />
-              </label>
-
-              <section className="rounded-xl border border-dashed border-white/20 bg-white/5 p-4">
-                <p className="text-sm font-semibold text-slate-100">Final Output / Completed Document</p>
-                <p className="mt-1 text-xs text-slate-400">Upload the completed certificate or final service document before marking the application as Completed.</p>
-                {finalOutputRules.length > 0 ? (
-                  <div className="mt-3 space-y-3">
-                    {finalOutputRules.map((rule) => (
-                      <label key={rule.id} className="block rounded-xl border border-white/10 bg-slate-950/50 p-3 text-xs text-slate-300">
-                        <span className="mb-1 block text-sm font-semibold text-slate-100">
-                          {rule.name}
-                          {rule.isRequired ? <span className="ml-1 text-red-300">*</span> : null}
-                        </span>
-                        <DocumentFileInput
-                          name={`final_document_${rule.id}`}
-                          multiple={rule.allowMultiple}
-                          accept={rule.acceptedTypes.join(',')}
-                          className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 file:mr-3 file:rounded-md file:border-0 file:bg-emerald-400 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-950 hover:file:bg-emerald-300"
-                        />
-                        <p className="mt-1 text-[11px] text-slate-400">
-                          Accepted: {rule.acceptedTypes.join(', ')} | Max size: {MAX_UPLOAD_SIZE_MB}MB
-                          {rule.allowMultiple ? ' | Multiple files allowed' : ' | Single file'}
-                          {rule.maxFiles ? ` | Max files: ${rule.maxFiles}` : ''}
-                        </p>
+        }
+        timelineTab={
+          <div className="space-y-4">
+            {canUpdateApplication ? (
+              <>
+                <section className="rounded-2xl border border-amber-400/30 bg-slate-900/70 p-5 shadow-[0_0_15px_rgba(245,158,11,0.05)]">
+                  <h4 className="text-lg font-semibold text-amber-300 flex items-center gap-2">
+                    <span>🏛️ Official Government Application ID</span>
+                  </h4>
+                  <p className="mt-1 text-xs text-slate-400">
+                    Record or update the official government reference number for this application once submitted to the official portal.
+                  </p>
+                  <form action={updateOfficialApplicationId} className="mt-4 flex flex-wrap gap-3 items-end">
+                    <input type="hidden" name="applicationNo" value={application.applicationNo} />
+                    <div className="flex-1 min-w-[240px]">
+                      <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-300 block mb-1.5">
+                        Official Application / Reference ID
                       </label>
-                    ))}
-                  </div>
-                ) : (
-                  <label className="mt-3 block rounded-xl border border-white/10 bg-slate-950/50 p-3 text-xs text-slate-300">
-                    <span className="mb-1 block text-sm font-semibold text-slate-100">Final output file</span>
-                    <DocumentFileInput
-                      name="final_document_generic"
-                      multiple
-                      accept="application/pdf,image/jpeg,image/png"
-                      className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 file:mr-3 file:rounded-md file:border-0 file:bg-emerald-400 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-950 hover:file:bg-emerald-300"
-                    />
-                    <p className="mt-1 text-[11px] text-slate-400">Accepted: application/pdf, image/jpeg, image/png | Max size: {MAX_UPLOAD_SIZE_MB}MB</p>
-                  </label>
-                )}
-              </section>
+                      <input
+                        type="text"
+                        name="officialApplicationId"
+                        defaultValue={application.officialApplicationId ?? ''}
+                        placeholder="e.g. MH-2026-88776655"
+                        className="w-full rounded-xl border border-amber-400/40 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white outline-none font-mono placeholder:text-slate-500 focus:border-amber-400"
+                      />
+                    </div>
+                    <button
+                      type="submit"
+                      className="rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-amber-300 shadow-[0_0_10px_rgba(245,158,11,0.3)]"
+                    >
+                      Save Official ID
+                    </button>
+                  </form>
+                </section>
 
-              <button type="submit" className="rounded-xl bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300">
-                Update Application
-              </button>
-            </form>
-          </section>
-        </>
-      ) : null}
+                <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
+                  <h4 className="text-lg font-semibold text-white">Review & Update Status</h4>
+                  <form action={updateProcessorApplication} className="mt-4 space-y-4" encType="multipart/form-data">
+                    <input type="hidden" name="applicationNo" value={application.applicationNo} />
 
-      <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-        <h4 className="text-lg font-semibold text-white">Status Timeline</h4>
-        {application.statusLogs.length === 0 ? (
-          <p className="mt-3 text-sm text-slate-400">No status timeline entries yet.</p>
-        ) : (
-          <ul className="mt-3 space-y-2 text-sm text-slate-300">
-            {application.statusLogs.map((log) => (
-              <li key={log.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
-                <p className="font-semibold text-slate-100">{APPLICATION_STATUS_LABELS[log.toStatus]}</p>
-                <p className="text-xs text-slate-400">
-                  By {log.changedBy.name} ({log.changedBy.role.replace(/_/g, ' ')}) on {new Date(log.createdAt).toLocaleString()}
-                </p>
-                {log.note ? <p className="mt-1">{log.note}</p> : null}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <label className="text-xs text-slate-300">
+                        <span className="mb-1 block uppercase tracking-[0.08em] font-semibold text-amber-300">Official Govt Application ID</span>
+                        <input
+                          type="text"
+                          name="officialApplicationId"
+                          defaultValue={application.officialApplicationId ?? ''}
+                          placeholder="e.g. MH-2026-88776655"
+                          className="w-full rounded-xl border border-amber-400/30 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-amber-400 font-mono"
+                        />
+                      </label>
+
+                      <label className="text-xs text-slate-300">
+                        <span className="mb-1 block uppercase tracking-[0.08em]">New status</span>
+                        <select name="toStatus" required defaultValue="" className="w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-300">
+                          <option value="" disabled>
+                            Select next status
+                          </option>
+                          {nextStatusOptions.map((option) => (
+                            <option key={option.value} value={option.value}>
+                              {option.label}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+
+                    <label className="text-xs text-slate-300">
+                      <span className="mb-1 block uppercase tracking-[0.08em]">Review remarks / completion note</span>
+                      <textarea
+                        name="remarks"
+                        rows={4}
+                        placeholder="Add processor review notes, correction instructions, final completion remark, or rejection reason."
+                        className="w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-emerald-300"
+                      />
+                    </label>
+
+                    <section className="rounded-xl border border-dashed border-white/20 bg-white/5 p-4">
+                      <p className="text-sm font-semibold text-slate-100">Final Output / Completed Document</p>
+                      <p className="mt-1 text-xs text-slate-400">Upload the completed certificate or final service document before marking the application as Completed.</p>
+                      {finalOutputRules.length > 0 ? (
+                        <div className="mt-3 space-y-3">
+                          {finalOutputRules.map((rule) => (
+                            <label key={rule.id} className="block rounded-xl border border-white/10 bg-slate-950/50 p-3 text-xs text-slate-300">
+                              <span className="mb-1 block text-sm font-semibold text-slate-100">
+                                {rule.name}
+                                {rule.isRequired ? <span className="ml-1 text-red-300">*</span> : null}
+                              </span>
+                              <DocumentFileInput
+                                name={`final_document_${rule.id}`}
+                                multiple={rule.allowMultiple}
+                                accept={rule.acceptedTypes.join(',')}
+                                className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 file:mr-3 file:rounded-md file:border-0 file:bg-emerald-400 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-950 hover:file:bg-emerald-300"
+                              />
+                              <p className="mt-1 text-[11px] text-slate-400">
+                                Accepted: {rule.acceptedTypes.join(', ')} | Max size: {MAX_UPLOAD_SIZE_MB}MB
+                                {rule.allowMultiple ? ' | Multiple files allowed' : ' | Single file'}
+                                {rule.maxFiles ? ` | Max files: ${rule.maxFiles}` : ''}
+                              </p>
+                            </label>
+                          ))}
+                        </div>
+                      ) : (
+                        <label className="mt-3 block rounded-xl border border-white/10 bg-slate-950/50 p-3 text-xs text-slate-300">
+                          <span className="mb-1 block text-sm font-semibold text-slate-100">Final output file</span>
+                          <DocumentFileInput
+                            name="final_document_generic"
+                            multiple
+                            accept="application/pdf,image/jpeg,image/png"
+                            className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 file:mr-3 file:rounded-md file:border-0 file:bg-emerald-400 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-950 hover:file:bg-emerald-300"
+                          />
+                          <p className="mt-1 text-[11px] text-slate-400">Accepted: application/pdf, image/jpeg, image/png | Max size: {MAX_UPLOAD_SIZE_MB}MB</p>
+                        </label>
+                      )}
+                    </section>
+
+                    <button type="submit" className="rounded-xl bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300">
+                      Update Application
+                    </button>
+                  </form>
+                </section>
+              </>
+            ) : null}
+
+            <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
+              <h4 className="text-lg font-semibold text-white">Status Timeline</h4>
+              {application.statusLogs.length === 0 ? (
+                <p className="mt-3 text-sm text-slate-400">No status timeline entries yet.</p>
+              ) : (
+                <ul className="mt-3 space-y-2 text-sm text-slate-300">
+                  {application.statusLogs.map((log) => (
+                    <li key={log.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
+                      <p className="font-semibold text-slate-100">{APPLICATION_STATUS_LABELS[log.toStatus]}</p>
+                      <p className="text-xs text-slate-400">
+                        By {log.changedBy.name} ({log.changedBy.role.replace(/_/g, ' ')}) on {new Date(log.createdAt).toLocaleString()}
+                      </p>
+                      {log.note ? <p className="mt-1 text-slate-200">{log.note}</p> : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+        }
+      />
     </section>
   );
 }

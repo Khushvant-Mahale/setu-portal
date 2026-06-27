@@ -13,7 +13,6 @@ import {
   IndianRupee,
   LayoutDashboard,
   LifeBuoy,
-  LibraryBig,
   Megaphone,
   NotebookTabs,
   Settings,
@@ -42,7 +41,6 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: 'Dashboard', href: '/dashboard/agent', icon: LayoutDashboard, activeWhen: (pathname) => pathname === '/dashboard/agent' },
       { label: 'New Application', href: '/dashboard/agent/new', icon: FilePlus2 },
-      { label: 'Service Directory', href: '/dashboard/agent/service-directory', icon: LibraryBig },
       { label: 'Customers', href: '/dashboard/agent/customers', icon: Users },
     ],
   },
@@ -74,8 +72,6 @@ const NAV_GROUPS: NavGroup[] = [
         icon: Wrench,
         activeWhen: (pathname) => pathname === '/dashboard/agent/tools' || pathname.startsWith('/dashboard/agent/tools/'),
       },
-      { label: 'Service Fees', href: '/dashboard/agent/fees', icon: IndianRupee, activeWhen: (pathname) => pathname === '/dashboard/agent/fees' },
-      { label: 'Updates', href: '/dashboard/agent/updates', icon: Megaphone, activeWhen: (pathname) => pathname === '/dashboard/agent/updates' },
       { label: 'Wallet', href: '/dashboard/agent/wallet', icon: WalletCards },
       { label: 'DigiLocker Documents', href: '/dashboard/agent/digilocker', icon: FolderLock },
       { label: 'Loan Facility', href: '/dashboard/agent/loans', icon: HandCoins },
@@ -87,6 +83,8 @@ const NAV_GROUPS: NavGroup[] = [
   {
     title: 'Records',
     items: [
+      { label: 'Service Fees', href: '/dashboard/agent/fees', icon: IndianRupee, activeWhen: (pathname) => pathname === '/dashboard/agent/fees' },
+      { label: 'Updates', href: '/dashboard/agent/updates', icon: Megaphone, activeWhen: (pathname) => pathname === '/dashboard/agent/updates' },
       { label: 'Reports', href: '/dashboard/agent/reports', icon: NotebookTabs },
       { label: 'My Profile', href: '/dashboard/profile', icon: Users },
       { label: 'Settings', href: '/dashboard/agent/settings', icon: Settings },
