@@ -1,7 +1,8 @@
 'use client';
 
 import { ChangeEvent, useEffect, useState } from 'react';
-import { FileImage, FileText, Download, ShieldCheck, RefreshCw, Layers, ArrowUp, ArrowDown, Trash2, CheckCircle2 } from 'lucide-react';
+import { FileImage, FileText, Download, ShieldCheck, RefreshCw, Layers, ArrowUp, ArrowDown, Trash2, CheckCircle2, Archive } from 'lucide-react';
+import JSZip from 'jszip';
 
 type ConvertMode = 'image-to-pdf' | 'pdf-to-image';
 
@@ -112,6 +113,7 @@ export function PdfImageConvertTool() {
   const [processingStatus, setProcessingStatus] = useState<string>('');
   const [pdfResultUrl, setPdfResultUrl] = useState<string | null>(null);
   const [extractedImages, setExtractedImages] = useState<ExtractedPageImage[]>([]);
+  const [isZipping, setIsZipping] = useState<boolean>(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -277,6 +279,36 @@ export function PdfImageConvertTool() {
     } finally {
       setIsProcessing(false);
       setProcessingStatus('');
+    }
+  };
+
+  const downloadAllZip = async () => {
+    if (extractedImages.length === 0) return;
+    setIsZipping(true);
+
+    try {
+      const zip = new JSZip();
+      const folderName = pdfFile ? pdfFile.name.replace(/\.[^/.]+$/, '') : 'extracted-pages';
+      const imgFolder = zip.folder(folderName) || zip;
+
+      for (const img of extractedImages) {
+        const base64Data = img.dataUrl.split(',')[1];
+        imgFolder.file(`page-${img.pageNum}.jpg`, base64Data, { base64: true });
+      }
+
+      const content = await zip.generateAsync({ type: 'blob' });
+      const url = URL.createObjectURL(content);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${folderName}-all-pages.zip`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('ZIP packaging failed', err);
+    } finally {
+      setIsZipping(false);
     }
   };
 
@@ -514,8 +546,33 @@ export function PdfImageConvertTool() {
 
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col justify-between">
             <div>
-              <h4 className="text-lg font-semibold text-slate-900">Extracted Page Images</h4>
-              <p className="mt-1 text-sm text-slate-600">Download extracted standalone high-res images for each page.</p>
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-2">
+                <div>
+                  <h4 className="text-lg font-semibold text-slate-900">Extracted Page Images</h4>
+                  <p className="mt-0.5 text-sm text-slate-600">Download extracted standalone high-res images for each page.</p>
+                </div>
+
+                {extractedImages.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => void downloadAllZip()}
+                    disabled={isZipping}
+                    className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 transition disabled:opacity-50"
+                  >
+                    {isZipping ? (
+                      <>
+                        <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                        <span>Packing ZIP...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Archive className="h-3.5 w-3.5" />
+                        <span>Download All (ZIP)</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
 
               {extractedImages.length > 0 ? (
                 <div className="mt-4 grid gap-4 sm:grid-cols-2 max-h-96 overflow-y-auto pr-1">
@@ -550,7 +607,7 @@ export function PdfImageConvertTool() {
             </div>
 
             <div className="mt-6 border-t border-slate-100 pt-4 flex items-center justify-between">
-              <div className="flex items-center gap-1.5 text-xs text-slate-500">
+              <div className="flex items-center gap-1.5 text-xs text-slate-500 font-medium">
                 <ShieldCheck className="h-4 w-4 text-emerald-600" />
                 <span>100% Browser Local Extraction</span>
               </div>
