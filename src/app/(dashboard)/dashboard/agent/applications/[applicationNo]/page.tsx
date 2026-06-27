@@ -290,77 +290,80 @@ export default async function CyberAgentApplicationDetailsPage({ params, searchP
       ) : null}
 
       <ApplicationDetailsTabbedLayout
+        documentsTabTitle={`📁 Verification Documents (${inputDocuments.length})`}
         formFieldsTab={
           <div className="space-y-4">
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <h4 className="text-lg font-semibold text-slate-950">Customer Information</h4>
-              </div>
-              <dl className="mt-3 grid gap-3 text-sm text-slate-700 sm:grid-cols-2">
+            {/* Unified 2-Column Grid */}
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col justify-between">
                 <div>
-                  <dt className="text-slate-500">Name</dt>
-                  <dd className="font-semibold text-slate-900">{application.applicant.name}</dd>
+                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0b3b82]">Customer Information</p>
+                  <h4 className="mt-1 text-lg font-semibold text-slate-950">{application.applicant.name}</h4>
+                  <dl className="mt-4 grid gap-3 text-sm text-slate-700 sm:grid-cols-2">
+                    <div>
+                      <dt className="text-xs font-medium text-slate-500">Mobile</dt>
+                      <dd className="mt-1 font-semibold text-slate-900">{application.applicant.phone ?? 'N/A'}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs font-medium text-slate-500">Service</dt>
+                      <dd className="mt-1 font-semibold text-slate-900">{application.service.name}</dd>
+                    </div>
+                    {application.customerProfile ? (
+                      <div className="sm:col-span-2">
+                        <dt className="text-xs font-medium text-slate-500">Linked Profile</dt>
+                        <dd className="mt-1 font-semibold text-slate-900">{application.customerProfile.name} | {application.customerProfile.mobile}</dd>
+                      </div>
+                    ) : null}
+                  </dl>
                 </div>
-                <div>
-                  <dt className="text-slate-500">Mobile</dt>
-                  <dd className="font-semibold text-slate-900">{application.applicant.phone ?? 'N/A'}</dd>
-                </div>
-                {application.customerProfile ? (
-                  <div className="sm:col-span-2">
-                    <dt className="text-slate-500">Linked Customer Profile</dt>
-                    <dd className="font-semibold text-slate-900">{application.customerProfile.name} | {application.customerProfile.mobile}</dd>
-                  </div>
-                ) : null}
-                <div>
-                  <dt className="text-slate-500">Service</dt>
-                  <dd className="font-semibold text-slate-900">{application.service.name}</dd>
-                </div>
-              </dl>
-            </section>
+              </section>
 
-            {application.assignments.length > 0 && application.assignments[0].processor ? (
-              <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              {application.assignments.length > 0 && application.assignments[0].processor ? (
+                <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm flex flex-col justify-between">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0b3b82]">Assigned Official Processor</p>
-                    <h4 className="mt-1 text-lg font-semibold text-slate-950">{application.assignments[0].processor.name}</h4>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                      <div>
+                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0b3b82]">Assigned Official Processor</p>
+                        <h4 className="mt-1 text-lg font-semibold text-slate-950">{application.assignments[0].processor.name}</h4>
+                      </div>
+                      <span className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-800">
+                        Claimed & In Processing
+                      </span>
+                    </div>
+                    <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+                      <div>
+                        <dt className="text-xs font-medium text-slate-500">Phone Number</dt>
+                        <dd className="mt-1 font-semibold text-slate-900">
+                          {application.assignments[0].processor.phone ? (
+                            <a href={`tel:${application.assignments[0].processor.phone}`} className="text-[#0b3b82] hover:underline">
+                              {application.assignments[0].processor.phone}
+                            </a>
+                          ) : (
+                            <span className="text-slate-500">Not provided</span>
+                          )}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs font-medium text-slate-500">Email Address</dt>
+                        <dd className="mt-1 font-semibold text-slate-900">
+                          {application.assignments[0].processor.email ? (
+                            <a href={`mailto:${application.assignments[0].processor.email}`} className="text-[#0b3b82] hover:underline">
+                              {application.assignments[0].processor.email}
+                            </a>
+                          ) : (
+                            <span className="text-slate-500">Not provided</span>
+                          )}
+                        </dd>
+                      </div>
+                    </dl>
                   </div>
-                  <span className="rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-800">
-                    Claimed & In Processing
-                  </span>
-                </div>
-                <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
-                  <div>
-                    <dt className="text-xs font-medium text-slate-500">Phone Number</dt>
-                    <dd className="mt-1 font-semibold text-slate-900">
-                      {application.assignments[0].processor.phone ? (
-                        <a href={`tel:${application.assignments[0].processor.phone}`} className="text-[#0b3b82] hover:underline">
-                          {application.assignments[0].processor.phone}
-                        </a>
-                      ) : (
-                        <span className="text-slate-500">Not provided</span>
-                      )}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs font-medium text-slate-500">Email Address</dt>
-                    <dd className="mt-1 font-semibold text-slate-900">
-                      {application.assignments[0].processor.email ? (
-                        <a href={`mailto:${application.assignments[0].processor.email}`} className="text-[#0b3b82] hover:underline">
-                          {application.assignments[0].processor.email}
-                        </a>
-                      ) : (
-                        <span className="text-slate-500">Not provided</span>
-                      )}
-                    </dd>
-                  </div>
-                </dl>
-              </section>
-            ) : (
-              <section className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-4 text-xs font-medium text-slate-600 flex items-center justify-between">
-                <span>⏳ Status: Waiting to be claimed by an official government processor in queue.</span>
-              </section>
-            )}
+                </section>
+              ) : (
+                <section className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-5 text-xs font-medium text-slate-600 flex flex-col justify-center items-center text-center">
+                  <span>⏳ Waiting to be claimed by an official government processor in queue.</span>
+                </section>
+              )}
+            </div>
 
             <section className="space-y-4">
               <h4 className="text-lg font-semibold text-white">Submitted Field Values</h4>
