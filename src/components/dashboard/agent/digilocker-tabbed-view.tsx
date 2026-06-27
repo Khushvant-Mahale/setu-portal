@@ -3,6 +3,7 @@
 import type { CustomerDocumentType } from '@prisma/client';
 import { useState } from 'react';
 import { SubmitButton } from '@/components/dashboard/submit-button';
+import { CUSTOMER_DOCUMENT_TYPES } from '@/lib/agent-mvp-modules';
 
 type CustomerDocument = {
   id: string;
@@ -26,18 +27,30 @@ type DigiLockerTabbedViewProps = {
   selectedCustomer: SelectedCustomer;
   customerDocumentTypes: Array<{ value: string; label: string }>;
   uploadAction: (formData: FormData) => Promise<void>;
-  formatFileSize: (bytes: number) => string;
-  formatDateTime: (date: Date) => string;
-  getTypeLabel: (type: CustomerDocumentType, customType?: string | null) => string;
 };
+
+function formatFileSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function formatDateTime(date: Date | string) {
+  if (!date) return '-';
+  return new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(date));
+}
+
+function getTypeLabel(type: CustomerDocumentType, customType?: string | null) {
+  if (type === 'OTHER' && customType) {
+    return customType;
+  }
+  return CUSTOMER_DOCUMENT_TYPES.find((item) => item.value === type)?.label ?? type;
+}
 
 export function DigiLockerTabbedView({
   selectedCustomer,
   customerDocumentTypes,
   uploadAction,
-  formatFileSize,
-  formatDateTime,
-  getTypeLabel,
 }: DigiLockerTabbedViewProps) {
   const [activeTab, setActiveTab] = useState<'documents' | 'upload'>('documents');
 

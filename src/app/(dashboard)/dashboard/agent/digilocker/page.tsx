@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { uploadCustomerFolderDocument } from '@/app/(dashboard)/dashboard/agent/digilocker/actions';
 import { DigiLockerTabbedView } from '@/components/dashboard/agent/digilocker-tabbed-view';
-import { CUSTOMER_DOCUMENT_TYPES, formatModuleDateTime, getAgentDocumentFolder, getCustomerDocumentTypeLabel } from '@/lib/agent-mvp-modules';
+import { CUSTOMER_DOCUMENT_TYPES, getAgentDocumentFolder } from '@/lib/agent-mvp-modules';
 import { getCurrentUser } from '@/lib/auth';
 
 type DigiLockerPageProps = {
@@ -17,12 +17,7 @@ function firstValue(value?: string | string[]) {
   return Array.isArray(value) ? value[0] : value;
 }
 
-function formatFileSize(bytes: number) {
-  if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(1)} KB`;
-  }
-  return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-}
+
 
 export default async function AgentDigiLockerPage({ searchParams }: DigiLockerPageProps) {
   const user = await getCurrentUser();
@@ -108,9 +103,6 @@ export default async function AgentDigiLockerPage({ searchParams }: DigiLockerPa
               selectedCustomer={selectedCustomer}
               customerDocumentTypes={CUSTOMER_DOCUMENT_TYPES}
               uploadAction={uploadCustomerFolderDocument}
-              formatFileSize={formatFileSize}
-              formatDateTime={formatModuleDateTime}
-              getTypeLabel={getCustomerDocumentTypeLabel}
             />
           )}
         </main>
