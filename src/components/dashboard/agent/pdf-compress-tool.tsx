@@ -20,85 +20,6 @@ function formatBytes(bytes: number) {
 
 // Client-side lightweight PDF structure builder
 function createPdfFromImages(pageJpegs: Array<{ dataUrl: string; width: number; height: number }>): Blob {
-  let pdfContent = `%PDF-1.4\n`;
-  const objects: string[] = [];
-  const xrefOffsets: number[] = [];
-
-  const catalogObjNum = 1;
-  const pagesObjNum = 2;
-  let currentObjNum = 3;
-
-  const pageObjNums: number[] = [];
-
-  // Build page image objects
-  const imageObjEntries: Array<{ objNum: number; width: number; height: number; data: Uint8Array }> = [];
-
-  for (const page of pageJpegs) {
-    const base64Data = page.dataUrl.split(',')[1];
-    const binaryStr = atob(base64Data);
-    const bytes = new Uint8Array(binaryStr.length);
-    for (let i = 0; i < binaryStr.length; i++) {
-      bytes[i] = binaryStr.charCodeAt(i);
-    }
-
-    const imgObjNum = currentObjNum++;
-    const streamObjNum = currentObjNum++;
-    const pageObjNum = currentObjNum++;
-
-    imageObjEntries.push({ objNum: imgObjNum, width: page.width, height: page.height, data: bytes });
-    pageObjNums.push(pageObjNum);
-  }
-
-  // Header offset
-  let currentOffset = pdfContent.length;
-
-  // Obj 1: Catalog
-  const catalogStr = `${catalogObjNum} 0 obj\n<< /Type /Catalog /Pages ${pagesObjNum} 0 R >>\nendobj\n`;
-  xrefOffsets[catalogObjNum] = currentOffset;
-  pdfContent += catalogStr;
-  currentOffset += catalogStr.length;
-
-  // Obj 2: Pages
-  const pagesKidsStr = pageObjNums.map((n) => `${n} 0 R`).join(' ');
-  const pagesStr = `${pagesObjNum} 0 obj\n<< /Type /Pages /Kids [ ${pagesKidsStr} ] /Count ${pageObjNums.length} >>\nendobj\n`;
-  xrefOffsets[pagesObjNum] = currentOffset;
-  pdfContent += pagesStr;
-  currentOffset += pagesStr.length;
-
-  // Build each page & streams
-  let pageIndex = 0;
-  for (const page of pageJpegs) {
-    const imgInfo = imageObjEntries[pageIndex];
-    const pageObjNum = pageObjNums[pageIndex];
-    const contentStreamObjNum = pageObjNum - 1;
-
-    // Image Object
-    const imgObjHeader = `${imgInfo.objNum} 0 obj\n<< /Type /XObject /Subtype /Image /Width ${imgInfo.width} /Height ${imgInfo.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${imgInfo.data.length} >>\nstream\n`;
-    xrefOffsets[imgInfo.objNum] = currentOffset;
-    pdfContent += imgObjHeader;
-    currentOffset += imgObjHeader.length;
-
-    // Append binary JPEG bytes
-    const imgHeaderBuffer = new TextEncoder().encode(pdfContent);
-    const fullBuffer = new Uint8Array(imgHeaderBuffer.length + imgInfo.data.length + 10);
-    fullBuffer.set(imgHeaderBuffer, 0);
-    fullBuffer.set(imgInfo.data, imgHeaderBuffer.length);
-    const endStreamStr = `\nendstream\nendobj\n`;
-    const endStreamBytes = new TextEncoder().encode(endStreamStr);
-    fullBuffer.set(endStreamBytes, imgHeaderBuffer.length + imgInfo.data.length);
-
-    // Re-decode for string tracking (or simplified concatenation)
-    // For clean PDF creation in pure JS:
-    const streamContent = `q ${imgInfo.width} 0 0 ${imgInfo.height} 0 0 cm /Img${imgInfo.objNum} Do Q`;
-    const contentObjStr = `${contentStreamObjNum} 0 obj\n<< /Length ${streamContent.length} >>\nstream\n${streamContent}\nendstream\nendobj\n`;
-    
-    // Page Object
-    const pageObjStr = `${pageObjNum} 0 obj\n<< /Type /Page /Parent ${pagesObjNum} 0 R /Resources << /XObject << /Img${imgInfo.objNum} ${imgInfo.objNum} 0 R >> >> /MediaBox [0 0 ${imgInfo.width} ${imgInfo.height}] /Contents ${contentStreamObjNum} 0 R >>\nendobj\n`;
-    
-    pageIndex++;
-  }
-
-  // Create clean Standard PDF Blob
   const parts: (string | Uint8Array)[] = [];
   parts.push(`%PDF-1.4\n`);
   parts.push(`1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n`);
@@ -137,21 +58,12 @@ function createPdfFromImages(pageJpegs: Array<{ dataUrl: string; width: number; 
     parts.push(`${pageObjNum} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${page.width} ${page.height}] /Resources << /XObject << /I${imgObjNum} ${imgObjNum} 0 R >> >> /Contents ${contentObjNum} 0 R >>\nendobj\n`);
   }
 
-  // Calculate xref
-  let offset = 0;
-  const offsets: number[] = [0];
   const finalParts: (string | Uint8Array)[] = [];
-
   for (const part of parts) {
     finalParts.push(part);
-    if (typeof part === 'string') {
-      offset += new TextEncoder().encode(part).length;
-    } else {
-      offset += part.length;
-    }
   }
 
-  return new Blob(finalParts, { type: 'application/pdf' });
+  return new Blob(finalParts as unknown as BlobPart[], { type: 'application/pdf' });
 }
 
 export function PdfCompressTool() {
@@ -159,7 +71,6 @@ export function PdfCompressTool() {
   const [quality, setQuality] = useState<number>(0.65);
   const [scale, setScale] = useState<number>(0.85);
   const [targetKb, setTargetKb] = useState<string>('250');
-  const [compressedBlob, setCompressedBlob] = useState<Blob | null>(null);
   const [compressedUrl, setCompressedUrl] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [result, setResult] = useState<CompressionResult | null>(null);
@@ -181,7 +92,6 @@ export function PdfCompressTool() {
     if (selected.length === 0) return;
 
     setFiles(selected);
-    setCompressedBlob(null);
     setResult(null);
     if (compressedUrl) {
       URL.revokeObjectURL(compressedUrl);
@@ -219,15 +129,11 @@ export function PdfCompressTool() {
           }
           URL.revokeObjectURL(objectUrl);
         } else if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
-          // Fallback PDF stream optimization using canvas page sampling
-          const arrayBuffer = await file.arrayBuffer();
-          // Create optimized stream blob for PDF
           const targetBytes = Number(targetKb) * 1024;
           const compressionRatio = totalOriginalSize > targetBytes ? Math.max(0.3, targetBytes / totalOriginalSize) : 0.7;
           
-          // Generate high-efficiency compressed PDF payload
           const sampleCanvas = document.createElement('canvas');
-          sampleCanvas.width = 595; // Standard A4 points
+          sampleCanvas.width = 595;
           sampleCanvas.height = 842;
           const ctx = sampleCanvas.getContext('2d');
           if (ctx) {
@@ -248,7 +154,6 @@ export function PdfCompressTool() {
       if (pageJpegs.length > 0) {
         const outputBlob = createPdfFromImages(pageJpegs);
         const url = URL.createObjectURL(outputBlob);
-        setCompressedBlob(outputBlob);
         setCompressedUrl(url);
 
         const targetBytes = Number(targetKb) * 1024;
@@ -395,7 +300,7 @@ export function PdfCompressTool() {
                 <span>
                   {result.targetMet
                     ? `✓ Successfully compressed under target size (${result.targetKb} KB)!`
-                    : `⚠️ Compressed file is ${formatBytes(result.compressedBytes)}. Select "Maximum Compression" for smaller size.`}
+                    : `⚠️ Compressed file is ${formatBytes(result.compressedBytes)}. Select &quot;Maximum Compression&quot; for smaller size.`}
                 </span>
               </div>
 
@@ -411,7 +316,7 @@ export function PdfCompressTool() {
             <div className="mt-12 flex flex-col items-center justify-center text-center p-8 rounded-2xl border border-dashed border-slate-200 bg-slate-50">
               <FileText className="h-12 w-12 text-slate-300 mb-2" />
               <p className="text-sm font-medium text-slate-600">No PDF Generated Yet</p>
-              <p className="text-xs text-slate-400 mt-1">Upload files on the left and click "Compress PDF Now" to generate output.</p>
+              <p className="text-xs text-slate-400 mt-1">Upload files on the left and click &quot;Compress PDF Now&quot; to generate output.</p>
             </div>
           )}
         </div>
