@@ -397,7 +397,7 @@ export function PdfCompressTool() {
                 <span>
                   {result.targetMet
                     ? `✓ All ${result.pageCount} document page(s) compressed under target limit (${result.targetKb} KB)!`
-                    : `⚠️ Output size is ${formatBytes(result.compressedBytes)}. Select "Maximum Compression" for smaller size.`}
+                    : `⚠️ Output size is ${formatBytes(result.compressedBytes)}. Select &quot;Maximum Compression&quot; for smaller size.`}
                 </span>
               </div>
 
@@ -413,7 +413,7 @@ export function PdfCompressTool() {
             <div className="mt-12 flex flex-col items-center justify-center text-center p-8 rounded-2xl border border-dashed border-slate-200 bg-slate-50">
               <FileText className="h-12 w-12 text-slate-300 mb-2" />
               <p className="text-sm font-medium text-slate-600">No PDF Generated Yet</p>
-              <p className="text-xs text-slate-400 mt-1">Upload files on the left and click "Compress Real PDF Pages Now" to generate output.</p>
+              <p className="text-xs text-slate-400 mt-1">Upload files on the left and click &quot;Compress Real PDF Pages Now&quot; to generate output.</p>
             </div>
           )}
         </div>
