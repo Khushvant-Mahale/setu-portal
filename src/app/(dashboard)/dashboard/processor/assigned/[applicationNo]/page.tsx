@@ -246,45 +246,45 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
             </section>
 
             {application.submittedBy ? (
-              <section className="rounded-2xl border border-sky-500/30 bg-sky-950/40 p-5 shadow-sm">
-                <div className="flex items-center justify-between gap-2 border-b border-sky-800/40 pb-3">
+              <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-[0.14em] text-sky-400">Submitting Cyber Agent Details</p>
-                    <h4 className="mt-0.5 text-lg font-semibold text-white">{application.submittedBy.name}</h4>
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-400">Submitting Cyber Agent</p>
+                    <h4 className="mt-1 text-lg font-semibold text-white">{application.submittedBy.name}</h4>
                   </div>
-                  <span className="rounded-full bg-sky-500/20 px-3 py-1 text-xs font-semibold text-sky-300 border border-sky-500/30">
+                  <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-slate-300">
                     Agent Center
                   </span>
                 </div>
-                <dl className="mt-3 grid gap-3 text-sm text-slate-300 sm:grid-cols-2">
+                <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
                   <div>
-                    <dt className="text-slate-400">📞 Phone Number</dt>
-                    <dd className="mt-0.5 font-semibold text-sky-200">
+                    <dt className="text-xs font-medium text-slate-400">Phone Number</dt>
+                    <dd className="mt-1 font-semibold text-white">
                       {application.submittedBy.phone ? (
-                        <a href={`tel:${application.submittedBy.phone}`} className="hover:underline">
+                        <a href={`tel:${application.submittedBy.phone}`} className="text-sky-400 hover:underline">
                           {application.submittedBy.phone}
                         </a>
                       ) : (
-                        'Not provided'
+                        <span className="text-slate-400">Not provided</span>
                       )}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-slate-400">✉️ Email Address</dt>
-                    <dd className="mt-0.5 font-semibold text-sky-200">
+                    <dt className="text-xs font-medium text-slate-400">Email Address</dt>
+                    <dd className="mt-1 font-semibold text-white">
                       {application.submittedBy.email ? (
-                        <a href={`mailto:${application.submittedBy.email}`} className="hover:underline">
+                        <a href={`mailto:${application.submittedBy.email}`} className="text-sky-400 hover:underline">
                           {application.submittedBy.email}
                         </a>
                       ) : (
-                        'Not provided'
+                        <span className="text-slate-400">Not provided</span>
                       )}
                     </dd>
                   </div>
                   {application.submittedBy.district ? (
                     <div className="sm:col-span-2">
-                      <dt className="text-slate-400">📍 Center District</dt>
-                      <dd className="mt-0.5 font-semibold text-white">{application.submittedBy.district}</dd>
+                      <dt className="text-xs font-medium text-slate-400">Center District</dt>
+                      <dd className="mt-1 font-semibold text-white">{application.submittedBy.district}</dd>
                     </div>
                   ) : null}
                 </dl>
