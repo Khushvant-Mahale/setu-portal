@@ -200,13 +200,31 @@ export async function updateOfficialApplicationId(formData: FormData) {
     buildProcessorErrorRedirect(applicationNo, 'Application not found or not assigned to you.');
   }
 
-  await prisma.application.update({
-    where: {
-      id: application.id,
-    },
-    data: {
-      officialApplicationId: officialApplicationId || null,
-    },
+  const shouldMoveToUnderReview =
+    Boolean(officialApplicationId) && ['ASSIGNED', 'SUBMITTED', 'UNASSIGNED'].includes(application.currentStatus);
+
+  await prisma.$transaction(async (transaction) => {
+    await transaction.application.update({
+      where: {
+        id: application.id,
+      },
+      data: {
+        officialApplicationId: officialApplicationId || null,
+        ...(shouldMoveToUnderReview ? { currentStatus: 'UNDER_REVIEW' } : {}),
+      },
+    });
+
+    if (shouldMoveToUnderReview) {
+      await transaction.applicationStatusLog.create({
+        data: {
+          applicationId: application.id,
+          fromStatus: application.currentStatus,
+          toStatus: 'UNDER_REVIEW',
+          changedById: user.id,
+          note: `Official Application ID updated (${officialApplicationId}). Status automatically advanced to Under Review.`,
+        },
+      });
+    }
   });
 
   revalidatePath('/dashboard/processor/assigned');
@@ -218,7 +236,11 @@ export async function updateOfficialApplicationId(formData: FormData) {
   revalidatePath('/dashboard/admin/applications');
   revalidatePath(`/dashboard/admin/applications/${application.applicationNo}`);
 
-  redirect(`/dashboard/processor/assigned/${application.applicationNo}?success=Official+Application+ID+saved+successfully`);
+  const successMsg = shouldMoveToUnderReview
+    ? 'Official+Application+ID+saved+and+status+updated+to+Under+Review'
+    : 'Official+Application+ID+saved+successfully';
+
+  redirect(`/dashboard/processor/assigned/${application.applicationNo}?success=${successMsg}`);
 }
 
 export async function updateProcessorApplication(formData: FormData) {

@@ -3,7 +3,7 @@ import { getApplicationDisplayState } from '@/lib/application-status';
 import { prisma } from '@/lib/prisma';
 
 const LISTABLE_STATUS: ApplicationStatus[] = ['SUBMITTED', 'UNDER_REVIEW', 'IN_PROCESS', 'NEED_CORRECTION', 'CORRECTED', 'COMPLETED', 'REJECTED'];
-const TERMINAL_STATUSES: ApplicationStatus[] = ['COMPLETED', 'REJECTED'];
+const TERMINAL_STATUSES: ApplicationStatus[] = ['COMPLETED', 'REJECTED', 'WITHDRAWN'];
 
 type ProcessorFilters = {
   status?: string;
@@ -38,7 +38,7 @@ function processorAssignedWhere(processorId: string): Prisma.ApplicationWhereInp
       },
       {
         currentStatus: {
-          in: TERMINAL_STATUSES,
+          in: ['COMPLETED', 'REJECTED'],
         },
         assignments: {
           some: {
@@ -125,23 +125,41 @@ export async function getProcessorUnassignedApplications(filters: ProcessorUnass
 export async function getProcessorAssignedApplications(processorId: string, filters: ProcessorFilters) {
   const status = parseStatus(filters.status);
 
-  const where: Prisma.ApplicationWhereInput = {
-    ...processorAssignedWhere(processorId),
-    ...(status ? { currentStatus: status } : {}),
-    ...(filters.serviceId ? { serviceId: filters.serviceId } : {}),
-    ...(filters.applicationNo
-      ? {
-          applicationNo: {
-            contains: filters.applicationNo,
-            mode: 'insensitive',
+  const listWhere: Prisma.ApplicationWhereInput = status
+    ? {
+        assignments: {
+          some: {
+            processorId,
           },
-        }
-      : {}),
-  };
+        },
+        currentStatus: status,
+      }
+    : {
+        assignments: {
+          some: {
+            processorId,
+            isActive: true,
+          },
+        },
+        currentStatus: {
+          notIn: TERMINAL_STATUSES,
+        },
+      };
+
+  if (filters.serviceId) {
+    listWhere.serviceId = filters.serviceId;
+  }
+
+  if (filters.applicationNo) {
+    listWhere.applicationNo = {
+      contains: filters.applicationNo,
+      mode: 'insensitive',
+    };
+  }
 
   const [applications, services, metricApplications] = await Promise.all([
     prisma.application.findMany({
-      where,
+      where: listWhere,
       include: {
         service: {
           select: {
