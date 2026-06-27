@@ -23,10 +23,12 @@ export async function DashboardShell({ title, description, user, children }: Das
   return (
     <div className="gov-dashboard min-h-screen bg-[#eef3f8] px-3 py-3 sm:px-5 lg:px-6">
       <div className="mx-auto w-full max-w-[96rem]">
-        <header className="dashboard-masthead relative overflow-hidden rounded-[2.25rem] border border-[#0d2f61] bg-gradient-to-r from-[#0b3b82] via-[#104899] to-[#082d66] px-5 py-4 text-white shadow-md sm:px-6">
+        <header className="dashboard-masthead relative rounded-[2.25rem] border border-[#0d2f61] bg-gradient-to-r from-[#0b3b82] via-[#104899] to-[#082d66] px-5 py-4 text-white shadow-md sm:px-6">
           {/* Ambient background glows */}
-          <div className="absolute right-0 top-0 -mr-16 -mt-16 h-48 w-48 rounded-full bg-blue-500/10 blur-3xl pointer-events-none" />
-          <div className="absolute left-1/3 bottom-0 -mb-16 h-36 w-36 rounded-full bg-emerald-500/5 blur-3xl pointer-events-none" />
+          <div className="absolute inset-0 overflow-hidden rounded-[2.25rem] pointer-events-none">
+            <div className="absolute right-0 top-0 -mr-16 -mt-16 h-48 w-48 rounded-full bg-blue-500/10 blur-3xl" />
+            <div className="absolute left-1/3 bottom-0 -mb-16 h-36 w-36 rounded-full bg-emerald-500/5 blur-3xl" />
+          </div>
           
           <div className="relative z-10">
             <DashboardBreadcrumbs />

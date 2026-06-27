@@ -129,7 +129,7 @@ export function NotificationBell({ initialNotifications, initialUnreadCount }: N
       </button>
 
       {isOpen ? (
-        <div className="absolute right-0 z-50 mt-2 w-[22rem] rounded-xl border border-slate-200 bg-white p-3 text-left shadow-lg">
+        <div className="absolute right-0 z-[100] mt-3 w-80 sm:w-[22rem] rounded-2xl border border-slate-200 bg-white p-3.5 text-left shadow-2xl ring-1 ring-black/5">
           <div className="flex items-center justify-between gap-3 border-b border-slate-200 pb-2">
             <div>
               <p className="text-sm font-semibold text-slate-900">Notifications</p>

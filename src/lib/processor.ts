@@ -257,6 +257,8 @@ export async function getProcessorApplicationDetail(processorId: string, applica
           id: true,
           name: true,
           phone: true,
+          email: true,
+          district: true,
           role: true,
         },
       },

@@ -1124,6 +1124,8 @@ export async function getCyberAgentApplicationDetail(userId: string, application
             select: {
               id: true,
               name: true,
+              phone: true,
+              email: true,
             },
           },
         },

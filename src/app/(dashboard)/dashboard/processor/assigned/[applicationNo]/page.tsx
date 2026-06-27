@@ -239,15 +239,57 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
                   <dd className="font-semibold text-white">{application.service.name}</dd>
                 </div>
                 <div>
-                  <dt className="text-slate-400">Submitted by</dt>
-                  <dd className="font-semibold text-white">{application.submittedBy?.name ?? 'N/A'}</dd>
-                </div>
-                <div>
                   <dt className="text-slate-400">Assigned at</dt>
                   <dd className="font-semibold text-white">{latestAssignment ? formatDateTime(latestAssignment.assignedAt) : 'N/A'}</dd>
                 </div>
               </dl>
             </section>
+
+            {application.submittedBy ? (
+              <section className="rounded-2xl border border-sky-500/30 bg-sky-950/40 p-5 shadow-sm">
+                <div className="flex items-center justify-between gap-2 border-b border-sky-800/40 pb-3">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-[0.14em] text-sky-400">Submitting Cyber Agent Details</p>
+                    <h4 className="mt-0.5 text-lg font-semibold text-white">{application.submittedBy.name}</h4>
+                  </div>
+                  <span className="rounded-full bg-sky-500/20 px-3 py-1 text-xs font-semibold text-sky-300 border border-sky-500/30">
+                    Agent Center
+                  </span>
+                </div>
+                <dl className="mt-3 grid gap-3 text-sm text-slate-300 sm:grid-cols-2">
+                  <div>
+                    <dt className="text-slate-400">📞 Phone Number</dt>
+                    <dd className="mt-0.5 font-semibold text-sky-200">
+                      {application.submittedBy.phone ? (
+                        <a href={`tel:${application.submittedBy.phone}`} className="hover:underline">
+                          {application.submittedBy.phone}
+                        </a>
+                      ) : (
+                        'Not provided'
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-slate-400">✉️ Email Address</dt>
+                    <dd className="mt-0.5 font-semibold text-sky-200">
+                      {application.submittedBy.email ? (
+                        <a href={`mailto:${application.submittedBy.email}`} className="hover:underline">
+                          {application.submittedBy.email}
+                        </a>
+                      ) : (
+                        'Not provided'
+                      )}
+                    </dd>
+                  </div>
+                  {application.submittedBy.district ? (
+                    <div className="sm:col-span-2">
+                      <dt className="text-slate-400">📍 Center District</dt>
+                      <dd className="mt-0.5 font-semibold text-white">{application.submittedBy.district}</dd>
+                    </div>
+                  ) : null}
+                </dl>
+              </section>
+            ) : null}
 
             <section className="space-y-4">
               <h4 className="text-lg font-semibold text-white">Submitted Field Values</h4>

@@ -318,6 +318,50 @@ export default async function CyberAgentApplicationDetailsPage({ params, searchP
               </dl>
             </section>
 
+            {application.assignments.length > 0 && application.assignments[0].processor ? (
+              <section className="rounded-2xl border border-indigo-200 bg-indigo-50/70 p-5 shadow-sm">
+                <div className="flex items-center justify-between gap-2 border-b border-indigo-200/60 pb-3">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-[0.14em] text-indigo-700">Assigned Official Processor</p>
+                    <h4 className="mt-0.5 text-lg font-semibold text-indigo-950">{application.assignments[0].processor.name}</h4>
+                  </div>
+                  <span className="rounded-full bg-indigo-600 px-3 py-1 text-xs font-semibold text-white shadow-sm">
+                    Claimed & In Processing
+                  </span>
+                </div>
+                <dl className="mt-3 grid gap-3 text-sm text-indigo-950 sm:grid-cols-2">
+                  <div>
+                    <dt className="text-indigo-700/80 text-xs font-medium">📞 Direct Contact No.</dt>
+                    <dd className="mt-0.5 font-semibold">
+                      {application.assignments[0].processor.phone ? (
+                        <a href={`tel:${application.assignments[0].processor.phone}`} className="hover:underline text-indigo-900">
+                          {application.assignments[0].processor.phone}
+                        </a>
+                      ) : (
+                        'Not provided'
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-indigo-700/80 text-xs font-medium">✉️ Official Email</dt>
+                    <dd className="mt-0.5 font-semibold">
+                      {application.assignments[0].processor.email ? (
+                        <a href={`mailto:${application.assignments[0].processor.email}`} className="hover:underline text-indigo-900">
+                          {application.assignments[0].processor.email}
+                        </a>
+                      ) : (
+                        'Not provided'
+                      )}
+                    </dd>
+                  </div>
+                </dl>
+              </section>
+            ) : (
+              <section className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-4 text-slate-600 text-xs flex items-center justify-between">
+                <span>⏳ Status: Waiting to be claimed by an official government processor in queue.</span>
+              </section>
+            )}
+
             <section className="space-y-4">
               <h4 className="text-lg font-semibold text-white">Submitted Field Values</h4>
               {sections.length === 0 ? <p className="text-sm text-slate-400">No field values captured.</p> : null}
