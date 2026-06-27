@@ -52,6 +52,17 @@ function processorAssignedWhere(processorId: string): Prisma.ApplicationWhereInp
 }
 
 function processorUnassignedWhere(district?: string | null): Prisma.ApplicationWhereInput {
+  if (!district) {
+    return {
+      currentStatus: 'SUBMITTED',
+      assignments: {
+        none: {
+          isActive: true,
+        },
+      },
+    };
+  }
+
   return {
     currentStatus: 'SUBMITTED',
     assignments: {
@@ -59,14 +70,13 @@ function processorUnassignedWhere(district?: string | null): Prisma.ApplicationW
         isActive: true,
       },
     },
-    ...(district
-      ? {
-          OR: [
-            { district: { equals: district, mode: 'insensitive' } },
-            { submittedBy: { district: { equals: district, mode: 'insensitive' } } },
-          ],
-        }
-      : {}),
+    OR: [
+      { district: { equals: district, mode: 'insensitive' } },
+      {
+        district: null,
+        submittedBy: { district: { equals: district, mode: 'insensitive' } },
+      },
+    ],
   };
 }
 

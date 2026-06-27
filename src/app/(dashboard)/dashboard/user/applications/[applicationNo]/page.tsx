@@ -277,6 +277,10 @@ export default async function UserApplicationDetailsPage({ params, searchParams 
                   <dt className="text-slate-400">Service</dt>
                   <dd className="font-semibold text-white">{application.service.name}</dd>
                 </div>
+                <div>
+                  <dt className="text-slate-400">Processing District / अर्ज प्रक्रिया जिल्हा</dt>
+                  <dd className="font-semibold text-emerald-300">{application.district ?? application.submittedBy?.district ?? 'Not specified'}</dd>
+                </div>
               </dl>
             </section>
 

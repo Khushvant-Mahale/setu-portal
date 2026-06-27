@@ -192,6 +192,16 @@ export async function getUserApplicationDetail(userId: string, applicationNo: st
           email: true,
         },
       },
+      submittedBy: {
+        select: {
+          id: true,
+          name: true,
+          phone: true,
+          email: true,
+          district: true,
+          role: true,
+        },
+      },
       fieldValues: {
         orderBy: {
           serviceField: {

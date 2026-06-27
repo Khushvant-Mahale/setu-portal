@@ -249,6 +249,10 @@ export default async function AdminApplicationDetailPage({ params }: AdminApplic
                     <dd className="font-semibold text-white">{application.service.code}</dd>
                   </div>
                   <div>
+                    <dt className="text-slate-400">Target Processing District / अर्ज प्रक्रिया जिल्हा</dt>
+                    <dd className="font-semibold text-sky-300">{application.district ?? application.submittedBy?.district ?? 'Not specified'}</dd>
+                  </div>
+                  <div>
                     <dt className="text-slate-400">Assigned Processor</dt>
                     <dd className="font-semibold text-white">{displayAssignment?.processor.name ?? 'Unassigned'}</dd>
                   </div>

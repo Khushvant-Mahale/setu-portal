@@ -703,6 +703,7 @@ export async function getAdminApplicationDetail(applicationNo: string) {
           name: true,
           phone: true,
           email: true,
+          district: true,
           role: true,
         },
       },

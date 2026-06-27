@@ -315,6 +315,10 @@ export default async function CyberAgentApplicationDetailsPage({ params, searchP
                   <dt className="text-slate-500">Service</dt>
                   <dd className="font-semibold text-slate-900">{application.service.name}</dd>
                 </div>
+                <div>
+                  <dt className="text-slate-500">Processing District / अर्ज प्रक्रिया जिल्हा</dt>
+                  <dd className="font-semibold text-blue-900">{application.district ?? application.submittedBy?.district ?? 'Not specified'}</dd>
+                </div>
               </dl>
             </section>
 

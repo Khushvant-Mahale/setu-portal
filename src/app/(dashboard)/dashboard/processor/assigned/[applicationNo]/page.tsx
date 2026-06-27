@@ -363,6 +363,10 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
                   <dt className="text-slate-400">Assigned at</dt>
                   <dd className="font-semibold text-white">{latestAssignment ? formatDateTime(latestAssignment.assignedAt) : 'N/A'}</dd>
                 </div>
+                <div>
+                  <dt className="text-slate-400">Target Processing District / अर्ज प्रक्रिया जिल्हा</dt>
+                  <dd className="font-semibold text-sky-300">{application.district ?? application.submittedBy?.district ?? 'Not specified'}</dd>
+                </div>
               </dl>
             </section>
 

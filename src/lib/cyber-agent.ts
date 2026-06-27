@@ -1005,6 +1005,16 @@ export async function getCyberAgentApplicationDetail(userId: string, application
           email: true,
         },
       },
+      submittedBy: {
+        select: {
+          id: true,
+          name: true,
+          phone: true,
+          email: true,
+          district: true,
+          role: true,
+        },
+      },
       customerProfile: {
         select: {
           id: true,

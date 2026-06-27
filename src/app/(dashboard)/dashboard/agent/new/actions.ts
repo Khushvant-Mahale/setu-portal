@@ -625,10 +625,19 @@ export async function createCyberAgentApplication(formData: FormData) {
   });
 
   if (toStatus === 'SUBMITTED' && targetApplication?.currentStatus !== 'SUBMITTED') {
+    const targetDistrict = persistedApplication.district;
     const processors = await prisma.user.findMany({
       where: {
         role: 'PROCESSOR',
         isActive: true,
+        ...(targetDistrict
+          ? {
+              district: {
+                equals: targetDistrict,
+                mode: 'insensitive',
+              },
+            }
+          : {}),
       },
       select: {
         id: true,
