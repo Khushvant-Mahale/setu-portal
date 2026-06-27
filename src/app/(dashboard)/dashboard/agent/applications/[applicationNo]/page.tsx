@@ -1,9 +1,10 @@
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
-import { withdrawCyberAgentApplication, approveAndReleaseFunds, requestApplicationRevision } from '@/app/(dashboard)/dashboard/agent/applications/actions';
+import { withdrawCyberAgentApplication, approveAndReleaseFunds, requestApplicationRevision, fileApplicationIssue } from '@/app/(dashboard)/dashboard/agent/applications/actions';
 import { updateAgentApplicationPayment } from '@/app/(dashboard)/dashboard/agent/customers/actions';
 import { ApplicationStateBreakdown } from '@/components/dashboard/agent/application-state-badges';
 import { ApplicationDetailsTabbedLayout } from '@/components/dashboard/application-details-tabbed-layout';
+import { DeliverableReviewSection } from '@/components/dashboard/deliverable-review-section';
 import { OfficialApplicationIdBadge } from '@/components/dashboard/official-application-id-badge';
 import { getCurrentUser } from '@/lib/auth';
 import { APPLICATION_STATUS_LABELS } from '@/lib/application-status';
@@ -246,63 +247,18 @@ export default async function CyberAgentApplicationDetailsPage({ params, searchP
       ) : null}
 
       {application.currentStatus === 'DELIVERED_PENDING_REVIEW' ? (
-        <section className="rounded-2xl border border-sky-300 bg-sky-50 p-5 text-slate-900 space-y-4">
-          <header>
-            <p className="text-xs uppercase tracking-[0.16em] font-bold text-sky-700">Deliverable Ready for Review</p>
-            <h4 className="mt-1 text-xl font-bold text-slate-900">Document Uploaded by Processor</h4>
-            <p className="mt-1 text-sm text-slate-600">The processor has delivered the completed document. Escrow funds remain held securely in platform escrow until you approve.</p>
-          </header>
-
-          {finalOutputDocuments.length > 0 ? (
-            <div className="rounded-xl border border-sky-200 bg-white p-4 space-y-2">
-              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-sky-800">Delivered Files</p>
-              <ul className="space-y-2">
-                {finalOutputDocuments.map((document) => (
-                  <li key={document.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm">
-                    <div>
-                      <p className="font-semibold text-slate-900">{document.fileName}</p>
-                      <p className="text-xs text-slate-500">Uploaded on {formatDateTime(document.createdAt)}</p>
-                    </div>
-                    <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="rounded-lg bg-sky-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-sky-800">
-                      Preview Document
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : null}
-
-          <div className="grid gap-4 sm:grid-cols-2 pt-2">
-            <form action={approveAndReleaseFunds} className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 flex flex-col justify-between space-y-3">
-              <input type="hidden" name="applicationNo" value={application.applicationNo} />
-              <div>
-                <p className="text-sm font-bold text-emerald-900">Approve Delivery & Release Funds</p>
-                <p className="mt-1 text-xs text-emerald-700">Confirms output accuracy, unlocks final downloads, and transfers worker earnings to the processor.</p>
-              </div>
-              <button type="submit" className="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-700 shadow-md">
-                ✓ Approve & Release Funds
-              </button>
-            </form>
-
-            <form action={requestApplicationRevision} className="rounded-xl border border-amber-300 bg-amber-50 p-4 space-y-3">
-              <input type="hidden" name="applicationNo" value={application.applicationNo} />
-              <div>
-                <p className="text-sm font-bold text-amber-900">Request Revision</p>
-                <p className="mt-1 text-xs text-amber-700">Funds remain locked in escrow while the processor corrects the document.</p>
-              </div>
-              <input
-                name="reason"
-                required
-                minLength={5}
-                placeholder="Specify what needs correction..."
-                className="w-full rounded-lg border border-amber-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-amber-600"
-              />
-              <button type="submit" className="w-full rounded-lg bg-amber-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-amber-700">
-                ↺ Request Revision
-              </button>
-            </form>
-          </div>
-        </section>
+        <DeliverableReviewSection
+          applicationNo={application.applicationNo}
+          documents={finalOutputDocuments.map((doc) => ({
+            id: doc.id,
+            fileName: doc.fileName,
+            createdAt: doc.createdAt,
+          }))}
+          isCompleted={false}
+          approveAction={approveAndReleaseFunds}
+          revisionAction={requestApplicationRevision}
+          fileIssueAction={fileApplicationIssue}
+        />
       ) : null}
 
       {application.currentStatus === 'COMPLETED' ? (

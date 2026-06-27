@@ -292,3 +292,100 @@ export async function requestApplicationRevision(formData: FormData) {
   revalidatePath('/dashboard/processor/assigned');
   redirect(user.role === 'CYBER_AGENT' ? `/dashboard/agent/applications/${applicationNo}` : `/dashboard/user/applications/${applicationNo}`);
 }
+
+export async function fileApplicationIssue(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || (user.role !== 'CYBER_AGENT' && user.role !== 'USER')) {
+    redirect('/login');
+  }
+
+  const applicationNo = String(formData.get('applicationNo') ?? '').trim();
+  const category = String(formData.get('category') ?? '').trim();
+  const details = normalizeReason(formData.get('details'));
+
+  if (!applicationNo) {
+    redirect('/dashboard/agent/applications');
+  }
+
+  if (!category || !details) {
+    redirectWithApplicationError(applicationNo, 'Please select an issue category and provide specific explanation of at least 5 characters.');
+  }
+
+  const application = await prisma.application.findFirst({
+    where: {
+      applicationNo,
+      OR: [{ submittedById: user.id }, { applicantId: user.id }],
+    },
+    include: {
+      assignments: {
+        where: { isActive: true },
+        select: { processorId: true },
+      },
+    },
+  });
+
+  if (!application) {
+    redirect('/dashboard/agent/applications');
+  }
+
+  const processorId = application.assignments[0]?.processorId;
+
+  await prisma.$transaction(async (tx) => {
+    await tx.application.update({
+      where: { id: application.id },
+      data: {
+        currentStatus: 'DISPUTED',
+        remarks: `[FILE ISSUE - ADMIN DISPUTE] Category: ${category}. Notes: ${details}`,
+      },
+    });
+
+    await tx.applicationStatusLog.create({
+      data: {
+        applicationId: application.id,
+        fromStatus: application.currentStatus,
+        toStatus: 'DISPUTED',
+        changedById: user.id,
+        note: `Issue filed for Admin arbitration. Category: ${category}. Notes: ${details}`,
+      },
+    });
+  });
+
+  if (processorId) {
+    await createApplicationNotification({
+      userId: processorId,
+      role: 'PROCESSOR',
+      title: 'Dispute Filed on Delivery',
+      message: `An issue was filed for ${applicationNo} (${category}). Escrow funds are locked pending Admin review.`,
+      type: 'application_disputed',
+      applicationId: application.id,
+      applicationNo,
+    });
+  }
+
+  const admins = await prisma.user.findMany({
+    where: { role: 'ADMIN', isActive: true },
+    select: { id: true },
+  });
+
+  await Promise.all(
+    admins.map((admin) =>
+      createApplicationNotification({
+        userId: admin.id,
+        role: 'ADMIN',
+        title: 'New Dispute Requiring Arbitration',
+        message: `Dispute filed for ${applicationNo} by ${user.name}. Category: ${category}.`,
+        type: 'application_disputed',
+        applicationId: application.id,
+        applicationNo,
+        href: '/dashboard/admin/settlements',
+      }),
+    ),
+  );
+
+  revalidatePath('/dashboard/agent');
+  revalidatePath('/dashboard/user');
+  revalidatePath('/dashboard/admin/settlements');
+  revalidatePath(`/dashboard/agent/applications/${applicationNo}`);
+  revalidatePath(`/dashboard/user/applications/${applicationNo}`);
+  redirect(user.role === 'CYBER_AGENT' ? `/dashboard/agent/applications/${applicationNo}` : `/dashboard/user/applications/${applicationNo}`);
+}

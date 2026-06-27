@@ -6,6 +6,10 @@ export function getDocumentDownloadHref(documentId: string) {
   return `/api/documents/${documentId}`;
 }
 
+export function getDocumentPreviewHref(documentId: string) {
+  return `/api/documents/${documentId}/preview`;
+}
+
 export async function getAuthorizedDocument(documentId: string, userId: string, userRole: Role) {
   const document = await prisma.document.findUnique({
     where: {
@@ -14,6 +18,7 @@ export async function getAuthorizedDocument(documentId: string, userId: string, 
     include: {
       application: {
         select: {
+          currentStatus: true,
           applicantId: true,
           submittedById: true,
           assignments: {

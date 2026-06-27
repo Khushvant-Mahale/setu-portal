@@ -34,6 +34,14 @@ export async function GET(_request: Request, context: RouteContext) {
     return NextResponse.json({ error: 'Document not found' }, { status: 404 });
   }
 
+  const isBypassedRole = user.role === 'ADMIN' || user.role === 'PROCESSOR';
+  if (document.isFinalOutput && document.application.currentStatus !== 'COMPLETED' && !isBypassedRole) {
+    return NextResponse.json(
+      { error: 'Clean document download is locked until delivery is approved and escrow funds are released.' },
+      { status: 403 },
+    );
+  }
+
   const absolutePath = resolveDocumentAbsolutePath(document.fileUrl);
 
   try {
