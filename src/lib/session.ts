@@ -11,6 +11,7 @@ export type SessionClaims = {
   role: SessionRole;
   name: string;
   email: string;
+  onboarded?: boolean;
 };
 
 function getSessionSecret() {
@@ -48,6 +49,7 @@ export async function decodeAuthToken(token?: string) {
     const sub = payload.sub;
     const name = payload.name;
     const email = payload.email;
+    const onboarded = payload.onboarded;
 
     if (typeof sub !== 'string' || typeof name !== 'string' || typeof email !== 'string' || typeof role !== 'string' || !isValidRole(role)) {
       return null;
@@ -58,6 +60,7 @@ export async function decodeAuthToken(token?: string) {
       role,
       name,
       email,
+      onboarded: typeof onboarded === 'boolean' ? onboarded : undefined,
     } satisfies SessionClaims;
   } catch {
     return null;

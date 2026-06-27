@@ -1,10 +1,10 @@
 import { Role } from '@prisma/client';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { resetInternalUserPassword, toggleInternalUserStatus, updateInternalUser } from '@/app/(dashboard)/dashboard/admin/actions';
+import { resetInternalUserPassword, toggleInternalUserStatus, updateCyberAgentServiceAccess, updateInternalUser } from '@/app/(dashboard)/dashboard/admin/actions';
 import { SubmitButton } from '@/components/dashboard/submit-button';
 import { getCurrentUser } from '@/lib/auth';
-import { getAdminUserById } from '@/lib/admin';
+import { getAdminServiceAccessOptions, getAdminUserById } from '@/lib/admin';
 
 const INTERNAL_ROLES: Array<{ label: string; value: Role }> = [
   { label: 'Processor', value: Role.PROCESSOR },
@@ -51,7 +51,7 @@ export default async function EditInternalUserPage({ params, searchParams }: Edi
 
   const resolvedParams = await params;
   const resolvedSearchParams = await searchParams;
-  const internalUser = await getAdminUserById(resolvedParams.userId);
+  const [internalUser, serviceOptions] = await Promise.all([getAdminUserById(resolvedParams.userId), getAdminServiceAccessOptions()]);
 
   if (!internalUser) {
     notFound();
@@ -61,6 +61,7 @@ export default async function EditInternalUserPage({ params, searchParams }: Edi
   const redirectTo = `/dashboard/admin/users/${internalUser.id}/edit`;
   const isSuccess = resolvedSearchParams?.status === 'success';
   const hasMessage = Boolean(resolvedSearchParams?.message);
+  const assignedServiceIds = new Set(internalUser.serviceAccesses.map((access) => access.serviceId));
 
   return (
     <section className="space-y-5">
@@ -261,6 +262,58 @@ export default async function EditInternalUserPage({ params, searchParams }: Edi
           </form>
         </aside>
       </section>
+
+      {internalUser.role === Role.CYBER_AGENT ? (
+        <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
+          <p className="text-xs uppercase tracking-[0.16em] text-sky-300">Service Access</p>
+          <h4 className="mt-2 text-xl font-semibold text-white">Assign services this cyber agent can use</h4>
+          <p className="mt-2 text-sm text-slate-300">Only services checked here will appear in the agent application form.</p>
+
+          <form action={updateCyberAgentServiceAccess} className="mt-4 space-y-4">
+            <input type="hidden" name="userId" value={internalUser.id} />
+            <input type="hidden" name="redirectTo" value={redirectTo} />
+
+            {serviceOptions.length === 0 ? (
+              <p className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-slate-300">No services are configured yet.</p>
+            ) : (
+              <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+                {serviceOptions.map((service) => (
+                  <label
+                    key={service.id}
+                    className={`rounded-xl border px-4 py-3 text-sm transition ${
+                      assignedServiceIds.has(service.id) ? 'border-sky-300/50 bg-sky-500/10 text-sky-100' : 'border-white/10 bg-slate-950/50 text-slate-200'
+                    }`}
+                  >
+                    <span className="flex items-start gap-3">
+                      <input
+                        type="checkbox"
+                        name="serviceIds"
+                        value={service.id}
+                        defaultChecked={assignedServiceIds.has(service.id)}
+                        className="mt-1 h-4 w-4 rounded border-white/20 bg-slate-900 text-sky-500 focus:ring-sky-400"
+                      />
+                      <span>
+                        <span className="block font-semibold text-white">{service.name}</span>
+                        <span className="mt-1 block text-xs text-slate-400">
+                          {service.code}
+                          {service.isActive ? '' : ' | inactive service'}
+                        </span>
+                        {service.description ? <span className="mt-1 block text-xs text-slate-400">{service.description}</span> : null}
+                      </span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            )}
+
+            <SubmitButton
+              idleLabel="Save Service Access"
+              pendingLabel="Saving Access..."
+              className="rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-sky-400"
+            />
+          </form>
+        </section>
+      ) : null}
     </section>
   );
 }

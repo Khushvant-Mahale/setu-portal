@@ -21,3 +21,8 @@ out
 data
 public/uploads
 storage/uploads
+
+# Android wrapper build artifacts
+android-wrapper/.gradle
+android-wrapper/local.properties
+android-wrapper/app/build

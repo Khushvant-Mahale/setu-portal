@@ -1,7 +1,7 @@
 import type { ApplicationStatus } from '@prisma/client';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { ApplicationPrimaryStateBadge } from '@/components/dashboard/agent/application-state-badges';
+import { ProcessorApplicationsView, type SerializedProcessorApplication } from '@/components/dashboard/processor/processor-applications-view';
 import { getCurrentUser } from '@/lib/auth';
 import { getProcessorAssignedApplications } from '@/lib/processor';
 
@@ -32,13 +32,6 @@ function firstValue(value?: string | string[]) {
   return value;
 }
 
-function formatDateTime(date: Date) {
-  return new Intl.DateTimeFormat('en-IN', {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  }).format(date);
-}
-
 export default async function ProcessorAssignedPage({ searchParams }: ProcessorAssignedPageProps) {
   const user = await getCurrentUser();
 
@@ -57,6 +50,14 @@ export default async function ProcessorAssignedPage({ searchParams }: ProcessorA
     serviceId: selectedServiceId,
     applicationNo: selectedApplicationNo,
   });
+
+  const serializedApplications: SerializedProcessorApplication[] = applications.map((app) => ({
+    ...app,
+    assignments: app.assignments.map((assignment) => ({
+      ...assignment,
+      assignedAt: assignment.assignedAt.toISOString(),
+    })),
+  }));
 
   return (
     <section className="space-y-5">
@@ -163,59 +164,7 @@ export default async function ProcessorAssignedPage({ searchParams }: ProcessorA
         </form>
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
-        <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-white/10 text-sm">
-            <thead>
-              <tr className="text-left text-xs uppercase tracking-[0.08em] text-slate-400">
-                <th className="px-4 py-3">Application</th>
-                <th className="px-4 py-3">Applicant</th>
-                <th className="px-4 py-3">Service</th>
-                <th className="px-4 py-3">Assigned At</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-white/5 text-slate-200">
-              {applications.length === 0 ? (
-                <tr>
-                  <td className="px-4 py-6 text-slate-400" colSpan={6}>
-                    No assigned applications found for current filters.
-                  </td>
-                </tr>
-              ) : (
-                applications.map((application) => {
-                  const latestAssignment = application.assignments[0];
-                  const hasActiveAssignment = application.assignments.some((assignment) => assignment.isActive);
-
-                  return (
-                    <tr key={application.id}>
-                      <td className="px-4 py-3 font-medium text-slate-100">{application.applicationNo}</td>
-                      <td className="px-4 py-3">
-                        <p>{application.applicant.name}</p>
-                        <p className="text-xs text-slate-400">{application.applicant.phone ?? 'No mobile number'}</p>
-                      </td>
-                      <td className="px-4 py-3">{application.service.name}</td>
-                      <td className="px-4 py-3 text-xs text-slate-400">{latestAssignment ? formatDateTime(latestAssignment.assignedAt) : '-'}</td>
-                      <td className="px-4 py-3">
-                        <ApplicationPrimaryStateBadge status={application.currentStatus} hasActiveAssignment={hasActiveAssignment} />
-                      </td>
-                      <td className="px-4 py-3">
-                        <Link
-                          href={`/dashboard/processor/assigned/${application.applicationNo}`}
-                          className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:bg-white/10"
-                        >
-                          Review Application
-                        </Link>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <ProcessorApplicationsView applications={serializedApplications} />
     </section>
   );
 }

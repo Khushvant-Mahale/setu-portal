@@ -10,6 +10,7 @@ import { calculateAgeFromDate, calculateMappedValue, parseFieldValidation, toNum
 import { decimalToNumber, getApplicationPaymentState, parsePaymentMode, parsePaymentStatus } from '@/lib/cyber-agent';
 import { createApplicationNotification, createNotification, getProcessorUnassignedHref } from '@/lib/notifications';
 import { prisma } from '@/lib/prisma';
+import { assertWalletCanPay, calculateServiceFeeSplit, debitWalletForApplication, getDistrictAwareServiceFee } from '@/lib/agent-wallet';
 
 function normalizePhone(value: string) {
   const digits = value.replace(/\D/g, '');
@@ -88,11 +89,12 @@ export async function createCyberAgentApplication(formData: FormData) {
   let customerName = String(formData.get('customerName') ?? '').trim();
   let customerPhoneRaw = String(formData.get('customerPhone') ?? '');
   const submitMode = String(formData.get('submitMode') ?? 'DRAFT');
+  const serviceType = String(formData.get('serviceType') ?? 'REGULAR').trim().toUpperCase() === 'FAST' ? 'FAST' : 'REGULAR';
   const paymentStatus = parsePaymentStatus(String(formData.get('paymentStatus') ?? 'PENDING')) ?? 'PENDING';
   const paymentMode = parsePaymentMode(String(formData.get('paymentMode') ?? ''));
   const paymentNotes = String(formData.get('paymentNotes') ?? '').trim();
   const amountChargedRaw = String(formData.get('amountCharged') ?? '').trim();
-  const amountCharged = amountChargedRaw ? Number(amountChargedRaw) : null;
+  let amountCharged = amountChargedRaw ? Number(amountChargedRaw) : null;
   const amountPaidNowRaw = String(formData.get('amountPaidNow') ?? '').trim();
   const amountPaidNow = amountPaidNowRaw ? Number(amountPaidNowRaw) : 0;
 
@@ -154,6 +156,20 @@ export async function createCyberAgentApplication(formData: FormData) {
           isActive: true,
         },
       },
+      districtFees: {
+        where: {
+          isActive: true,
+        },
+        select: {
+          regularServiceFee: true,
+          fastServiceFee: true,
+          district: {
+            select: {
+              nameEn: true,
+            },
+          },
+        },
+      },
       documents: {
         orderBy: {
           sortOrder: 'asc',
@@ -206,6 +222,11 @@ export async function createCyberAgentApplication(formData: FormData) {
   const isSubmittedEdit = targetApplication?.currentStatus === 'SUBMITTED';
   const toStatus: ApplicationStatus = isSubmittedEdit ? 'SUBMITTED' : isCorrectionResubmission ? 'CORRECTED' : submitMode === 'SUBMIT' ? 'SUBMITTED' : targetApplication?.currentStatus === 'NEED_CORRECTION' ? 'NEED_CORRECTION' : 'DRAFT';
   const isSubmitAttempt = submitMode === 'SUBMIT' || isSubmittedEdit;
+  const shouldDebitWallet =
+    submitMode === 'SUBMIT' &&
+    toStatus === 'SUBMITTED' &&
+    targetApplication?.currentStatus !== 'SUBMITTED' &&
+    targetApplication?.currentStatus !== 'NEED_CORRECTION';
 
   const effectiveApplicationNo = targetApplication?.applicationNo ?? (await generateApplicationNo());
   const previousAmountCharged = decimalToNumber(targetApplication?.amountCharged);
@@ -224,6 +245,10 @@ export async function createCyberAgentApplication(formData: FormData) {
     const value = typeof raw === 'string' ? raw.trim() : '';
     valueByKey.set(field.key, value);
   });
+
+  const districtName = user.district ?? '';
+  const resolvedDistrictFee = await getDistrictAwareServiceFee(service.id, districtName, serviceType);
+  amountCharged = resolvedDistrictFee.selectedFee;
 
   service.fields.forEach((field) => {
     const validation = parseFieldValidation(field.validation);
@@ -380,50 +405,94 @@ export async function createCyberAgentApplication(formData: FormData) {
     });
   }
 
-  const persistedApplication = targetApplication
-    ? await prisma.application.update({
+  let feeSplit = await calculateServiceFeeSplit(service, amountCharged ?? undefined);
+  if (!shouldDebitWallet) {
+    feeSplit = {
+      totalFee: 0,
+      adminCut: 0,
+      processorEarning: 0,
+      agentMargin: 0,
+    };
+  }
+
+  try {
+    await assertWalletCanPay(user.id, feeSplit.totalFee);
+  } catch (error) {
+    buildErrorRedirect(error instanceof Error ? error.message : 'Insufficient wallet balance. Please recharge.');
+  }
+
+  const persistedApplication = await prisma.$transaction(async (tx) => {
+    const savedApplication = targetApplication
+      ? await tx.application.update({
+          where: {
+            id: targetApplication.id,
+          },
+          data: {
+            applicantId: customer.id,
+            customerProfileId: selectedCustomerProfile?.id ?? targetApplication.customerProfileId,
+            currentStatus: toStatus,
+            amountCharged: amountCharged === null ? null : new Prisma.Decimal(amountCharged),
+            amountPaid: new Prisma.Decimal(nextAmountPaid),
+            paymentStatus: effectivePaymentStatus,
+            paymentMode: paymentMode ?? null,
+            paymentNotes: paymentNotes || null,
+            paidAt: nextAmountPaid > 0 ? targetApplication.paidAt ?? new Date() : null,
+            remarks:
+              toStatus === 'CORRECTED'
+                ? `Correction resubmitted by Cyber Agent ${user.name}`
+                : toStatus === 'SUBMITTED'
+                  ? isSubmittedEdit
+                    ? `Submitted application updated by Cyber Agent ${user.name}`
+                    : `Submitted by Cyber Agent ${user.name}`
+                  : `Draft updated by Cyber Agent ${user.name}`,
+            correctionRespondedAt: toStatus === 'CORRECTED' ? new Date() : targetApplication.correctionRespondedAt,
+          },
+        })
+      : await tx.application.create({
+          data: {
+            applicationNo: effectiveApplicationNo,
+            serviceId: service.id,
+            applicantId: customer.id,
+            submittedById: user.id,
+            customerProfileId: selectedCustomerProfile?.id ?? null,
+            currentStatus: toStatus,
+            amountCharged: amountCharged === null ? null : new Prisma.Decimal(amountCharged),
+            amountPaid: new Prisma.Decimal(nextAmountPaid),
+            paymentStatus: effectivePaymentStatus,
+            paymentMode: paymentMode ?? null,
+            paymentNotes: paymentNotes || null,
+            paidAt: nextAmountPaid > 0 ? new Date() : null,
+            remarks: `Created by Cyber Agent ${user.name}`,
+            correctionRespondedAt: toStatus === 'CORRECTED' ? new Date() : null,
+          },
+        });
+
+    if (shouldDebitWallet) {
+      const existingDebit = await tx.walletTransaction.findFirst({
         where: {
-          id: targetApplication.id,
+          applicationId: savedApplication.id,
+          agentId: user.id,
+          source: 'APPLICATION_SUBMISSION',
+          status: 'SUCCESS',
         },
-        data: {
-          applicantId: customer.id,
-          customerProfileId: selectedCustomerProfile?.id ?? targetApplication.customerProfileId,
-          currentStatus: toStatus,
-          amountCharged: amountCharged === null ? null : new Prisma.Decimal(amountCharged),
-          amountPaid: new Prisma.Decimal(nextAmountPaid),
-          paymentStatus: effectivePaymentStatus,
-          paymentMode: paymentMode ?? null,
-          paymentNotes: paymentNotes || null,
-          paidAt: nextAmountPaid > 0 ? targetApplication.paidAt ?? new Date() : null,
-          remarks:
-            toStatus === 'CORRECTED'
-              ? `Correction resubmitted by Cyber Agent ${user.name}`
-              : toStatus === 'SUBMITTED'
-                ? isSubmittedEdit
-                  ? `Submitted application updated by Cyber Agent ${user.name}`
-                  : `Submitted by Cyber Agent ${user.name}`
-                : `Draft updated by Cyber Agent ${user.name}`,
-          correctionRespondedAt: toStatus === 'CORRECTED' ? new Date() : targetApplication.correctionRespondedAt,
-        },
-      })
-    : await prisma.application.create({
-        data: {
-          applicationNo: effectiveApplicationNo,
-          serviceId: service.id,
-          applicantId: customer.id,
-          submittedById: user.id,
-          customerProfileId: selectedCustomerProfile?.id ?? null,
-          currentStatus: toStatus,
-          amountCharged: amountCharged === null ? null : new Prisma.Decimal(amountCharged),
-          amountPaid: new Prisma.Decimal(nextAmountPaid),
-          paymentStatus: effectivePaymentStatus,
-          paymentMode: paymentMode ?? null,
-          paymentNotes: paymentNotes || null,
-          paidAt: nextAmountPaid > 0 ? new Date() : null,
-          remarks: `Created by Cyber Agent ${user.name}`,
-          correctionRespondedAt: toStatus === 'CORRECTED' ? new Date() : null,
+        select: {
+          id: true,
         },
       });
+
+      if (!existingDebit) {
+        await debitWalletForApplication(tx, {
+          agentId: user.id,
+          applicationId: savedApplication.id,
+          applicationNo: savedApplication.applicationNo,
+          serviceName: service.name,
+          feeSplit,
+        });
+      }
+    }
+
+    return savedApplication;
+  });
 
   if (amountPaidNow > 0 && persistedApplication.customerProfileId) {
     await prisma.customerPayment.create({

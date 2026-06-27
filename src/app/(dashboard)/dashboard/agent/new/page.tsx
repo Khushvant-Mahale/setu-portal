@@ -8,7 +8,8 @@ import { DocumentFileInput } from '@/components/dashboard/agent/document-file-in
 import { ServicePricingFields } from '@/components/dashboard/agent/service-pricing-fields';
 import { ServiceSelector } from '@/components/dashboard/agent/service-selector';
 import { getCurrentUser } from '@/lib/auth';
-import { getAgentServices, getCyberAgentApplicationDetail } from '@/lib/cyber-agent';
+import { decimalToNumber, getAgentServices, getCyberAgentApplicationDetail } from '@/lib/cyber-agent';
+import { getOrCreateAgentWallet, getDistrictAwareServiceFee } from '@/lib/agent-wallet';
 import { MAX_UPLOAD_SIZE_MB } from '@/lib/upload-constants';
 
 type NewPageProps = {
@@ -39,7 +40,7 @@ export default async function NewCyberAgentApplicationPage({ searchParams }: New
     redirect('/login');
   }
 
-  const services = await getAgentServices();
+  const [services, wallet] = await Promise.all([getAgentServices(user.id), getOrCreateAgentWallet(user.id)]);
   const editingApplicationNo = resolvedSearchParams?.applicationNo;
   const editingApplication = editingApplicationNo ? await getCyberAgentApplicationDetail(user.id, editingApplicationNo) : null;
   const isEditingDraft = Boolean(editingApplication && editingApplication.currentStatus === 'DRAFT');
@@ -49,6 +50,18 @@ export default async function NewCyberAgentApplicationPage({ searchParams }: New
 
   const selectedServiceId = editingApplication?.serviceId ?? resolvedSearchParams?.serviceId;
   const selectedService = selectedServiceId ? services.find((service) => service.id === selectedServiceId) : null;
+
+  let regularFee = Number(selectedService?.regularServiceFee ?? 100);
+  let fastFee = Number(selectedService?.fastServiceFee ?? 200);
+
+  if (selectedService && user.district) {
+    const [regularOverride, fastOverride] = await Promise.all([
+      getDistrictAwareServiceFee(selectedService.id, user.district, 'REGULAR'),
+      getDistrictAwareServiceFee(selectedService.id, user.district, 'FAST'),
+    ]);
+    regularFee = regularOverride.selectedFee;
+    fastFee = fastOverride.selectedFee;
+  }
   const fieldValueEntries =
     (editingApplication?.fieldValues ?? []).map((fieldValue) => {
       const value =
@@ -77,12 +90,19 @@ export default async function NewCyberAgentApplicationPage({ searchParams }: New
       <header className="rounded-2xl border border-slate-200 bg-white p-5">
         <p className="text-xs uppercase tracking-[0.16em] text-blue-600">Cyber Agent</p>
         <h3 className="mt-2 text-2xl font-semibold text-slate-900">New Application</h3>
-        <p className="mt-2 text-sm text-slate-600">Select service, capture customer details, and save as draft or submit.</p>
+        <p className="mt-2 text-sm text-slate-600">Select a service assigned by admin, capture customer details, and save as draft or submit.</p>
       </header>
 
       {!selectedService && !editingApplicationNo ? (
         <>
-          <ServiceSelector services={services} />
+          {services.length === 0 ? (
+            <div className="rounded-2xl border border-amber-300/30 bg-amber-500/10 p-5 text-amber-100">
+              <p className="text-sm font-semibold">No services have been assigned to your account yet.</p>
+              <p className="mt-2 text-sm text-amber-50/90">Ask an administrator to enable access to one or more services before creating applications.</p>
+            </div>
+          ) : (
+            <ServiceSelector services={services} />
+          )}
         </>
       ) : (
         <>
@@ -196,8 +216,9 @@ export default async function NewCyberAgentApplicationPage({ searchParams }: New
               </section>
 
               <ServicePricingFields
-                regularServiceFee={Number(selectedService?.regularServiceFee ?? 100)}
-                fastServiceFee={Number(selectedService?.fastServiceFee ?? 200)}
+                regularServiceFee={regularFee}
+                fastServiceFee={fastFee}
+                walletBalance={decimalToNumber(wallet.balance)}
               />
 
               <ApplicationSubmitControls

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { Nunito_Sans } from 'next/font/google';
 import type { ReactNode } from 'react';
 import './globals.css';
+import { GoogleTranslate } from '@/components/google-translate';
 
 const nunitoSans = Nunito_Sans({
   subsets: ['latin'],
@@ -24,6 +25,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
     <html lang="en">
       <body className={`${nunitoSans.variable} antialiased`} suppressHydrationWarning>
         {children}
+        <GoogleTranslate />
       </body>
     </html>
   );

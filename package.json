@@ -8,6 +8,7 @@
     "start": "prisma migrate deploy && next start",
     "lint": "next lint",
     "master:import": "tsx scripts/import-maharashtra-master-data.ts",
+    "admin:register": "tsx scripts/register-admin.ts",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
     "prisma:studio": "prisma studio"

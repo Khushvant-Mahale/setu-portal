@@ -19,6 +19,11 @@ export type AppUser = {
   email: string;
   phone?: string | null;
   role: Role;
+  onboarded: boolean;
+  dob?: Date | null;
+  district?: string | null;
+  avatarUrl?: string | null;
+  termsAccepted: boolean;
 };
 
 export type RegisterPayload = {
@@ -96,13 +101,29 @@ function normalizeEmail(value?: string) {
   return normalized || undefined;
 }
 
-function mapToAppUser(user: { id: string; name: string; email: string; phone?: string | null; role: Role }): AppUser {
+function mapToAppUser(user: {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string | null;
+  role: Role;
+  onboarded: boolean;
+  dob?: Date | null;
+  district?: string | null;
+  avatarUrl?: string | null;
+  termsAccepted: boolean;
+}): AppUser {
   return {
     id: user.id,
     name: user.name,
     email: user.email,
     phone: user.phone,
     role: user.role,
+    onboarded: user.onboarded,
+    dob: user.dob,
+    district: user.district,
+    avatarUrl: user.avatarUrl,
+    termsAccepted: user.termsAccepted,
   };
 }
 
@@ -124,6 +145,7 @@ async function issueSessionToken(user: AppUser) {
     email: user.email,
     name: user.name,
     role: user.role,
+    onboarded: user.onboarded,
   };
 
   return encodeAuthToken(claims);
@@ -276,6 +298,11 @@ export async function registerUser(payload: RegisterPayload): Promise<AuthResult
       email: true,
       phone: true,
       role: true,
+      onboarded: true,
+      dob: true,
+      district: true,
+      avatarUrl: true,
+      termsAccepted: true,
     },
   });
 
@@ -308,6 +335,11 @@ export async function loginUser(payload: LoginPayload): Promise<AuthResult<Login
       role: true,
       passwordHash: true,
       isActive: true,
+      onboarded: true,
+      dob: true,
+      district: true,
+      avatarUrl: true,
+      termsAccepted: true,
     },
   });
 
@@ -358,6 +390,11 @@ export async function getCurrentUser() {
       phone: true,
       role: true,
       isActive: true,
+      onboarded: true,
+      dob: true,
+      district: true,
+      avatarUrl: true,
+      termsAccepted: true,
     },
   });
 

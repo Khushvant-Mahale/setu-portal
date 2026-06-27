@@ -1,0 +1,9 @@
+# Copy this file to local.properties and update values before a release build.
+#
+# Android Studio usually writes sdk.dir automatically, for example:
+# sdk.dir=C:\\Users\\ADMIN\\AppData\\Local\\Android\\Sdk
+
+SETU_UPLOAD_STORE_FILE=C:\\path\\to\\setu-upload-key.jks
+SETU_UPLOAD_STORE_PASSWORD=change-me
+SETU_UPLOAD_KEY_ALIAS=setu-upload
+SETU_UPLOAD_KEY_PASSWORD=change-me

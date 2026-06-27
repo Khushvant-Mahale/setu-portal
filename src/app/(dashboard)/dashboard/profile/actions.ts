@@ -1,0 +1,85 @@
+'use server';
+
+import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
+import { prisma } from '@/lib/prisma';
+import { getCurrentUser, getSessionCookieConfig } from '@/lib/auth';
+import { encodeAuthToken, type SessionClaims } from '@/lib/session';
+import { isUploadedFile, persistAvatarFile } from '@/lib/document-upload';
+
+export async function updateProfile(formData: FormData) {
+  const user = await getCurrentUser();
+
+  if (!user) {
+    redirect('/login');
+  }
+
+  const name = String(formData.get('name') ?? '').trim();
+  const dobRaw = String(formData.get('dob') ?? '').trim();
+  const district = String(formData.get('district') ?? '').trim();
+  const avatarFile = formData.get('avatar');
+
+  if (!name || name.length < 2) {
+    redirect('/dashboard/profile?status=error&message=Name+must+be+at+least+2+characters+long');
+  }
+
+  if (!dobRaw) {
+    redirect('/dashboard/profile?status=error&message=Date+of+Birth+is+required');
+  }
+
+  const dob = new Date(dobRaw);
+  if (Number.isNaN(dob.getTime())) {
+    redirect('/dashboard/profile?status=error&message=Invalid+Date+of+Birth');
+  }
+
+  if (!district) {
+    redirect('/dashboard/profile?status=error&message=District+is+required');
+  }
+
+  let avatarUrl = user.avatarUrl ?? null;
+
+  if (avatarFile && isUploadedFile(avatarFile)) {
+    if (!avatarFile.type.startsWith('image/')) {
+      redirect('/dashboard/profile?status=error&message=Profile+image+must+be+a+valid+image+file');
+    }
+    if (avatarFile.size > 5 * 1024 * 1024) {
+      redirect('/dashboard/profile?status=error&message=Profile+image+must+be+under+5MB');
+    }
+    try {
+      avatarUrl = await persistAvatarFile(user.id, avatarFile);
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : 'Failed to save avatar';
+      redirect(`/dashboard/profile?status=error&message=${encodeURIComponent(msg)}`);
+    }
+  }
+
+  try {
+    await prisma.user.update({
+      where: {
+        id: user.id,
+      },
+      data: {
+        name,
+        dob,
+        district,
+        avatarUrl,
+      },
+    });
+
+    const claims: SessionClaims = {
+      sub: user.id,
+      email: user.email,
+      name: name,
+      role: user.role,
+      onboarded: user.onboarded,
+    };
+    const token = await encodeAuthToken(claims);
+    const cookieStore = await cookies();
+    cookieStore.set(getSessionCookieConfig(token));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to update profile';
+    redirect(`/dashboard/profile?status=error&message=${encodeURIComponent(message)}`);
+  }
+
+  redirect('/dashboard/profile?status=success&message=Profile+updated+successfully');
+}

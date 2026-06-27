@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ApplicationPrimaryStateBadge } from '@/components/dashboard/agent/application-state-badges';
 import { SummaryCard } from '@/components/dashboard/agent/summary-card';
+import { OfficialApplicationIdBadge } from '@/components/dashboard/official-application-id-badge';
 import { getAdminApplicationFilterOptions, getAdminApplications, getAdminApplicationsSummary } from '@/lib/admin';
 import { getCurrentUser } from '@/lib/auth';
 
@@ -212,7 +213,14 @@ export default async function AdminApplicationsPage({ searchParams }: AdminAppli
 
                   return (
                     <tr key={application.id}>
-                      <td className="px-4 py-3 font-medium text-slate-100">{application.applicationNo}</td>
+                      <td className="px-4 py-3 font-medium text-slate-100">
+                        <div>{application.applicationNo}</div>
+                        {application.officialApplicationId ? (
+                          <div className="mt-1">
+                            <OfficialApplicationIdBadge officialApplicationId={application.officialApplicationId} size="sm" />
+                          </div>
+                        ) : null}
+                      </td>
                       <td className="px-4 py-3">
                         <div>{application.applicant.name}</div>
                         <div className="text-xs text-slate-400">{application.applicant.phone ?? 'N/A'}</div>

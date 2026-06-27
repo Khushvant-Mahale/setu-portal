@@ -9,8 +9,7 @@ import { createApplicationNotification } from '@/lib/notifications';
 import { prisma } from '@/lib/prisma';
 
 const TARGET_STATUSES: ApplicationStatus[] = ['UNDER_REVIEW', 'IN_PROCESS', 'NEED_CORRECTION', 'COMPLETED', 'REJECTED'];
-// Some environments may include assignment-aware workflow statuses (UNASSIGNED/ASSIGNED).
-// Treat them as active processor queue states without changing the core workflow logic.
+
 const ACTIVE_PROCESSOR_STATUSES: ApplicationStatus[] = [
   'SUBMITTED',
   'UNASSIGNED',
@@ -171,6 +170,57 @@ export async function claimProcessorApplication(formData: FormData) {
   redirect(`/dashboard/processor/assigned/${application.applicationNo}?success=Application+claimed+successfully`);
 }
 
+export async function updateOfficialApplicationId(formData: FormData) {
+  const user = await getCurrentUser();
+
+  if (!user || user.role !== 'PROCESSOR') {
+    redirect('/login');
+  }
+
+  const applicationNo = String(formData.get('applicationNo') ?? '').trim();
+  const officialApplicationId = String(formData.get('officialApplicationId') ?? '').trim();
+
+  if (!applicationNo) {
+    redirect('/dashboard/processor/assigned?error=Application+number+is+required');
+  }
+
+  const application = await prisma.application.findFirst({
+    where: {
+      applicationNo,
+      assignments: {
+        some: {
+          processorId: user.id,
+          isActive: true,
+        },
+      },
+    },
+  });
+
+  if (!application) {
+    buildProcessorErrorRedirect(applicationNo, 'Application not found or not assigned to you.');
+  }
+
+  await prisma.application.update({
+    where: {
+      id: application.id,
+    },
+    data: {
+      officialApplicationId: officialApplicationId || null,
+    },
+  });
+
+  revalidatePath('/dashboard/processor/assigned');
+  revalidatePath(`/dashboard/processor/assigned/${application.applicationNo}`);
+  revalidatePath('/dashboard/agent/applications');
+  revalidatePath(`/dashboard/agent/applications/${application.applicationNo}`);
+  revalidatePath('/dashboard/user/applications');
+  revalidatePath(`/dashboard/user/applications/${application.applicationNo}`);
+  revalidatePath('/dashboard/admin/applications');
+  revalidatePath(`/dashboard/admin/applications/${application.applicationNo}`);
+
+  redirect(`/dashboard/processor/assigned/${application.applicationNo}?success=Official+Application+ID+saved+successfully`);
+}
+
 export async function updateProcessorApplication(formData: FormData) {
   const user = await getCurrentUser();
 
@@ -181,6 +231,7 @@ export async function updateProcessorApplication(formData: FormData) {
   const applicationNo = String(formData.get('applicationNo') ?? '').trim();
   const statusRaw = String(formData.get('toStatus') ?? '').trim();
   const remarks = String(formData.get('remarks') ?? '').trim();
+  const officialApplicationIdInput = String(formData.get('officialApplicationId') ?? '').trim();
 
   if (!applicationNo) {
     redirect('/dashboard/processor/assigned?error=Application+number+is+required');
@@ -334,6 +385,7 @@ export async function updateProcessorApplication(formData: FormData) {
       },
       data: {
         currentStatus: targetStatus,
+        officialApplicationId: officialApplicationIdInput || application.officialApplicationId,
         remarks: remarks || application.remarks,
         correctionRemark:
           targetStatus === 'NEED_CORRECTION'
@@ -357,6 +409,19 @@ export async function updateProcessorApplication(formData: FormData) {
         data: {
           isActive: false,
           unassignedAt: new Date(),
+        },
+      });
+    }
+
+    if (targetStatus === 'COMPLETED') {
+      await transaction.applicationSettlement.updateMany({
+        where: {
+          applicationId: application.id,
+          status: 'PENDING',
+        },
+        data: {
+          processorId: user.id,
+          status: 'EARNED',
         },
       });
     }

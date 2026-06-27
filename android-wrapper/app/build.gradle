@@ -1,0 +1,47 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "com.kashva.setuportal"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "com.kashva.setuportal"
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName "1.0.0"
+    }
+
+    signingConfigs {
+        release {
+            // Configure these in android-wrapper/local.properties or via Gradle properties:
+            // SETU_UPLOAD_STORE_FILE, SETU_UPLOAD_STORE_PASSWORD, SETU_UPLOAD_KEY_ALIAS, SETU_UPLOAD_KEY_PASSWORD
+            def storeFilePath = project.findProperty("SETU_UPLOAD_STORE_FILE")
+            if (storeFilePath != null) {
+                storeFile file(storeFilePath)
+                storePassword project.findProperty("SETU_UPLOAD_STORE_PASSWORD")
+                keyAlias project.findProperty("SETU_UPLOAD_KEY_ALIAS")
+                keyPassword project.findProperty("SETU_UPLOAD_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+            signingConfig signingConfigs.release
+        }
+        debug {
+            applicationIdSuffix ".debug"
+            versionNameSuffix "-debug"
+        }
+    }
+}
+
+dependencies {
+    implementation "androidx.core:core:1.15.0"
+}

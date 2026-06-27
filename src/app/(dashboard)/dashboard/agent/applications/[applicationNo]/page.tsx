@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { withdrawCyberAgentApplication } from '@/app/(dashboard)/dashboard/agent/applications/actions';
 import { updateAgentApplicationPayment } from '@/app/(dashboard)/dashboard/agent/customers/actions';
 import { ApplicationStateBreakdown } from '@/components/dashboard/agent/application-state-badges';
+import { OfficialApplicationIdBadge } from '@/components/dashboard/official-application-id-badge';
 import { getCurrentUser } from '@/lib/auth';
 import { APPLICATION_STATUS_LABELS } from '@/lib/application-status';
 import { getDocumentDownloadHref } from '@/lib/document-access';
@@ -179,8 +180,10 @@ export default async function CyberAgentApplicationDetailsPage({ params, searchP
   return (
     <section className="space-y-5">
       <header className="rounded-2xl border border-white/10 bg-white/5 p-5">
-        <p className="text-xs uppercase tracking-[0.16em] text-sky-300">Application Details</p>
-        <h3 className="mt-2 text-2xl font-semibold text-white">{application.applicationNo}</h3>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <h3 className="text-2xl font-semibold text-white">{application.applicationNo}</h3>
+          <OfficialApplicationIdBadge officialApplicationId={application.officialApplicationId} size="lg" />
+        </div>
         <div className="mt-3">
           <ApplicationStateBreakdown status={application.currentStatus} hasActiveAssignment={application.assignments.length > 0} />
         </div>

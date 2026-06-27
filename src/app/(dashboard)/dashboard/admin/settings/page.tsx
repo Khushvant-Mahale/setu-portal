@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { updateGlobalSettlementSplit } from '@/app/(dashboard)/dashboard/admin/actions';
 import { getAdminSystemReadiness } from '@/lib/admin';
+import { getGlobalFeeSplitPercentages } from '@/lib/agent-wallet';
 import { getCurrentUser } from '@/lib/auth';
 
 function readinessClass(isReady: boolean) {
@@ -30,7 +32,7 @@ export default async function AdminSettingsPage() {
     redirect('/login');
   }
 
-  const readiness = await getAdminSystemReadiness();
+  const [readiness, globalSplit] = await Promise.all([getAdminSystemReadiness(), getGlobalFeeSplitPercentages()]);
 
   return (
     <section className="space-y-5">
@@ -96,6 +98,61 @@ export default async function AdminSettingsPage() {
           <ReadinessRow label="Storage path configured" value={readiness.storagePathLabel} ready={readiness.storagePathConfigured} />
           <ReadinessRow label="Environment" value={readiness.environment} ready={Boolean(readiness.environment)} />
         </div>
+      </section>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0b3b82]">Wallet Settlement</p>
+        <h4 className="mt-2 text-xl font-semibold text-slate-950">Global Fee Split</h4>
+        <p className="mt-2 max-w-3xl text-sm text-slate-700">
+          Services can use this default split, or override it on their own pricing page. Percentages are converted to rupee values when an application is submitted.
+        </p>
+        <form action={updateGlobalSettlementSplit} className="mt-4 space-y-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <input type="hidden" name="redirectTo" value="/dashboard/admin/settings" />
+          <div className="grid gap-4 md:grid-cols-3">
+            <label className="text-xs text-slate-700">
+              <span className="mb-1 block uppercase tracking-[0.08em]">Admin cut %</span>
+              <input
+                name="adminPercent"
+                type="number"
+                min="0"
+                max="100"
+                step="0.01"
+                defaultValue={globalSplit.adminPercent}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              />
+            </label>
+            <label className="text-xs text-slate-700">
+              <span className="mb-1 block uppercase tracking-[0.08em]">Processor earning %</span>
+              <input
+                name="processorPercent"
+                type="number"
+                min="0"
+                max="100"
+                step="0.01"
+                defaultValue={globalSplit.processorPercent}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              />
+            </label>
+            <label className="text-xs text-slate-700">
+              <span className="mb-1 block uppercase tracking-[0.08em]">Agent margin %</span>
+              <input
+                name="agentPercent"
+                type="number"
+                min="0"
+                max="100"
+                step="0.01"
+                defaultValue={globalSplit.agentPercent}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              />
+            </label>
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-slate-600">Validation: Admin + Processor + Agent must equal 100%.</p>
+            <button type="submit" className="rounded-xl bg-[#0b3b82] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0a326f]">
+              Save Global Split
+            </button>
+          </div>
+        </form>
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">

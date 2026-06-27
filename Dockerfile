@@ -6,7 +6,11 @@ WORKDIR /usr/src/app
 
 COPY package*.json ./
 # Clean install, keep optional native packages, and force the Linux Tailwind oxide binding.
-RUN npm ci --include=optional
+RUN npm config set fetch-retries 5 \
+  && npm config set fetch-retry-mintimeout 20000 \
+  && npm config set fetch-retry-maxtimeout 120000 \
+  && npm config set fetch-timeout 300000 \
+  && npm ci --include=optional
 RUN npm install --no-save @tailwindcss/oxide-linux-x64-gnu@4.2.2
 
 COPY prisma ./prisma/

@@ -160,7 +160,7 @@ export async function getCyberAgentSummary(userId: string) {
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
 
-  const [totalApplications, groupedCounts, todaysSubmissions, recentApplications] = await Promise.all([
+  const [totalApplications, groupedCounts, todaysSubmissions, recentApplications, wallet] = await Promise.all([
     prisma.application.count({ where: baseWhere }),
     prisma.application.groupBy({
       by: ['currentStatus'],
@@ -206,6 +206,14 @@ export async function getCyberAgentSummary(userId: string) {
       },
       take: 8,
     }),
+    prisma.agentWallet.findUnique({
+      where: {
+        agentId: userId,
+      },
+      select: {
+        balance: true,
+      },
+    }),
   ]);
 
   const countByStatus = new Map<ApplicationStatus, number>();
@@ -225,12 +233,12 @@ export async function getCyberAgentSummary(userId: string) {
       completed: countByStatus.get('COMPLETED') ?? 0,
       rejected: countByStatus.get('REJECTED') ?? 0,
       todaysSubmissions,
-      walletBalance: null as number | null,
+      walletBalance: wallet ? decimalToNumber(wallet.balance) : 0,
     },
     recentApplications,
     alerts: {
       correctionCount: countByStatus.get('NEED_CORRECTION') ?? 0,
-      lowBalance: false,
+      lowBalance: wallet ? decimalToNumber(wallet.balance) < 100 : true,
       certificateReminders: dueReminders.length,
     },
   };
@@ -1126,10 +1134,19 @@ export async function getCyberAgentApplicationDetail(userId: string, application
   return application;
 }
 
-export async function getAgentServices() {
+export async function getAgentServices(agentUserId?: string) {
   const services = await prisma.service.findMany({
     where: {
       isActive: true,
+      ...(agentUserId
+        ? {
+            agentAccesses: {
+              some: {
+                userId: agentUserId,
+              },
+            },
+          }
+        : {}),
     },
     orderBy: {
       name: 'asc',
@@ -1142,6 +1159,9 @@ export async function getAgentServices() {
       turnaroundDays: true,
       regularServiceFee: true,
       fastServiceFee: true,
+      adminCut: true,
+      processorEarning: true,
+      agentMargin: true,
       fields: {
         where: {
           isActive: true,

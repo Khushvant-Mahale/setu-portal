@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Setu Portal • Minimal Lite Client</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Header Navigation -->
+    <header class="top-header">
+      <div class="brand-badge">
+        <div class="brand-icon">⚡</div>
+        <div class="brand-text">
+          <h1>Setu Lite</h1>
+          <span class="version-tag">Minimal raw HTML/JS Edition</span>
+        </div>
+      </div>
+
+      <div class="user-profile-widget" id="userProfileWidget">
+        <div class="avatar-glow">
+          <div class="avatar-circle" id="userAvatar">S</div>
+          <span class="live-dot"></span>
+        </div>
+        <div class="user-meta">
+          <span class="user-name" id="userName">Loading session...</span>
+          <span class="user-role" id="userRole">Checking authorization</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="main-content">
+      <!-- Controls & Search Bar -->
+      <section class="action-toolbar">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input type="text" id="searchInput" placeholder="Search by Application No, Customer, or Service...">
+        </div>
+
+        <div class="view-controls-panel">
+          <div class="control-group">
+            <span class="control-label">Layout:</span>
+            <div class="btn-group" id="layoutToggle">
+              <button class="toggle-btn active" data-view="list"><span>📋</span> List</button>
+              <button class="toggle-btn" data-view="grid"><span>🔲</span> Columns</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <span class="control-label">Density:</span>
+            <div class="btn-group" id="densityToggle">
+              <button class="toggle-btn" data-density="compact">Compact</button>
+              <button class="toggle-btn active" data-density="normal">Normal</button>
+              <button class="toggle-btn" data-density="comfortable">Comfortable</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Applications Section -->
+      <section class="registry-section">
+        <div class="section-header">
+          <div>
+            <h2>Application Tracking Registry</h2>
+            <p class="section-desc">Live applications connected directly to the Setu backend REST API</p>
+          </div>
+          <button class="btn-primary" id="btnRefresh">🔄 Sync Live Data</button>
+        </div>
+
+        <!-- Dynamic Container -->
+        <div id="applicationsContainer" class="view-list density-normal">
+          <div class="loading-state">
+            <div class="spinner"></div>
+            <p>Connecting to backend API & fetching applications...</p>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

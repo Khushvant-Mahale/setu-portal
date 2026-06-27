@@ -268,6 +268,20 @@ export async function getAdminServiceForEdit(serviceId: string) {
           id: true,
         },
       },
+      districtFees: {
+        orderBy: {
+          createdAt: 'asc',
+        },
+        include: {
+          district: {
+            select: {
+              id: true,
+              nameEn: true,
+              nameMr: true,
+            },
+          },
+        },
+      },
     },
   });
 }
@@ -391,6 +405,26 @@ export async function getAdminUserById(userId: string) {
       isActive: true,
       createdAt: true,
       updatedAt: true,
+      serviceAccesses: {
+        select: {
+          serviceId: true,
+        },
+      },
+    },
+  });
+}
+
+export async function getAdminServiceAccessOptions() {
+  return prisma.service.findMany({
+    orderBy: {
+      name: 'asc',
+    },
+    select: {
+      id: true,
+      name: true,
+      code: true,
+      description: true,
+      isActive: true,
     },
   });
 }

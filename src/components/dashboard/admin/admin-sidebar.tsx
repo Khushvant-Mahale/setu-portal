@@ -20,6 +20,7 @@ const NAV_ITEMS: NavItem[] = [
   { label: 'Internal Users', href: '/dashboard/admin/users', icon: Users2 },
   { label: 'Applications', href: '/dashboard/admin/applications', icon: ClipboardList },
   { label: 'Reports', href: '/dashboard/admin/reports', icon: BarChart3 },
+  { label: 'Settlements', href: '/dashboard/admin/settlements', icon: IndianRupee },
   { label: 'Updates', href: '/dashboard/admin/updates', icon: Megaphone },
   { label: 'Master Data', href: '/dashboard/admin/master-data', icon: MapPinned },
   { label: 'Settings', href: '/dashboard/admin/settings', icon: Settings2 },

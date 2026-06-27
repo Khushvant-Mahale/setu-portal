@@ -30,6 +30,19 @@ export async function middleware(request: NextRequest) {
     return buildLoginRedirect(request);
   }
 
+  if (session.role === 'CYBER_AGENT' || session.role === 'PROCESSOR') {
+    if (!session.onboarded) {
+      if (pathname !== '/dashboard/onboarding') {
+        return NextResponse.redirect(new URL('/dashboard/onboarding', request.url));
+      }
+    } else {
+      if (pathname === '/dashboard/onboarding') {
+        const redirectPath = ROLE_HOME_PATH[session.role as Role] ?? '/dashboard';
+        return NextResponse.redirect(new URL(redirectPath, request.url));
+      }
+    }
+  }
+
   const allowedPaths = ROLE_DASHBOARD_PATHS[session.role as Role] ?? [];
   const hasAccess = allowedPaths.some((allowedPath) => {
     if (allowedPath === '/dashboard') {

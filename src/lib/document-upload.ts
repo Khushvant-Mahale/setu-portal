@@ -92,3 +92,15 @@ export function resolveDocumentAbsolutePath(fileUrl: string) {
 
   return path.join(process.cwd(), 'storage', fileUrl);
 }
+
+export async function persistAvatarFile(userId: string, file: File) {
+  const uniqueName = `${Date.now()}-${randomUUID().slice(0, 8)}-${sanitizeFileName(file.name)}`;
+  const relativeUrl = `uploads/avatars/${userId}/${uniqueName}`;
+  const absolutePath = path.join(process.cwd(), 'storage', 'uploads', 'avatars', userId, uniqueName);
+  
+  await mkdir(path.dirname(absolutePath), { recursive: true });
+  const buffer = Buffer.from(await file.arrayBuffer());
+  await writeFile(absolutePath, buffer);
+  
+  return relativeUrl;
+}

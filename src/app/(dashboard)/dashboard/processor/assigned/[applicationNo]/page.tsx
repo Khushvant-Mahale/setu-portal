@@ -3,7 +3,8 @@ import Link from 'next/link';
 import type { ApplicationStatus } from '@prisma/client';
 import { ApplicationStateBreakdown } from '@/components/dashboard/agent/application-state-badges';
 import { DocumentFileInput } from '@/components/dashboard/agent/document-file-input';
-import { updateProcessorApplication } from '@/app/(dashboard)/dashboard/processor/actions';
+import { OfficialApplicationIdBadge } from '@/components/dashboard/official-application-id-badge';
+import { updateOfficialApplicationId, updateProcessorApplication } from '@/app/(dashboard)/dashboard/processor/actions';
 import { getCurrentUser } from '@/lib/auth';
 import { APPLICATION_STATUS_LABELS } from '@/lib/application-status';
 import { getDocumentDownloadHref } from '@/lib/document-access';
@@ -136,7 +137,10 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
     <section className="space-y-5">
       <header className="rounded-2xl border border-white/10 bg-white/5 p-5">
         <p className="text-xs uppercase tracking-[0.16em] text-emerald-300">Processor Review</p>
-        <h3 className="mt-2 text-2xl font-semibold text-white">{application.applicationNo}</h3>
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <h3 className="text-2xl font-semibold text-white">{application.applicationNo}</h3>
+          <OfficialApplicationIdBadge officialApplicationId={application.officialApplicationId} size="lg" />
+        </div>
         <div className="mt-3">
           <ApplicationStateBreakdown status={application.currentStatus} hasActiveAssignment={hasActiveAssignment} />
         </div>
@@ -323,79 +327,124 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
       </section>
 
       {canUpdateApplication ? (
-      <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-        <h4 className="text-lg font-semibold text-white">Review & Update Status</h4>
-        <form action={updateProcessorApplication} className="mt-4 space-y-4" encType="multipart/form-data">
-          <input type="hidden" name="applicationNo" value={application.applicationNo} />
-
-          <label className="text-xs text-slate-300">
-            <span className="mb-1 block uppercase tracking-[0.08em]">New status</span>
-            <select name="toStatus" required defaultValue="" className="w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-300">
-              <option value="" disabled>
-                Select next status
-              </option>
-              {nextStatusOptions.map((option) => (
-                <option key={option.value} value={option.value}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="text-xs text-slate-300">
-            <span className="mb-1 block uppercase tracking-[0.08em]">Review remarks / completion note</span>
-            <textarea
-              name="remarks"
-              rows={4}
-              placeholder="Add processor review notes, correction instructions, final completion remark, or rejection reason."
-              className="w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-emerald-300"
-            />
-          </label>
-
-          <section className="rounded-xl border border-dashed border-white/20 bg-white/5 p-4">
-            <p className="text-sm font-semibold text-slate-100">Final Output / Completed Document</p>
-            <p className="mt-1 text-xs text-slate-400">Upload the completed certificate or final service document before marking the application as Completed.</p>
-            {finalOutputRules.length > 0 ? (
-              <div className="mt-3 space-y-3">
-                {finalOutputRules.map((rule) => (
-                  <label key={rule.id} className="block rounded-xl border border-white/10 bg-slate-950/50 p-3 text-xs text-slate-300">
-                    <span className="mb-1 block text-sm font-semibold text-slate-100">
-                      {rule.name}
-                      {rule.isRequired ? <span className="ml-1 text-red-300">*</span> : null}
-                    </span>
-                    <DocumentFileInput
-                      name={`final_document_${rule.id}`}
-                      multiple={rule.allowMultiple}
-                      accept={rule.acceptedTypes.join(',')}
-                      className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 file:mr-3 file:rounded-md file:border-0 file:bg-emerald-400 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-950 hover:file:bg-emerald-300"
-                    />
-                    <p className="mt-1 text-[11px] text-slate-400">
-                      Accepted: {rule.acceptedTypes.join(', ')} | Max size: {MAX_UPLOAD_SIZE_MB}MB
-                      {rule.allowMultiple ? ' | Multiple files allowed' : ' | Single file'}
-                      {rule.maxFiles ? ` | Max files: ${rule.maxFiles}` : ''}
-                    </p>
-                  </label>
-                ))}
-              </div>
-            ) : (
-              <label className="mt-3 block rounded-xl border border-white/10 bg-slate-950/50 p-3 text-xs text-slate-300">
-                <span className="mb-1 block text-sm font-semibold text-slate-100">Final output file</span>
-                <DocumentFileInput
-                  name="final_document_generic"
-                  multiple
-                  accept="application/pdf,image/jpeg,image/png"
-                  className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 file:mr-3 file:rounded-md file:border-0 file:bg-emerald-400 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-950 hover:file:bg-emerald-300"
+        <>
+          <section className="rounded-2xl border border-amber-400/30 bg-slate-900/70 p-5 shadow-[0_0_15px_rgba(245,158,11,0.05)]">
+            <h4 className="text-lg font-semibold text-amber-300 flex items-center gap-2">
+              <span>🏛️ Official Government Application ID</span>
+            </h4>
+            <p className="mt-1 text-xs text-slate-400">
+              Record or update the official government reference number for this application once submitted to the official portal.
+            </p>
+            <form action={updateOfficialApplicationId} className="mt-4 flex flex-wrap gap-3 items-end">
+              <input type="hidden" name="applicationNo" value={application.applicationNo} />
+              <div className="flex-1 min-w-[240px]">
+                <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-300 block mb-1.5">
+                  Official Application / Reference ID
+                </label>
+                <input
+                  type="text"
+                  name="officialApplicationId"
+                  defaultValue={application.officialApplicationId ?? ''}
+                  placeholder="e.g. MH-2026-88776655"
+                  className="w-full rounded-xl border border-amber-400/40 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white outline-none font-mono placeholder:text-slate-500 focus:border-amber-400"
                 />
-                <p className="mt-1 text-[11px] text-slate-400">Accepted: application/pdf, image/jpeg, image/png | Max size: {MAX_UPLOAD_SIZE_MB}MB</p>
-              </label>
-            )}
+              </div>
+              <button
+                type="submit"
+                className="rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-amber-300 shadow-[0_0_10px_rgba(245,158,11,0.3)]"
+              >
+                Save Official ID
+              </button>
+            </form>
           </section>
 
-          <button type="submit" className="rounded-xl bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300">
-            Update Application
-          </button>
-        </form>
-      </section>
+          <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
+            <h4 className="text-lg font-semibold text-white">Review & Update Status</h4>
+            <form action={updateProcessorApplication} className="mt-4 space-y-4" encType="multipart/form-data">
+              <input type="hidden" name="applicationNo" value={application.applicationNo} />
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="text-xs text-slate-300">
+                  <span className="mb-1 block uppercase tracking-[0.08em] font-semibold text-amber-300">Official Govt Application ID</span>
+                  <input
+                    type="text"
+                    name="officialApplicationId"
+                    defaultValue={application.officialApplicationId ?? ''}
+                    placeholder="e.g. MH-2026-88776655"
+                    className="w-full rounded-xl border border-amber-400/30 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-amber-400 font-mono"
+                  />
+                </label>
+
+                <label className="text-xs text-slate-300">
+                  <span className="mb-1 block uppercase tracking-[0.08em]">New status</span>
+                  <select name="toStatus" required defaultValue="" className="w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-300">
+                    <option value="" disabled>
+                      Select next status
+                    </option>
+                    {nextStatusOptions.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+
+              <label className="text-xs text-slate-300">
+                <span className="mb-1 block uppercase tracking-[0.08em]">Review remarks / completion note</span>
+                <textarea
+                  name="remarks"
+                  rows={4}
+                  placeholder="Add processor review notes, correction instructions, final completion remark, or rejection reason."
+                  className="w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-emerald-300"
+                />
+              </label>
+
+              <section className="rounded-xl border border-dashed border-white/20 bg-white/5 p-4">
+                <p className="text-sm font-semibold text-slate-100">Final Output / Completed Document</p>
+                <p className="mt-1 text-xs text-slate-400">Upload the completed certificate or final service document before marking the application as Completed.</p>
+                {finalOutputRules.length > 0 ? (
+                  <div className="mt-3 space-y-3">
+                    {finalOutputRules.map((rule) => (
+                      <label key={rule.id} className="block rounded-xl border border-white/10 bg-slate-950/50 p-3 text-xs text-slate-300">
+                        <span className="mb-1 block text-sm font-semibold text-slate-100">
+                          {rule.name}
+                          {rule.isRequired ? <span className="ml-1 text-red-300">*</span> : null}
+                        </span>
+                        <DocumentFileInput
+                          name={`final_document_${rule.id}`}
+                          multiple={rule.allowMultiple}
+                          accept={rule.acceptedTypes.join(',')}
+                          className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 file:mr-3 file:rounded-md file:border-0 file:bg-emerald-400 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-950 hover:file:bg-emerald-300"
+                        />
+                        <p className="mt-1 text-[11px] text-slate-400">
+                          Accepted: {rule.acceptedTypes.join(', ')} | Max size: {MAX_UPLOAD_SIZE_MB}MB
+                          {rule.allowMultiple ? ' | Multiple files allowed' : ' | Single file'}
+                          {rule.maxFiles ? ` | Max files: ${rule.maxFiles}` : ''}
+                        </p>
+                      </label>
+                    ))}
+                  </div>
+                ) : (
+                  <label className="mt-3 block rounded-xl border border-white/10 bg-slate-950/50 p-3 text-xs text-slate-300">
+                    <span className="mb-1 block text-sm font-semibold text-slate-100">Final output file</span>
+                    <DocumentFileInput
+                      name="final_document_generic"
+                      multiple
+                      accept="application/pdf,image/jpeg,image/png"
+                      className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 file:mr-3 file:rounded-md file:border-0 file:bg-emerald-400 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-950 hover:file:bg-emerald-300"
+                    />
+                    <p className="mt-1 text-[11px] text-slate-400">Accepted: application/pdf, image/jpeg, image/png | Max size: {MAX_UPLOAD_SIZE_MB}MB</p>
+                  </label>
+                )}
+              </section>
+
+              <button type="submit" className="rounded-xl bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300">
+                Update Application
+              </button>
+            </form>
+          </section>
+        </>
       ) : null}
 
       <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">

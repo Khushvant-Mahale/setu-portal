@@ -1,7 +1,7 @@
 'use client';
 
 import type { Route } from 'next';
-import { BadgeX, CheckCheck, ClipboardCheck, FileSearch, LayoutDashboard, ListTodo, LogOut, TimerReset } from 'lucide-react';
+import { BadgeX, CheckCheck, ClipboardCheck, FileSearch, IndianRupee, LayoutDashboard, ListTodo, LogOut, TimerReset, User } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { LogoutButton } from '@/components/auth/logout-button';
@@ -45,6 +45,18 @@ const NAV_ITEMS: NavItem[] = [
     href: '/dashboard/processor/assigned?status=REJECTED',
     icon: BadgeX,
     activeWhen: (pathname, params) => pathname === '/dashboard/processor/assigned' && params.get('status') === 'REJECTED',
+  },
+  {
+    label: 'My Earnings',
+    href: '/dashboard/processor/earnings',
+    icon: IndianRupee,
+    activeWhen: (pathname) => pathname === '/dashboard/processor/earnings',
+  },
+  {
+    label: 'My Profile',
+    href: '/dashboard/profile',
+    icon: User,
+    activeWhen: (pathname) => pathname === '/dashboard/profile',
   },
 ];
 

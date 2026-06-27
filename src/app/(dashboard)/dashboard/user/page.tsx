@@ -81,6 +81,9 @@ export default async function UserDashboardPage() {
               <Link href="/dashboard/user/new" className="rounded-xl bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300">
                 Start New Application
               </Link>
+              <Link href="/dashboard/user/service-directory" className="rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10">
+                Service Directory
+              </Link>
               <Link href="/dashboard/user/fees" className="rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10">
                 View Service Fees
               </Link>

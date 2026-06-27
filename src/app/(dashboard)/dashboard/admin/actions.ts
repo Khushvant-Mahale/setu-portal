@@ -1,9 +1,10 @@
 'use server';
 
-import { DocumentCategory, FieldType, PortalUpdateCategory, Prisma, Role } from '@prisma/client';
+import { DocumentCategory, FieldType, PayoutMethod, PortalUpdateCategory, Prisma, Role } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { updateGlobalFeeSplitPercentages } from '@/lib/agent-wallet';
 import { getCurrentUser, hashPassword, validateStrongPassword } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
 import {
@@ -116,6 +117,26 @@ function parseMoney(value: FormDataEntryValue | null) {
     return null;
   }
   return parsed;
+}
+
+function validateServiceFeeSplit(serviceCharge: number, adminCut: number, processorEarning: number, agentMargin: number) {
+  const splitTotal = adminCut + processorEarning + agentMargin;
+  return Math.abs(splitTotal - serviceCharge) <= 0.009;
+}
+
+function validatePercentageSplit(adminPercent: number, processorPercent: number, agentPercent: number) {
+  const total = adminPercent + processorPercent + agentPercent;
+  return adminPercent >= 0 && processorPercent >= 0 && agentPercent >= 0 && Math.abs(total - 100) <= 0.009;
+}
+
+function calculateSplitAmount(totalFee: number, percent: number) {
+  return Math.round(((totalFee * percent) / 100) * 100) / 100;
+}
+
+function parsePayoutMethod(value: FormDataEntryValue | null) {
+  const text = normalizeText(value);
+  const methods: PayoutMethod[] = ['UPI', 'BANK', 'CASH', 'OTHER'];
+  return methods.includes(text as PayoutMethod) ? (text as PayoutMethod) : null;
 }
 
 function normalizeText(value: FormDataEntryValue | null) {
@@ -745,13 +766,28 @@ export async function updateAdminServicePricing(formData: FormData) {
   const redirectTo = String(formData.get('redirectTo') ?? `/dashboard/admin/services/${serviceId}/edit`).trim() || `/dashboard/admin/services/${serviceId}/edit`;
   const regularServiceFee = parseFee(formData.get('regularServiceFee'), 100);
   const fastServiceFee = parseFee(formData.get('fastServiceFee'), 200);
+  const useGlobalSplit = formData.get('useGlobalSplit') === 'on';
+  const adminPercent = parseFee(formData.get('adminPercent'), 100);
+  const processorPercent = parseFee(formData.get('processorPercent'), 0);
+  const agentPercent = parseFee(formData.get('agentPercent'), 0);
+  const processorEarning = useGlobalSplit ? 0 : calculateSplitAmount(regularServiceFee, processorPercent);
+  const agentMargin = useGlobalSplit ? 0 : calculateSplitAmount(regularServiceFee, agentPercent);
+  const adminCut = useGlobalSplit ? 0 : Math.round((regularServiceFee - processorEarning - agentMargin) * 100) / 100;
 
   if (!serviceId) {
     redirect(withStatusMessage('/dashboard/admin/services', 'error', 'Selected service was not found'));
   }
 
-  if (regularServiceFee < 0 || fastServiceFee < 0) {
+  if (regularServiceFee < 0 || fastServiceFee < 0 || adminPercent < 0 || processorPercent < 0 || agentPercent < 0) {
     redirect(withStatusMessage(redirectTo, 'error', 'Service fees cannot be negative'));
+  }
+
+  if (!useGlobalSplit && !validatePercentageSplit(adminPercent, processorPercent, agentPercent)) {
+    redirect(withStatusMessage(redirectTo, 'error', 'Settlement split percentages must total 100%.'));
+  }
+
+  if (!useGlobalSplit && !validateServiceFeeSplit(regularServiceFee, adminCut, processorEarning, agentMargin)) {
+    redirect(withStatusMessage(redirectTo, 'error', 'Calculated settlement split must equal service charge.'));
   }
 
   const service = await prisma.service.findUnique({
@@ -776,6 +812,9 @@ export async function updateAdminServicePricing(formData: FormData) {
       data: {
         regularServiceFee: new Prisma.Decimal(regularServiceFee),
         fastServiceFee: new Prisma.Decimal(fastServiceFee),
+        adminCut: new Prisma.Decimal(adminCut),
+        processorEarning: new Prisma.Decimal(processorEarning),
+        agentMargin: new Prisma.Decimal(agentMargin),
       },
     });
   } catch (error) {
@@ -790,6 +829,207 @@ export async function updateAdminServicePricing(formData: FormData) {
   revalidatePath('/dashboard/agent/new');
   revalidatePath('/dashboard/user/new');
   redirect(withStatusMessage(redirectTo, 'success', `${service.name} pricing updated successfully`));
+}
+
+export async function upsertServiceDistrictFee(formData: FormData) {
+  const user = await getCurrentUser();
+
+  if (!user || user.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const serviceId = normalizeText(formData.get('serviceId'));
+  const districtId = normalizeText(formData.get('districtId'));
+  const redirectTo = normalizeText(formData.get('redirectTo')) || `/dashboard/admin/services/${serviceId}/edit`;
+  const regularServiceFee = parseFee(formData.get('regularServiceFee'), 100);
+  const fastServiceFee = parseFee(formData.get('fastServiceFee'), 200);
+  const notes = normalizeText(formData.get('notes')) || null;
+  const isActive = normalizeText(formData.get('isActive')) !== 'false';
+
+  if (!serviceId || !districtId) {
+    redirect(withStatusMessage(redirectTo, 'error', 'Service and district are required'));
+  }
+
+  if (regularServiceFee < 0 || fastServiceFee < 0) {
+    redirect(withStatusMessage(redirectTo, 'error', 'Service fees cannot be negative'));
+  }
+
+  const [service, district] = await Promise.all([
+    prisma.service.findUnique({
+      where: { id: serviceId },
+      select: { id: true, name: true },
+    }),
+    prisma.masterDistrict.findUnique({
+      where: { id: districtId },
+      select: { id: true, nameEn: true },
+    }),
+  ]);
+
+  if (!service) {
+    redirect(withStatusMessage('/dashboard/admin/services', 'error', 'Selected service was not found'));
+  }
+
+  if (!district) {
+    redirect(withStatusMessage(redirectTo, 'error', 'Selected district was not found'));
+  }
+
+  try {
+    await prisma.serviceDistrictFee.upsert({
+      where: {
+        serviceId_districtId: {
+          serviceId,
+          districtId,
+        },
+      },
+      update: {
+        regularServiceFee: new Prisma.Decimal(regularServiceFee),
+        fastServiceFee: new Prisma.Decimal(fastServiceFee),
+        notes,
+        isActive,
+      },
+      create: {
+        serviceId,
+        districtId,
+        regularServiceFee: new Prisma.Decimal(regularServiceFee),
+        fastServiceFee: new Prisma.Decimal(fastServiceFee),
+        notes,
+        isActive,
+      },
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to save district fee';
+    redirect(withStatusMessage(redirectTo, 'error', message));
+  }
+
+  revalidatePath('/dashboard/admin/services');
+  revalidatePath(`/dashboard/admin/services/${serviceId}`);
+  revalidatePath(`/dashboard/admin/services/${serviceId}/edit`);
+  revalidatePath('/dashboard/agent/new');
+  redirect(withStatusMessage(redirectTo, 'success', `District fee updated for ${service.name} in ${district.nameEn}`));
+}
+
+export async function toggleServiceDistrictFeeStatus(formData: FormData) {
+  const user = await getCurrentUser();
+
+  if (!user || user.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const serviceId = normalizeText(formData.get('serviceId'));
+  const districtId = normalizeText(formData.get('districtId'));
+  const redirectTo = normalizeText(formData.get('redirectTo')) || `/dashboard/admin/services/${serviceId}/edit`;
+  const nextIsActive = normalizeText(formData.get('nextIsActive')) === 'true';
+
+  if (!serviceId || !districtId) {
+    redirect(withStatusMessage(redirectTo, 'error', 'Service and district are required'));
+  }
+
+  await prisma.serviceDistrictFee.update({
+    where: {
+      serviceId_districtId: {
+        serviceId,
+        districtId,
+      },
+    },
+    data: {
+      isActive: nextIsActive,
+    },
+  });
+
+  revalidatePath('/dashboard/admin/services');
+  revalidatePath(`/dashboard/admin/services/${serviceId}`);
+  revalidatePath(`/dashboard/admin/services/${serviceId}/edit`);
+  revalidatePath('/dashboard/agent/new');
+  redirect(withStatusMessage(redirectTo, 'success', `District fee ${nextIsActive ? 'activated' : 'deactivated'} successfully`));
+}
+
+export async function markApplicationSettlementSettled(formData: FormData) {
+  const user = await getCurrentUser();
+
+  if (!user || user.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const settlementId = normalizeText(formData.get('settlementId'));
+  const redirectTo = normalizeText(formData.get('redirectTo')) || '/dashboard/admin/settlements';
+  const payoutMethod = parsePayoutMethod(formData.get('payoutMethod'));
+  const payoutReference = normalizeText(formData.get('payoutReference')) || null;
+  const settlementNote = normalizeText(formData.get('settlementNote')) || null;
+
+  if (!settlementId) {
+    redirect(withStatusMessage(redirectTo, 'error', 'Settlement record was not found'));
+  }
+
+  if (!payoutMethod) {
+    redirect(withStatusMessage(redirectTo, 'error', 'Select a payout method before marking settlement as paid'));
+  }
+
+  const settlement = await prisma.applicationSettlement.findUnique({
+    where: {
+      id: settlementId,
+    },
+    select: {
+      id: true,
+      status: true,
+    },
+  });
+
+  if (!settlement) {
+    redirect(withStatusMessage(redirectTo, 'error', 'Settlement record was not found'));
+  }
+
+  if (settlement.status !== 'EARNED') {
+    redirect(withStatusMessage(redirectTo, 'error', 'Only earned processor settlements can be marked as settled'));
+  }
+
+  await prisma.applicationSettlement.update({
+    where: {
+      id: settlementId,
+    },
+    data: {
+      status: 'SETTLED',
+      settledAt: new Date(),
+      settledByAdminId: user.id,
+      payoutMethod,
+      payoutReference,
+      settlementNote,
+    },
+  });
+
+  revalidatePath('/dashboard/admin/settlements');
+  revalidatePath('/dashboard/processor/earnings');
+  redirect(withStatusMessage(redirectTo, 'success', 'Settlement marked as paid manually'));
+}
+
+export async function updateGlobalSettlementSplit(formData: FormData) {
+  const user = await getCurrentUser();
+
+  if (!user || user.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const redirectTo = normalizeText(formData.get('redirectTo')) || '/dashboard/admin/settings';
+  const adminPercent = parseFee(formData.get('adminPercent'), 100);
+  const processorPercent = parseFee(formData.get('processorPercent'), 0);
+  const agentPercent = parseFee(formData.get('agentPercent'), 0);
+
+  if (!validatePercentageSplit(adminPercent, processorPercent, agentPercent)) {
+    redirect(withStatusMessage(redirectTo, 'error', 'Global split percentages must total 100%.'));
+  }
+
+  try {
+    await updateGlobalFeeSplitPercentages({
+      adminPercent,
+      processorPercent,
+      agentPercent,
+    });
+  } catch (error) {
+    redirect(withStatusMessage(redirectTo, 'error', error instanceof Error ? error.message : 'Unable to update global settlement split'));
+  }
+
+  revalidatePath('/dashboard/admin/settings');
+  revalidatePath('/dashboard/admin/services');
+  redirect(withStatusMessage(redirectTo, 'success', 'Global settlement split updated successfully'));
 }
 
 export async function toggleAdminServiceStatus(formData: FormData) {
@@ -1434,6 +1674,83 @@ export async function updateInternalUser(formData: FormData) {
   revalidatePath('/dashboard/admin/users');
   revalidatePath(`/dashboard/admin/users/${userId}/edit`);
   redirect(withStatusMessage(redirectTo, 'success', 'Internal user details updated successfully'));
+}
+
+export async function updateCyberAgentServiceAccess(formData: FormData) {
+  const currentUser = await getCurrentUser();
+
+  if (!currentUser || currentUser.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const userId = String(formData.get('userId') ?? '').trim();
+  const redirectTo = String(formData.get('redirectTo') ?? `/dashboard/admin/users/${userId}/edit`).trim() || `/dashboard/admin/users/${userId}/edit`;
+  const selectedServiceIds = Array.from(new Set(formData.getAll('serviceIds').map((value) => String(value).trim()).filter(Boolean)));
+
+  if (!userId) {
+    redirect(withStatusMessage('/dashboard/admin/users', 'error', 'Selected internal user was not found'));
+  }
+
+  const targetUser = await prisma.user.findUnique({
+    where: {
+      id: userId,
+    },
+    select: {
+      id: true,
+      name: true,
+      role: true,
+    },
+  });
+
+  if (!targetUser || targetUser.role !== 'CYBER_AGENT') {
+    redirect(withStatusMessage('/dashboard/admin/users', 'error', 'Selected cyber agent was not found'));
+  }
+
+  const validServices = selectedServiceIds.length
+    ? await prisma.service.findMany({
+        where: {
+          id: {
+            in: selectedServiceIds,
+          },
+        },
+        select: {
+          id: true,
+        },
+      })
+    : [];
+
+  if (validServices.length !== selectedServiceIds.length) {
+    redirect(withStatusMessage(redirectTo, 'error', 'One or more selected services were not found'));
+  }
+
+  try {
+    await prisma.$transaction(async (transaction) => {
+      await transaction.agentServiceAccess.deleteMany({
+        where: {
+          userId,
+        },
+      });
+
+      if (selectedServiceIds.length > 0) {
+        await transaction.agentServiceAccess.createMany({
+          data: selectedServiceIds.map((serviceId) => ({
+            userId,
+            serviceId,
+            grantedById: currentUser.id,
+          })),
+        });
+      }
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to update service access';
+    redirect(withStatusMessage(redirectTo, 'error', message));
+  }
+
+  revalidatePath('/dashboard/admin');
+  revalidatePath('/dashboard/admin/users');
+  revalidatePath(`/dashboard/admin/users/${userId}/edit`);
+  revalidatePath('/dashboard/agent/new');
+  redirect(withStatusMessage(redirectTo, 'success', `${targetUser.name} service access updated successfully`));
 }
 
 export async function resetInternalUserPassword(formData: FormData) {
