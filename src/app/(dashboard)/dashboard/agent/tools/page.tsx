@@ -1,4 +1,4 @@
-import { CreditCard, FileImage, FileSearch, FileText, QrCode, ScrollText, Send, Sparkles, Wrench } from 'lucide-react';
+import { CreditCard, FileImage, FileSearch, FileText, Layers, QrCode, ScrollText, Send, Sparkles, Wrench } from 'lucide-react';
 import { ToolPageShell } from '@/components/dashboard/agent/tool-page-shell';
 import { UtilityToolCard } from '@/components/dashboard/agent/utility-tool-card';
 
@@ -22,6 +22,12 @@ export default function CyberAgentToolsPage() {
             </span>
           </div>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <UtilityToolCard
+              title="PDF & Document Merger"
+              description="Combine multiple PDF files and scanned images into a single ordered PDF file with 100% browser privacy."
+              href="/dashboard/agent/tools/pdf-merge"
+              icon={Layers}
+            />
             <UtilityToolCard
               title="PDF Compression & Optimizer"
               description="Compress PDF documents and scanned pages to meet portal upload limits (250 KB / 500 KB) with 100% browser privacy."
