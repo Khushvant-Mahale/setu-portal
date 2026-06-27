@@ -21,11 +21,13 @@ enum ApplicationStatus {
   IN_PROCESS
   NEED_CORRECTION
   CORRECTED
+  DELIVERED_PENDING_REVIEW
   COMPLETED
   REJECTED
   WITHDRAWN
   UNASSIGNED
   ASSIGNED
+  DISPUTED
 }
 
 enum FieldType {
@@ -100,6 +102,7 @@ enum WalletTransactionSource {
   RAZORPAY_RECHARGE
   APPLICATION_SUBMISSION
   ADMIN_ADJUSTMENT
+  REFUND
 }
 
 enum WalletTransactionStatus {

@@ -10,9 +10,11 @@ const STATUS_CLASS: Record<ApplicationStatus, string> = {
   IN_PROCESS: 'border-violet-200 bg-violet-100 text-violet-700',
   NEED_CORRECTION: 'border-amber-200 bg-amber-100 text-amber-800',
   CORRECTED: 'border-cyan-200 bg-cyan-100 text-cyan-700',
+  DELIVERED_PENDING_REVIEW: 'border-sky-200 bg-sky-100 text-sky-800',
   COMPLETED: 'border-emerald-200 bg-emerald-100 text-emerald-700',
   REJECTED: 'border-rose-200 bg-rose-100 text-rose-700',
   WITHDRAWN: 'border-slate-400 bg-slate-200 text-slate-800',
+  DISPUTED: 'border-purple-200 bg-purple-100 text-purple-800',
 };
 
 type StatusPillProps = {

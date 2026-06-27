@@ -9,9 +9,11 @@ export const APPLICATION_STATUS_ORDER: ApplicationStatus[] = [
   'IN_PROCESS',
   'NEED_CORRECTION',
   'CORRECTED',
+  'DELIVERED_PENDING_REVIEW',
   'COMPLETED',
   'REJECTED',
   'WITHDRAWN',
+  'DISPUTED',
 ];
 
 export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
@@ -23,9 +25,11 @@ export const APPLICATION_STATUS_LABELS: Record<ApplicationStatus, string> = {
   IN_PROCESS: 'In Process',
   NEED_CORRECTION: 'Need Correction',
   CORRECTED: 'Corrected',
+  DELIVERED_PENDING_REVIEW: 'Delivered - Pending Review',
   COMPLETED: 'Completed',
   REJECTED: 'Rejected',
   WITHDRAWN: 'Withdrawn',
+  DISPUTED: 'Disputed',
 };
 
 export type ApplicationDisplayState =
@@ -36,9 +40,11 @@ export type ApplicationDisplayState =
   | 'IN_PROCESS'
   | 'NEED_CORRECTION'
   | 'CORRECTED'
+  | 'DELIVERED_PENDING_REVIEW'
   | 'COMPLETED'
   | 'REJECTED'
-  | 'WITHDRAWN';
+  | 'WITHDRAWN'
+  | 'DISPUTED';
 
 export const APPLICATION_DISPLAY_STATE_ORDER: ApplicationDisplayState[] = [
   'DRAFT',
@@ -48,9 +54,11 @@ export const APPLICATION_DISPLAY_STATE_ORDER: ApplicationDisplayState[] = [
   'IN_PROCESS',
   'NEED_CORRECTION',
   'CORRECTED',
+  'DELIVERED_PENDING_REVIEW',
   'COMPLETED',
   'REJECTED',
   'WITHDRAWN',
+  'DISPUTED',
 ];
 
 export const APPLICATION_DISPLAY_STATE_LABELS: Record<ApplicationDisplayState, string> = {
@@ -61,9 +69,11 @@ export const APPLICATION_DISPLAY_STATE_LABELS: Record<ApplicationDisplayState, s
   IN_PROCESS: 'In Process',
   NEED_CORRECTION: 'Need Correction',
   CORRECTED: 'Corrected',
+  DELIVERED_PENDING_REVIEW: 'Delivered - Pending Review',
   COMPLETED: 'Completed',
   REJECTED: 'Rejected',
   WITHDRAWN: 'Withdrawn',
+  DISPUTED: 'Disputed',
 };
 
 export function getApplicationDisplayState(status: ApplicationStatus, hasActiveAssignment: boolean): ApplicationDisplayState {

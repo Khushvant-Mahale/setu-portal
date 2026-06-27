@@ -111,3 +111,184 @@ export async function withdrawCyberAgentApplication(formData: FormData) {
   revalidatePath('/dashboard/processor/unassigned');
   redirect(`/dashboard/agent/applications/${applicationNo}`);
 }
+
+export async function approveAndReleaseFunds(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || (user.role !== 'CYBER_AGENT' && user.role !== 'USER')) {
+    redirect('/login');
+  }
+
+  const applicationNo = String(formData.get('applicationNo') ?? '').trim();
+  if (!applicationNo) {
+    redirect('/dashboard/agent/applications');
+  }
+
+  const application = await prisma.application.findFirst({
+    where: {
+      applicationNo,
+      OR: [{ submittedById: user.id }, { applicantId: user.id }],
+    },
+    include: {
+      assignments: {
+        where: { isActive: true },
+        select: { processorId: true },
+      },
+    },
+  });
+
+  if (!application) {
+    redirect('/dashboard/agent/applications');
+  }
+
+  if (application.currentStatus !== 'DELIVERED_PENDING_REVIEW') {
+    redirectWithApplicationError(applicationNo, 'Only delivered applications pending review can be approved.');
+  }
+
+  const processorId = application.assignments[0]?.processorId;
+
+  await prisma.$transaction(async (tx) => {
+    await tx.application.update({
+      where: { id: application.id },
+      data: {
+        currentStatus: 'COMPLETED',
+        completedAt: new Date(),
+        remarks: `Approved and funds released by ${user.name}`,
+      },
+    });
+
+    await tx.applicationSettlement.updateMany({
+      where: {
+        applicationId: application.id,
+        status: 'PENDING',
+      },
+      data: {
+        ...(processorId ? { processorId } : {}),
+        status: 'EARNED',
+      },
+    });
+
+    await tx.assignment.updateMany({
+      where: {
+        applicationId: application.id,
+        isActive: true,
+      },
+      data: {
+        isActive: false,
+        unassignedAt: new Date(),
+      },
+    });
+
+    await tx.applicationStatusLog.create({
+      data: {
+        applicationId: application.id,
+        fromStatus: 'DELIVERED_PENDING_REVIEW',
+        toStatus: 'COMPLETED',
+        changedById: user.id,
+        note: 'Application delivery approved by agent. Escrow funds released to processor.',
+      },
+    });
+  });
+
+  if (processorId) {
+    await createApplicationNotification({
+      userId: processorId,
+      role: 'PROCESSOR',
+      title: 'Delivery Approved & Earnings Credited',
+      message: `Delivery for ${applicationNo} was approved. Earnings have been credited to your settlement balance.`,
+      type: 'application_completed',
+      applicationId: application.id,
+      applicationNo,
+    });
+  }
+
+  revalidatePath('/dashboard/agent');
+  revalidatePath('/dashboard/user');
+  revalidatePath('/dashboard/agent/applications');
+  revalidatePath(`/dashboard/agent/applications/${applicationNo}`);
+  revalidatePath(`/dashboard/user/applications/${applicationNo}`);
+  revalidatePath('/dashboard/processor/assigned');
+  redirect(user.role === 'CYBER_AGENT' ? `/dashboard/agent/applications/${applicationNo}` : `/dashboard/user/applications/${applicationNo}`);
+}
+
+export async function requestApplicationRevision(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || (user.role !== 'CYBER_AGENT' && user.role !== 'USER')) {
+    redirect('/login');
+  }
+
+  const applicationNo = String(formData.get('applicationNo') ?? '').trim();
+  const reason = normalizeReason(formData.get('reason'));
+
+  if (!applicationNo) {
+    redirect('/dashboard/agent/applications');
+  }
+
+  if (!reason) {
+    redirectWithApplicationError(applicationNo, 'Please enter specific revision instructions of at least 5 characters.');
+  }
+
+  const application = await prisma.application.findFirst({
+    where: {
+      applicationNo,
+      OR: [{ submittedById: user.id }, { applicantId: user.id }],
+    },
+    include: {
+      assignments: {
+        where: { isActive: true },
+        select: { processorId: true },
+      },
+    },
+  });
+
+  if (!application) {
+    redirect('/dashboard/agent/applications');
+  }
+
+  if (application.currentStatus !== 'DELIVERED_PENDING_REVIEW') {
+    redirectWithApplicationError(applicationNo, 'Revision can only be requested for delivered applications pending review.');
+  }
+
+  const processorId = application.assignments[0]?.processorId;
+
+  await prisma.$transaction(async (tx) => {
+    await tx.application.update({
+      where: { id: application.id },
+      data: {
+        currentStatus: 'NEED_CORRECTION',
+        correctionRemark: reason,
+        correctionRequestedAt: new Date(),
+        correctionRespondedAt: null,
+      },
+    });
+
+    await tx.applicationStatusLog.create({
+      data: {
+        applicationId: application.id,
+        fromStatus: 'DELIVERED_PENDING_REVIEW',
+        toStatus: 'NEED_CORRECTION',
+        changedById: user.id,
+        note: `Revision requested by agent. Notes: ${reason}`,
+      },
+    });
+  });
+
+  if (processorId) {
+    await createApplicationNotification({
+      userId: processorId,
+      role: 'PROCESSOR',
+      title: 'Revision Requested on Delivery',
+      message: `Revision requested for ${applicationNo}. Notes: ${reason}`,
+      type: 'application_correction_requested',
+      applicationId: application.id,
+      applicationNo,
+    });
+  }
+
+  revalidatePath('/dashboard/agent');
+  revalidatePath('/dashboard/user');
+  revalidatePath('/dashboard/agent/applications');
+  revalidatePath(`/dashboard/agent/applications/${applicationNo}`);
+  revalidatePath(`/dashboard/user/applications/${applicationNo}`);
+  revalidatePath('/dashboard/processor/assigned');
+  redirect(user.role === 'CYBER_AGENT' ? `/dashboard/agent/applications/${applicationNo}` : `/dashboard/user/applications/${applicationNo}`);
+}

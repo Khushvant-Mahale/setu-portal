@@ -1001,6 +1001,109 @@ export async function markApplicationSettlementSettled(formData: FormData) {
   redirect(withStatusMessage(redirectTo, 'success', 'Settlement marked as paid manually'));
 }
 
+export async function resolveAdminDispute(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const settlementId = normalizeText(formData.get('settlementId'));
+  const resolution = normalizeText(formData.get('resolution')); // 'REFUND_AGENT' | 'PAYOUT_PROCESSOR'
+  const note = normalizeText(formData.get('note')) || 'Admin arbitration resolution';
+  const redirectTo = normalizeText(formData.get('redirectTo')) || '/dashboard/admin/settlements';
+
+  if (!settlementId || !resolution) {
+    redirect(withStatusMessage(redirectTo, 'error', 'Settlement and resolution action are required'));
+  }
+
+  const settlement = await prisma.applicationSettlement.findUnique({
+    where: { id: settlementId },
+    include: {
+      application: {
+        select: {
+          id: true,
+          applicationNo: true,
+        },
+      },
+    },
+  });
+
+  if (!settlement) {
+    redirect(withStatusMessage(redirectTo, 'error', 'Settlement record not found'));
+  }
+
+  if (resolution === 'REFUND_AGENT') {
+    await prisma.$transaction(async (tx) => {
+      await tx.applicationSettlement.update({
+        where: { id: settlementId },
+        data: {
+          status: 'CANCELLED',
+          settlementNote: `Dispute refunded to agent. Note: ${note}`,
+          settledByAdminId: user.id,
+        },
+      });
+
+      await tx.application.update({
+        where: { id: settlement.applicationId },
+        data: {
+          currentStatus: 'REJECTED',
+          remarks: `Dispute resolved by admin: Refunded to Agent. ${note}`,
+        },
+      });
+
+      await tx.agentWallet.upsert({
+        where: { agentId: settlement.agentId },
+        update: {
+          balance: { increment: settlement.totalServiceFee },
+        },
+        create: {
+          agentId: settlement.agentId,
+          balance: settlement.totalServiceFee,
+        },
+      });
+
+      const wallet = await tx.agentWallet.findUniqueOrThrow({ where: { agentId: settlement.agentId } });
+
+      await tx.walletTransaction.create({
+        data: {
+          walletId: wallet.id,
+          agentId: settlement.agentId,
+          applicationId: settlement.applicationId,
+          type: 'CREDIT',
+          source: 'REFUND',
+          amount: settlement.totalServiceFee,
+          status: 'SUCCESS',
+          description: `Dispute refund for application ${settlement.application.applicationNo}`,
+        },
+      });
+    });
+  } else if (resolution === 'PAYOUT_PROCESSOR') {
+    await prisma.$transaction(async (tx) => {
+      await tx.applicationSettlement.update({
+        where: { id: settlementId },
+        data: {
+          status: 'EARNED',
+          settlementNote: `Dispute payout forced to processor. Note: ${note}`,
+          settledByAdminId: user.id,
+        },
+      });
+
+      await tx.application.update({
+        where: { id: settlement.applicationId },
+        data: {
+          currentStatus: 'COMPLETED',
+          completedAt: new Date(),
+          remarks: `Dispute resolved by admin: Processor Payout. ${note}`,
+        },
+      });
+    });
+  }
+
+  revalidatePath('/dashboard/admin/settlements');
+  revalidatePath('/dashboard/processor/earnings');
+  redirect(withStatusMessage(redirectTo, 'success', `Dispute resolved via ${resolution === 'REFUND_AGENT' ? 'Agent Refund' : 'Processor Payout'}`));
+}
+
 export async function updateGlobalSettlementSplit(formData: FormData) {
   const user = await getCurrentUser();
 

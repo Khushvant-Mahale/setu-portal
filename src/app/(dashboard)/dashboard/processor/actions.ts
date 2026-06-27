@@ -8,7 +8,7 @@ import { isUploadedFile, persistUploadFile, validateDocumentFiles } from '@/lib/
 import { createApplicationNotification } from '@/lib/notifications';
 import { prisma } from '@/lib/prisma';
 
-const TARGET_STATUSES: ApplicationStatus[] = ['UNDER_REVIEW', 'IN_PROCESS', 'NEED_CORRECTION', 'COMPLETED', 'REJECTED'];
+const TARGET_STATUSES: ApplicationStatus[] = ['UNDER_REVIEW', 'IN_PROCESS', 'NEED_CORRECTION', 'DELIVERED_PENDING_REVIEW', 'COMPLETED', 'REJECTED'];
 
 const ACTIVE_PROCESSOR_STATUSES: ApplicationStatus[] = [
   'SUBMITTED',
@@ -18,8 +18,9 @@ const ACTIVE_PROCESSOR_STATUSES: ApplicationStatus[] = [
   'IN_PROCESS',
   'NEED_CORRECTION',
   'CORRECTED',
+  'DELIVERED_PENDING_REVIEW',
 ];
-const PROCESSOR_REVIEW_TARGETS: ApplicationStatus[] = ['UNDER_REVIEW', 'IN_PROCESS', 'NEED_CORRECTION', 'COMPLETED', 'REJECTED'];
+const PROCESSOR_REVIEW_TARGETS: ApplicationStatus[] = ['UNDER_REVIEW', 'IN_PROCESS', 'NEED_CORRECTION', 'DELIVERED_PENDING_REVIEW', 'COMPLETED', 'REJECTED'];
 
 const ALLOWED_TRANSITIONS: Record<ApplicationStatus, ApplicationStatus[]> = {
   DRAFT: [],
@@ -30,9 +31,11 @@ const ALLOWED_TRANSITIONS: Record<ApplicationStatus, ApplicationStatus[]> = {
   IN_PROCESS: PROCESSOR_REVIEW_TARGETS,
   NEED_CORRECTION: PROCESSOR_REVIEW_TARGETS,
   CORRECTED: PROCESSOR_REVIEW_TARGETS,
+  DELIVERED_PENDING_REVIEW: ['COMPLETED', 'NEED_CORRECTION', 'DISPUTED'],
   COMPLETED: [],
   REJECTED: [],
   WITHDRAWN: [],
+  DISPUTED: ['COMPLETED', 'REJECTED'],
 };
 
 function parseTargetStatus(value: string) {
@@ -379,7 +382,7 @@ export async function updateProcessorApplication(formData: FormData) {
       (message) => buildProcessorErrorRedirect(applicationNo, decodeURIComponent(message.replace(/\+/g, ' '))),
     );
 
-    if (targetStatus === 'COMPLETED' && fallbackFiles.length === 0) {
+    if ((targetStatus === 'COMPLETED' || targetStatus === 'DELIVERED_PENDING_REVIEW') && fallbackFiles.length === 0) {
       const hasExistingFinal = await prisma.document.count({
         where: {
           applicationId: application.id,
@@ -388,7 +391,7 @@ export async function updateProcessorApplication(formData: FormData) {
       });
 
       if (hasExistingFinal === 0) {
-        buildProcessorErrorRedirect(applicationNo, 'Upload a final output document before marking the application as completed.');
+        buildProcessorErrorRedirect(applicationNo, 'Upload a final output document before delivering the application for review.');
       }
     }
 
@@ -405,7 +408,8 @@ export async function updateProcessorApplication(formData: FormData) {
     }
   }
 
-  const isTerminalStatus = targetStatus === 'COMPLETED' || targetStatus === 'REJECTED';
+  const effectiveStatusToSave = targetStatus === 'COMPLETED' ? 'DELIVERED_PENDING_REVIEW' : targetStatus;
+  const isTerminalStatus = (effectiveStatusToSave as ApplicationStatus) === 'COMPLETED' || effectiveStatusToSave === 'REJECTED';
 
   await prisma.$transaction(async (transaction) => {
     if (uploadedDocumentsPayload.length > 0) {
@@ -419,18 +423,19 @@ export async function updateProcessorApplication(formData: FormData) {
         id: application.id,
       },
       data: {
-        currentStatus: targetStatus,
+        currentStatus: effectiveStatusToSave,
         officialApplicationId: officialApplicationIdInput || application.officialApplicationId,
         remarks: remarks || application.remarks,
         correctionRemark:
-          targetStatus === 'NEED_CORRECTION'
+          effectiveStatusToSave === 'NEED_CORRECTION'
             ? remarks
             : isTerminalStatus
               ? null
               : application.correctionRemark,
-        correctionRequestedAt: targetStatus === 'NEED_CORRECTION' ? new Date() : isTerminalStatus ? null : application.correctionRequestedAt,
-        correctionRespondedAt: targetStatus === 'NEED_CORRECTION' ? null : isTerminalStatus ? null : application.correctionRespondedAt,
-        completedAt: targetStatus === 'COMPLETED' ? new Date() : application.completedAt,
+        correctionRequestedAt: effectiveStatusToSave === 'NEED_CORRECTION' ? new Date() : isTerminalStatus ? null : application.correctionRequestedAt,
+        correctionRespondedAt: effectiveStatusToSave === 'NEED_CORRECTION' ? null : isTerminalStatus ? null : application.correctionRespondedAt,
+        completedAt: (effectiveStatusToSave as ApplicationStatus) === 'COMPLETED' ? new Date() : application.completedAt,
+        updatedAt: new Date(),
       },
     });
 
@@ -448,26 +453,13 @@ export async function updateProcessorApplication(formData: FormData) {
       });
     }
 
-    if (targetStatus === 'COMPLETED') {
-      await transaction.applicationSettlement.updateMany({
-        where: {
-          applicationId: application.id,
-          status: 'PENDING',
-        },
-        data: {
-          processorId: user.id,
-          status: 'EARNED',
-        },
-      });
-    }
-
     await transaction.applicationStatusLog.create({
       data: {
         applicationId: application.id,
         fromStatus: application.currentStatus,
-        toStatus: targetStatus,
+        toStatus: effectiveStatusToSave,
         changedById: user.id,
-        note: remarks || `Updated by processor: ${targetStatus.replace(/_/g, ' ')}`,
+        note: remarks || `Updated by processor: ${effectiveStatusToSave.replace(/_/g, ' ')}`,
       },
     });
   });
