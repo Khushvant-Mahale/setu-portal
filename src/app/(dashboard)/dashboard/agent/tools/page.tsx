@@ -23,6 +23,12 @@ export default function CyberAgentToolsPage() {
           </div>
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             <UtilityToolCard
+              title="PDF ↔ Image Converter"
+              description="Convert multiple images into a combined PDF document or extract standalone high-res images from any PDF."
+              href="/dashboard/agent/tools/pdf-image-convert"
+              icon={FileImage}
+            />
+            <UtilityToolCard
               title="PDF & Document Merger"
               description="Combine multiple PDF files and scanned images into a single ordered PDF file with 100% browser privacy."
               href="/dashboard/agent/tools/pdf-merge"
