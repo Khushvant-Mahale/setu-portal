@@ -295,7 +295,12 @@ export function ImageCompressTool() {
           </div>
 
           {isPdf ? (
-            <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-3 text-sm text-amber-800">PDF compression coming soon.</div>
+            <div className="rounded-xl border border-sky-300 bg-sky-50 px-4 py-3.5 text-sm text-sky-900 flex items-center justify-between gap-3">
+              <span>📄 Dedicated PDF stream compression is now live!</span>
+              <a href="/dashboard/agent/tools/pdf-compress" className="rounded-lg bg-[#0b3b82] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0d4a9b]">
+                Open PDF Compressor
+              </a>
+            </div>
           ) : (
             <>
               <div className="grid gap-3 sm:grid-cols-2">
