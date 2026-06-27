@@ -370,6 +370,7 @@ model Application {
   applicantId           String
   submittedById         String?
   customerProfileId     String?
+  district              String?
   currentStatus         ApplicationStatus @default(DRAFT)
   assignedAt            DateTime?
   completedAt           DateTime?
@@ -404,6 +405,7 @@ model Application {
   
 
   @@index([serviceId, currentStatus])
+  @@index([district, currentStatus])
   @@index([applicantId, createdAt])
   @@index([customerProfileId, createdAt])
 }

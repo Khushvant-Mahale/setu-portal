@@ -20,6 +20,14 @@ export async function getMasterDataSummary() {
   };
 }
 
+export const DEFAULT_MAHARASHTRA_DISTRICTS = [
+  'Ahilyanagar', 'Akola', 'Amravati', 'Beed', 'Bhandara', 'Buldhana', 'Chandrapur',
+  'Chhatrapati Sambhajinagar', 'Dharashiv', 'Dhule', 'Gadchiroli', 'Gondia', 'Hingoli',
+  'Jalgaon', 'Jalna', 'Kolhapur', 'Latur', 'Mumbai City', 'Mumbai Suburban', 'Nagpur',
+  'Nanded', 'Nandurbar', 'Nashik', 'Palghar', 'Parbhani', 'Pune', 'Raigad', 'Ratnagiri',
+  'Sangli', 'Satara', 'Sindhudurg', 'Solapur', 'Thane', 'Wardha', 'Washim', 'Yavatmal'
+];
+
 export async function getActiveDistricts() {
   return prisma.masterDistrict.findMany({
     where: {
@@ -35,6 +43,19 @@ export async function getActiveDistricts() {
       nameEn: 'asc',
     },
   });
+}
+
+export async function getAllDistrictsForSelection(): Promise<string[]> {
+  try {
+    const dbDistricts = await getActiveDistricts();
+    if (dbDistricts.length > 0) {
+      return dbDistricts.map((d) => d.nameEn);
+    }
+  } catch {
+    // Fallback if DB query fails
+  }
+
+  return DEFAULT_MAHARASHTRA_DISTRICTS;
 }
 
 export async function getActiveTalukas(filters: { districtId?: string; districtName?: string }) {

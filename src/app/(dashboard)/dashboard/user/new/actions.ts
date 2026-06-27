@@ -49,6 +49,7 @@ export async function createUserApplication(formData: FormData) {
 
   const serviceId = String(formData.get('serviceId') ?? '');
   const applicationNo = String(formData.get('applicationNo') ?? '').trim();
+  const processingDistrict = String(formData.get('processingDistrict') ?? formData.get('district') ?? '').trim();
   const submitMode = String(formData.get('submitMode') ?? 'DRAFT');
 
   if (!serviceId) {
@@ -271,12 +272,14 @@ export async function createUserApplication(formData: FormData) {
     validateDocumentFiles(documentRule, files, buildErrorRedirect);
   }
 
+  const effectiveDistrict = processingDistrict || user.district || null;
   const persistedApplication = targetApplication
     ? await prisma.application.update({
         where: {
           id: targetApplication.id,
         },
         data: {
+          district: effectiveDistrict,
           currentStatus: toStatus,
           remarks:
             toStatus === 'CORRECTED'
@@ -294,6 +297,7 @@ export async function createUserApplication(formData: FormData) {
           applicationNo: effectiveApplicationNo,
           serviceId: service.id,
           applicantId: user.id,
+          district: effectiveDistrict,
           currentStatus: toStatus,
           remarks: `Created by citizen ${user.name}`,
           correctionRespondedAt: toStatus === 'CORRECTED' ? new Date() : null,

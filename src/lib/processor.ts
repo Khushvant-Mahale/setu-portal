@@ -12,6 +12,7 @@ type ProcessorFilters = {
 };
 
 type ProcessorUnassignedFilters = {
+  processorId?: string;
   serviceId?: string;
   applicationNo?: string;
 };
@@ -50,7 +51,7 @@ function processorAssignedWhere(processorId: string): Prisma.ApplicationWhereInp
   };
 }
 
-function processorUnassignedWhere(): Prisma.ApplicationWhereInput {
+function processorUnassignedWhere(district?: string | null): Prisma.ApplicationWhereInput {
   return {
     currentStatus: 'SUBMITTED',
     assignments: {
@@ -58,12 +59,30 @@ function processorUnassignedWhere(): Prisma.ApplicationWhereInput {
         isActive: true,
       },
     },
+    ...(district
+      ? {
+          OR: [
+            { district: { equals: district, mode: 'insensitive' } },
+            { submittedBy: { district: { equals: district, mode: 'insensitive' } } },
+          ],
+        }
+      : {}),
   };
 }
 
 export async function getProcessorUnassignedApplications(filters: ProcessorUnassignedFilters) {
+  let processorDistrict: string | null = null;
+
+  if (filters.processorId) {
+    const procUser = await prisma.user.findUnique({
+      where: { id: filters.processorId },
+      select: { district: true },
+    });
+    processorDistrict = procUser?.district ?? null;
+  }
+
   const where: Prisma.ApplicationWhereInput = {
-    ...processorUnassignedWhere(),
+    ...processorUnassignedWhere(processorDistrict),
     ...(filters.serviceId ? { serviceId: filters.serviceId } : {}),
     ...(filters.applicationNo
       ? {
@@ -108,7 +127,7 @@ export async function getProcessorUnassignedApplications(filters: ProcessorUnass
       },
     }),
     prisma.application.count({
-      where: processorUnassignedWhere(),
+      where: processorUnassignedWhere(processorDistrict),
     }),
   ]);
 

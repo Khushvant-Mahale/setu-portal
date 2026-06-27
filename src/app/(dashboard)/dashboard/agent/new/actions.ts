@@ -86,6 +86,7 @@ export async function createCyberAgentApplication(formData: FormData) {
   const serviceId = String(formData.get('serviceId') ?? '');
   const applicationNo = String(formData.get('applicationNo') ?? '').trim();
   const customerProfileId = String(formData.get('customerProfileId') ?? '').trim();
+  const processingDistrict = String(formData.get('processingDistrict') ?? formData.get('district') ?? '').trim();
   let customerName = String(formData.get('customerName') ?? '').trim();
   let customerPhoneRaw = String(formData.get('customerPhone') ?? '');
   const submitMode = String(formData.get('submitMode') ?? 'DRAFT');
@@ -422,6 +423,7 @@ export async function createCyberAgentApplication(formData: FormData) {
   }
 
   const persistedApplication = await prisma.$transaction(async (tx) => {
+    const effectiveDistrict = processingDistrict || user.district || selectedCustomerProfile?.district || null;
     const savedApplication = targetApplication
       ? await tx.application.update({
           where: {
@@ -430,6 +432,7 @@ export async function createCyberAgentApplication(formData: FormData) {
           data: {
             applicantId: customer.id,
             customerProfileId: selectedCustomerProfile?.id ?? targetApplication.customerProfileId,
+            district: effectiveDistrict,
             currentStatus: toStatus,
             amountCharged: amountCharged === null ? null : new Prisma.Decimal(amountCharged),
             amountPaid: new Prisma.Decimal(nextAmountPaid),
@@ -455,6 +458,7 @@ export async function createCyberAgentApplication(formData: FormData) {
             applicantId: customer.id,
             submittedById: user.id,
             customerProfileId: selectedCustomerProfile?.id ?? null,
+            district: effectiveDistrict,
             currentStatus: toStatus,
             amountCharged: amountCharged === null ? null : new Prisma.Decimal(amountCharged),
             amountPaid: new Prisma.Decimal(nextAmountPaid),

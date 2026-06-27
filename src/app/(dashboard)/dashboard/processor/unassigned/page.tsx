@@ -41,6 +41,7 @@ export default async function ProcessorUnassignedPage({ searchParams }: Processo
   const errorMessage = firstValue(resolvedSearchParams?.error);
 
   const { applications, services, metrics } = await getProcessorUnassignedApplications({
+    processorId: user.id,
     serviceId: selectedServiceId,
     applicationNo: selectedApplicationNo,
   });

@@ -10,6 +10,7 @@ import { ServiceSelector } from '@/components/dashboard/agent/service-selector';
 import { getCurrentUser } from '@/lib/auth';
 import { decimalToNumber, getAgentServices, getCyberAgentApplicationDetail } from '@/lib/cyber-agent';
 import { getOrCreateAgentWallet, getDistrictAwareServiceFee } from '@/lib/agent-wallet';
+import { getAllDistrictsForSelection } from '@/lib/master-data';
 import { MAX_UPLOAD_SIZE_MB } from '@/lib/upload-constants';
 
 type NewPageProps = {
@@ -40,7 +41,11 @@ export default async function NewCyberAgentApplicationPage({ searchParams }: New
     redirect('/login');
   }
 
-  const [services, wallet] = await Promise.all([getAgentServices(user.id), getOrCreateAgentWallet(user.id)]);
+  const [services, wallet, availableDistricts] = await Promise.all([
+    getAgentServices(user.id),
+    getOrCreateAgentWallet(user.id),
+    getAllDistrictsForSelection(),
+  ]);
   const editingApplicationNo = resolvedSearchParams?.applicationNo;
   const editingApplication = editingApplicationNo ? await getCyberAgentApplicationDetail(user.id, editingApplicationNo) : null;
   const isEditingDraft = Boolean(editingApplication && editingApplication.currentStatus === 'DRAFT');
@@ -78,6 +83,7 @@ export default async function NewCyberAgentApplicationPage({ searchParams }: New
 
   const customerNameValue = editingApplication?.applicant.name ?? '';
   const customerPhoneValue = editingApplication?.applicant.phone ?? '';
+  const defaultDistrictValue = editingApplication?.district ?? user.district ?? editingApplication?.customerProfile?.district ?? availableDistricts[0] ?? 'Dhule';
   const errorMessage = formatActionError(resolvedSearchParams?.error);
   const existingDocumentRuleIds = new Set(
     (editingApplication?.documents ?? [])
@@ -177,6 +183,25 @@ export default async function NewCyberAgentApplicationPage({ searchParams }: New
                     className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
                     placeholder="9876543210"
                   />
+                </label>
+
+                <label className="text-xs text-slate-700 md:col-span-2">
+                  <span className="mb-1 block uppercase tracking-[0.08em] font-semibold text-blue-900">
+                    Target Processing District / अर्ज प्रक्रिया जिल्हा <span className="text-red-600">*</span>
+                  </span>
+                  <select
+                    name="processingDistrict"
+                    required
+                    defaultValue={defaultDistrictValue}
+                    className="w-full rounded-lg border border-blue-300 bg-blue-50/60 px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 font-medium"
+                  >
+                    {availableDistricts.map((dist) => (
+                      <option key={dist} value={dist}>
+                        {dist}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mt-1 text-[11px] text-slate-500">Applications will be assigned and routed exclusively to verified processors operating within this district.</p>
                 </label>
               </section>
 

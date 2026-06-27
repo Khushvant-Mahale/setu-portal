@@ -7,6 +7,7 @@ import { ServiceSelector } from '@/components/dashboard/agent/service-selector';
 import { createUserApplication } from '@/app/(dashboard)/dashboard/user/new/actions';
 import { getCurrentUser } from '@/lib/auth';
 import { getUserApplicationDetail, getUserServices } from '@/lib/user';
+import { getAllDistrictsForSelection } from '@/lib/master-data';
 import { MAX_UPLOAD_SIZE_MB } from '@/lib/upload-constants';
 
 type NewPageProps = {
@@ -37,7 +38,10 @@ export default async function NewUserApplicationPage({ searchParams }: NewPagePr
     redirect('/login');
   }
 
-  const services = await getUserServices();
+  const [services, availableDistricts] = await Promise.all([
+    getUserServices(),
+    getAllDistrictsForSelection(),
+  ]);
   const editingApplicationNo = resolvedSearchParams?.applicationNo;
   const editingApplication = editingApplicationNo ? await getUserApplicationDetail(user.id, editingApplicationNo) : null;
   const isEditingDraft = Boolean(editingApplication && editingApplication.currentStatus === 'DRAFT');
@@ -59,6 +63,7 @@ export default async function NewUserApplicationPage({ searchParams }: NewPagePr
     }) ?? [];
 
   const fieldValueMap = Object.fromEntries(fieldValueEntries);
+  const defaultDistrictValue = editingApplication?.district ?? user.district ?? availableDistricts[0] ?? 'Dhule';
   const errorMessage = formatActionError(resolvedSearchParams?.error);
   const existingDocumentRuleIds = new Set(
     (editingApplication?.documents ?? [])
@@ -133,7 +138,7 @@ export default async function NewUserApplicationPage({ searchParams }: NewPagePr
           {isEditableApplication ? <input type="hidden" name="applicationNo" value={editingApplicationNo} /> : null}
 
           <section className="rounded-2xl border border-white/10 bg-white/5 p-4">
-            <p className="text-sm font-semibold text-slate-100">Applicant</p>
+            <p className="text-sm font-semibold text-slate-100">Applicant Details & District Routing</p>
             <dl className="mt-3 grid gap-3 md:grid-cols-2">
               <div className="rounded-xl border border-white/10 bg-slate-950/50 px-3 py-2">
                 <dt className="text-[11px] uppercase tracking-[0.08em] text-slate-400">Name</dt>
@@ -142,6 +147,24 @@ export default async function NewUserApplicationPage({ searchParams }: NewPagePr
               <div className="rounded-xl border border-white/10 bg-slate-950/50 px-3 py-2">
                 <dt className="text-[11px] uppercase tracking-[0.08em] text-slate-400">Mobile</dt>
                 <dd className="mt-1 text-sm text-slate-100">{user.phone ?? 'Not available'}</dd>
+              </div>
+              <div className="md:col-span-2 rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3">
+                <label className="block text-xs font-semibold text-emerald-300 uppercase tracking-[0.08em]">
+                  Target Processing District / अर्ज प्रक्रिया जिल्हा <span className="text-red-400">*</span>
+                </label>
+                <select
+                  name="processingDistrict"
+                  required
+                  defaultValue={defaultDistrictValue}
+                  className="mt-1.5 w-full rounded-lg border border-white/20 bg-slate-900 px-3 py-2 text-sm text-white outline-none focus:border-emerald-400 font-medium"
+                >
+                  {availableDistricts.map((dist) => (
+                    <option key={dist} value={dist}>
+                      {dist}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1 text-[11px] text-slate-400">Your application will be routed to verified processors assigned to this district.</p>
               </div>
             </dl>
           </section>

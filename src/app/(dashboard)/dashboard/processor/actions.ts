@@ -71,13 +71,26 @@ export async function claimProcessorApplication(formData: FormData) {
     select: {
       id: true,
       applicationNo: true,
+      district: true,
       currentStatus: true,
       assignedAt: true,
+      submittedBy: {
+        select: {
+          district: true,
+        },
+      },
     },
   });
 
   if (!application) {
     buildUnassignedErrorRedirect('Application not found.');
+  }
+
+  if (user.district) {
+    const appDistrict = application.district ?? application.submittedBy?.district;
+    if (appDistrict && appDistrict.toLowerCase() !== user.district.toLowerCase()) {
+      buildUnassignedErrorRedirect(`This application belongs to district '${appDistrict}' and cannot be claimed by your account (${user.district}).`);
+    }
   }
 
   if (!['SUBMITTED', 'UNASSIGNED'].includes(application.currentStatus)) {
