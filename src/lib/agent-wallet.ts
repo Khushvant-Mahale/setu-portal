@@ -88,7 +88,7 @@ export async function updateGlobalFeeSplitPercentages(split: FeeSplitPercentages
     throw new Error('Global split percentages must be non-negative and total exactly 100%.');
   }
 
-  return prisma.feeSplitSetting.upsert({
+  const updatedSetting = await prisma.feeSplitSetting.upsert({
     where: {
       id: 'global',
     },
@@ -104,6 +104,53 @@ export async function updateGlobalFeeSplitPercentages(split: FeeSplitPercentages
       agentPercent: new Prisma.Decimal(split.agentPercent),
     },
   });
+
+  // Recalculate all unsettled ApplicationSettlement records (where settledAt is null) for services using global split
+  const unsettled = await prisma.applicationSettlement.findMany({
+    where: {
+      settledAt: null,
+    },
+    select: {
+      id: true,
+      totalServiceFee: true,
+      application: {
+        select: {
+          service: {
+            select: {
+              adminCut: true,
+              processorEarning: true,
+              agentMargin: true,
+            },
+          },
+        },
+      },
+    },
+  });
+
+  await Promise.all(
+    unsettled.map(async (settlement) => {
+      const service = settlement.application.service;
+      const configuredTotal = decimalToNumber(service.adminCut) + decimalToNumber(service.processorEarning) + decimalToNumber(service.agentMargin);
+      // Only recalculate if the service does not have a custom non-zero split
+      if (configuredTotal === 0) {
+        const totalFee = decimalToNumber(settlement.totalServiceFee);
+        const processorEarning = roundMoney((totalFee * split.processorPercent) / 100);
+        const agentMargin = roundMoney((totalFee * split.agentPercent) / 100);
+        const adminCut = roundMoney(totalFee - processorEarning - agentMargin);
+
+        await prisma.applicationSettlement.update({
+          where: { id: settlement.id },
+          data: {
+            adminCut: new Prisma.Decimal(adminCut),
+            processorEarning: new Prisma.Decimal(processorEarning),
+            agentMargin: new Prisma.Decimal(agentMargin),
+          },
+        });
+      }
+    }),
+  );
+
+  return updatedSetting;
 }
 
 function getRazorpayCredentials() {
