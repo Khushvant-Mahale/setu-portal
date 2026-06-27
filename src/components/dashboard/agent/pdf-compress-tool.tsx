@@ -18,7 +18,7 @@ function formatBytes(bytes: number) {
   return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-// 100% Spec-Compliant PDF 1.4 Binary Builder with Exact Xref Table
+// 100% Spec-Compliant PDF 1.4 Binary Builder with Exact Xref Table & 1:1 Aspect Ratio
 function createPdfFromImages(pageJpegs: Array<{ dataUrl: string; width: number; height: number }>): Blob {
   const encoder = new TextEncoder();
   const chunks: Uint8Array[] = [];
@@ -98,15 +98,14 @@ function createPdfFromImages(pageJpegs: Array<{ dataUrl: string; width: number; 
 
 export function PdfCompressTool() {
   const [files, setFiles] = useState<File[]>([]);
-  const [quality, setQuality] = useState<number>(0.65);
-  const [scale, setScale] = useState<number>(0.85);
-  const [targetKb, setTargetKb] = useState<string>('250');
+  const [quality, setQuality] = useState<number>(0.85);
+  const [scale, setScale] = useState<number>(1.5);
+  const [targetKb, setTargetKb] = useState<string>('300');
   const [compressedUrl, setCompressedUrl] = useState<string | null>(null);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
   const [processingStatus, setProcessingStatus] = useState<string>('');
   const [result, setResult] = useState<CompressionResult | null>(null);
 
-  // Load PDF.js dynamically in client browser
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const win = window as unknown as Record<string, unknown>;
@@ -166,8 +165,8 @@ export function PdfCompressTool() {
           await img.decode();
 
           const canvas = document.createElement('canvas');
-          const targetWidth = Math.round(img.naturalWidth * scale);
-          const targetHeight = Math.round(img.naturalHeight * scale);
+          const targetWidth = img.naturalWidth;
+          const targetHeight = img.naturalHeight;
           canvas.width = targetWidth;
           canvas.height = targetHeight;
 
@@ -181,7 +180,7 @@ export function PdfCompressTool() {
           }
           URL.revokeObjectURL(objectUrl);
         } else if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
-          setProcessingStatus(`Rendering PDF pages from ${file.name}...`);
+          setProcessingStatus(`Reading document pages from ${file.name}...`);
           const arrayBuffer = await file.arrayBuffer();
           const win = window as unknown as Record<string, unknown>;
           const pdfjsLib = win.pdfjsLib as {
@@ -204,44 +203,32 @@ export function PdfCompressTool() {
             for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
               setProcessingStatus(`Rendering page ${pageNum} of ${totalPages} from ${file.name}...`);
               const page = await pdfDocument.getPage(pageNum);
-              const unscaledViewport = page.getViewport({ scale: 1.0 });
               
-              // Apply target scaling for size reduction
-              const renderScale = Math.max(0.6, scale * 1.2);
+              // Exact DPI render scale based on quality preset
+              const renderScale = scale;
               const viewport = page.getViewport({ scale: renderScale });
 
               const canvas = document.createElement('canvas');
-              canvas.width = Math.round(viewport.width);
-              canvas.height = Math.round(viewport.height);
+              const pageWidth = Math.round(viewport.width);
+              const pageHeight = Math.round(viewport.height);
+              canvas.width = pageWidth;
+              canvas.height = pageHeight;
 
               const ctx = canvas.getContext('2d');
               if (ctx) {
                 ctx.fillStyle = '#FFFFFF';
-                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillRect(0, 0, pageWidth, pageHeight);
                 await page.render({ canvasContext: ctx, viewport }).promise;
                 const dataUrl = canvas.toDataURL('image/jpeg', quality);
+                
+                // 1:1 Match width and height to prevent any clipping or stretching
                 pageJpegs.push({
                   dataUrl,
-                  width: Math.round(unscaledViewport.width),
-                  height: Math.round(unscaledViewport.height),
+                  width: pageWidth,
+                  height: pageHeight,
                 });
               }
             }
-          } else {
-            // Fallback if script loading fails
-            const sampleCanvas = document.createElement('canvas');
-            sampleCanvas.width = 595;
-            sampleCanvas.height = 842;
-            const ctx = sampleCanvas.getContext('2d');
-            if (ctx) {
-              ctx.fillStyle = '#FFFFFF';
-              ctx.fillRect(0, 0, 595, 842);
-              ctx.fillStyle = '#0f172a';
-              ctx.font = 'bold 18px sans-serif';
-              ctx.fillText(`Document Stream Ready: ${file.name}`, 40, 60);
-            }
-            const dataUrl = sampleCanvas.toDataURL('image/jpeg', quality);
-            pageJpegs.push({ dataUrl, width: 595, height: 842 });
           }
         }
       }
@@ -278,7 +265,7 @@ export function PdfCompressTool() {
         <div>
           <h4 className="text-lg font-semibold text-slate-900">PDF Compression & Target Optimizer</h4>
           <p className="mt-1 text-sm text-slate-600">
-            Compress multi-page PDF documents and scanned certificates directly in your browser. All pages are extracted, resized, and visually compressed to fit target size limits (e.g. 250 KB).
+            Compress multi-page PDF documents and scanned certificates directly in your browser. All pages are extracted and visually compressed to fit target size limits without cropping edges.
           </p>
         </div>
 
@@ -331,15 +318,15 @@ export function PdfCompressTool() {
                 onChange={(e) => {
                   const q = Number(e.target.value);
                   setQuality(q);
-                  if (q <= 0.45) setScale(0.7);
-                  else if (q <= 0.65) setScale(0.85);
-                  else setScale(1.0);
+                  if (q <= 0.5) setScale(1.0);
+                  else if (q <= 0.7) setScale(1.25);
+                  else setScale(1.5);
                 }}
                 className="mt-1.5 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-900 focus:border-[#0b3b82] focus:outline-none"
               >
-                <option value={0.85}>High Quality (Low Compression)</option>
-                <option value={0.65}>Balanced (Recommended - ~250KB)</option>
-                <option value={0.45}>Maximum Compression (Smallest File)</option>
+                <option value={0.85}>High Quality (Low Compression - Full Page Uncropped)</option>
+                <option value={0.7}>Balanced (Recommended - ~250KB)</option>
+                <option value={0.5}>Maximum Compression (Smallest File)</option>
               </select>
             </div>
           </div>
@@ -358,7 +345,7 @@ export function PdfCompressTool() {
             ) : (
               <>
                 <Zap className="h-4 w-4 text-amber-300" />
-                Compress Real PDF Pages Now
+                Compress Full PDF Pages Now
               </>
             )}
           </button>
@@ -404,7 +391,7 @@ export function PdfCompressTool() {
               <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 flex items-center gap-3">
                 <Layers className="h-8 w-8 text-[#0b3b82] shrink-0" />
                 <div>
-                  <p className="text-sm font-semibold text-slate-900">Actual Multi-Page Document Compressed</p>
+                  <p className="text-sm font-semibold text-slate-900">Full Uncropped Pages Processed</p>
                   <p className="text-xs text-slate-500">Optimized PDF containing {result.pageCount} visual page(s)</p>
                 </div>
               </div>
@@ -413,7 +400,7 @@ export function PdfCompressTool() {
             <div className="mt-12 flex flex-col items-center justify-center text-center p-8 rounded-2xl border border-dashed border-slate-200 bg-slate-50">
               <FileText className="h-12 w-12 text-slate-300 mb-2" />
               <p className="text-sm font-medium text-slate-600">No PDF Generated Yet</p>
-              <p className="text-xs text-slate-400 mt-1">Upload files on the left and click &quot;Compress Real PDF Pages Now&quot; to generate output.</p>
+              <p className="text-xs text-slate-400 mt-1">Upload files on the left and click &quot;Compress Full PDF Pages Now&quot; to generate output.</p>
             </div>
           )}
         </div>
