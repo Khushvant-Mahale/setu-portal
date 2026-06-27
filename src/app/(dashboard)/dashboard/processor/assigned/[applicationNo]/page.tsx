@@ -221,81 +221,75 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
       ) : null}
 
       <ApplicationDetailsTabbedLayout
-        documentsTabTitle={`📁 Verification Documents (${inputDocuments.length})`}
-        timelineTabTitle="⚡ Review & Action Desk"
         formFieldsTab={
           <div className="space-y-4">
-            {/* Unified 2-Column Parties Summary Grid */}
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm flex flex-col justify-between">
+            <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
+              <h4 className="text-lg font-semibold text-white">Applicant Details</h4>
+              <dl className="mt-3 grid gap-3 text-sm text-slate-300 sm:grid-cols-2">
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.16em] text-slate-400">Applicant Details</p>
-                  <h4 className="mt-1 text-lg font-semibold text-white">{application.applicant.name}</h4>
-                  <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-                    <div>
-                      <dt className="text-xs font-medium text-slate-400">Mobile</dt>
-                      <dd className="mt-1 font-semibold text-white">{application.applicant.phone ?? 'N/A'}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-xs font-medium text-slate-400">Service</dt>
-                      <dd className="mt-1 font-semibold text-white">{application.service.name}</dd>
-                    </div>
-                    <div className="sm:col-span-2">
-                      <dt className="text-xs font-medium text-slate-400">Assigned at</dt>
-                      <dd className="mt-1 font-semibold text-white">{latestAssignment ? formatDateTime(latestAssignment.assignedAt) : 'N/A'}</dd>
-                    </div>
-                  </dl>
+                  <dt className="text-slate-400">Name</dt>
+                  <dd className="font-semibold text-white">{application.applicant.name}</dd>
                 </div>
-              </section>
+                <div>
+                  <dt className="text-slate-400">Mobile</dt>
+                  <dd className="font-semibold text-white">{application.applicant.phone ?? 'N/A'}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate-400">Service</dt>
+                  <dd className="font-semibold text-white">{application.service.name}</dd>
+                </div>
+                <div>
+                  <dt className="text-slate-400">Assigned at</dt>
+                  <dd className="font-semibold text-white">{latestAssignment ? formatDateTime(latestAssignment.assignedAt) : 'N/A'}</dd>
+                </div>
+              </dl>
+            </section>
 
-              {application.submittedBy ? (
-                <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm flex flex-col justify-between">
+            {application.submittedBy ? (
+              <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
                   <div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
-                      <div>
-                        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-400">Submitting Cyber Agent</p>
-                        <h4 className="mt-1 text-lg font-semibold text-white">{application.submittedBy.name}</h4>
-                      </div>
-                      <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-slate-300">
-                        Agent Center
-                      </span>
-                    </div>
-                    <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-                      <div>
-                        <dt className="text-xs font-medium text-slate-400">Phone Number</dt>
-                        <dd className="mt-1 font-semibold text-white">
-                          {application.submittedBy.phone ? (
-                            <a href={`tel:${application.submittedBy.phone}`} className="text-sky-400 hover:underline">
-                              {application.submittedBy.phone}
-                            </a>
-                          ) : (
-                            <span className="text-slate-400">Not provided</span>
-                          )}
-                        </dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs font-medium text-slate-400">Email Address</dt>
-                        <dd className="mt-1 font-semibold text-white">
-                          {application.submittedBy.email ? (
-                            <a href={`mailto:${application.submittedBy.email}`} className="text-sky-400 hover:underline">
-                              {application.submittedBy.email}
-                            </a>
-                          ) : (
-                            <span className="text-slate-400">Not provided</span>
-                          )}
-                        </dd>
-                      </div>
-                      {application.submittedBy.district ? (
-                        <div className="sm:col-span-2">
-                          <dt className="text-xs font-medium text-slate-400">Center District</dt>
-                          <dd className="mt-1 font-semibold text-white">{application.submittedBy.district}</dd>
-                        </div>
-                      ) : null}
-                    </dl>
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-400">Submitting Cyber Agent</p>
+                    <h4 className="mt-1 text-lg font-semibold text-white">{application.submittedBy.name}</h4>
                   </div>
-                </section>
-              ) : null}
-            </div>
+                  <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-slate-300">
+                    Agent Center
+                  </span>
+                </div>
+                <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+                  <div>
+                    <dt className="text-xs font-medium text-slate-400">Phone Number</dt>
+                    <dd className="mt-1 font-semibold text-white">
+                      {application.submittedBy.phone ? (
+                        <a href={`tel:${application.submittedBy.phone}`} className="text-sky-400 hover:underline">
+                          {application.submittedBy.phone}
+                        </a>
+                      ) : (
+                        <span className="text-slate-400">Not provided</span>
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-xs font-medium text-slate-400">Email Address</dt>
+                    <dd className="mt-1 font-semibold text-white">
+                      {application.submittedBy.email ? (
+                        <a href={`mailto:${application.submittedBy.email}`} className="text-sky-400 hover:underline">
+                          {application.submittedBy.email}
+                        </a>
+                      ) : (
+                        <span className="text-slate-400">Not provided</span>
+                      )}
+                    </dd>
+                  </div>
+                  {application.submittedBy.district ? (
+                    <div className="sm:col-span-2">
+                      <dt className="text-xs font-medium text-slate-400">Center District</dt>
+                      <dd className="mt-1 font-semibold text-white">{application.submittedBy.district}</dd>
+                    </div>
+                  ) : null}
+                </dl>
+              </section>
+            ) : null}
 
             <section className="space-y-4">
               <h4 className="text-lg font-semibold text-white">Submitted Field Values</h4>

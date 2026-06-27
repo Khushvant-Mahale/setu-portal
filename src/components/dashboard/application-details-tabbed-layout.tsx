@@ -7,9 +7,6 @@ type ApplicationDetailsTabbedLayoutProps = {
   documentsTab: React.ReactNode;
   paymentTab?: React.ReactNode;
   timelineTab: React.ReactNode;
-  formTabTitle?: string;
-  documentsTabTitle?: string;
-  timelineTabTitle?: string;
 };
 
 export function ApplicationDetailsTabbedLayout({
@@ -17,9 +14,6 @@ export function ApplicationDetailsTabbedLayout({
   documentsTab,
   paymentTab,
   timelineTab,
-  formTabTitle = '📄 Form Details & Fields',
-  documentsTabTitle = '📁 Documents & Checklist',
-  timelineTabTitle = '⏱️ Status Timeline',
 }: ApplicationDetailsTabbedLayoutProps) {
   const [activeTab, setActiveTab] = useState<'form' | 'documents' | 'payment' | 'timeline'>('form');
 
@@ -35,7 +29,7 @@ export function ApplicationDetailsTabbedLayout({
               : 'text-slate-300 hover:bg-white/5 hover:text-white'
           }`}
         >
-          {formTabTitle}
+          <span>📄</span> Form Details & Fields
         </button>
 
         <button
@@ -46,7 +40,7 @@ export function ApplicationDetailsTabbedLayout({
               : 'text-slate-300 hover:bg-white/5 hover:text-white'
           }`}
         >
-          {documentsTabTitle}
+          <span>📁</span> Documents & Checklist
         </button>
 
         {paymentTab ? (
@@ -70,7 +64,7 @@ export function ApplicationDetailsTabbedLayout({
               : 'text-slate-300 hover:bg-white/5 hover:text-white'
           }`}
         >
-          {timelineTabTitle}
+          <span>⏱️</span> Status Timeline
         </button>
       </nav>
 
