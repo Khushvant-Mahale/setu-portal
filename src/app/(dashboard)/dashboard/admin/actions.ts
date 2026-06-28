@@ -1,6 +1,6 @@
 'use server';
 
-import { DocumentCategory, FieldType, PayoutMethod, PortalUpdateCategory, Prisma, Role } from '@prisma/client';
+import { ApplicationStatus, DocumentCategory, FieldType, PayoutMethod, PortalUpdateCategory, Prisma, Role } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -1970,4 +1970,149 @@ export async function toggleInternalUserStatus(formData: FormData) {
   revalidatePath('/dashboard/admin/users');
   revalidatePath(`/dashboard/admin/users/${userId}/edit`);
   redirect(withStatusMessage(redirectTo, 'success', `${targetUser.name} has been ${nextIsActive ? 'activated' : 'deactivated'}`));
+}
+
+export async function updateAdminApplicationStatus(formData: FormData) {
+  const user = await getCurrentUser();
+
+  if (!user || user.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const applicationNo = String(formData.get('applicationNo') ?? '').trim();
+  const toStatus = String(formData.get('toStatus') ?? '').trim() as ApplicationStatus;
+  const remarks = String(formData.get('remarks') ?? '').trim();
+  const officialApplicationId = String(formData.get('officialApplicationId') ?? '').trim();
+
+  if (!applicationNo) {
+    redirect('/dashboard/admin/applications?error=Application+number+is+required');
+  }
+
+  const application = await prisma.application.findUnique({
+    where: { applicationNo },
+    include: {
+      service: {
+        include: {
+          documents: true,
+        },
+      },
+    },
+  });
+
+  if (!application) {
+    redirect(`/dashboard/admin/applications?error=Application+not+found`);
+  }
+
+  if ((toStatus === 'NEED_CORRECTION' || toStatus === 'REJECTED') && !remarks) {
+    redirect(`/dashboard/admin/applications/${applicationNo}?error=Remarks+are+required+for+this+status+change`);
+  }
+
+  let finalStatus = toStatus;
+  if (!finalStatus) {
+    finalStatus = application.currentStatus;
+  }
+
+  // Handle document upload if COMPLETED or DELIVERED_PENDING_REVIEW
+  const uploadedDocumentsPayload: {
+    applicationId: string;
+    serviceDocumentRuleId: string | null;
+    fileName: string;
+    fileUrl: string;
+    mimeType: string;
+    fileSize: number;
+    category: DocumentCategory;
+    uploadedById: string;
+    isFinalOutput: boolean;
+  }[] = [];
+  const finalOutputRules = application.service.documents.filter((d) => d.category === 'FINAL_OUTPUT');
+
+  const { isUploadedFile, persistUploadFile } = await import('@/lib/document-upload');
+
+  for (const rule of finalOutputRules) {
+    const values = formData.getAll(`final_document_${rule.id}`);
+    const files = values.filter(isUploadedFile);
+
+    for (const file of files) {
+      const persisted = await persistUploadFile(application.applicationNo, file);
+      uploadedDocumentsPayload.push({
+        applicationId: application.id,
+        serviceDocumentRuleId: rule.id,
+        ...persisted,
+        category: 'FINAL_OUTPUT',
+        uploadedById: user.id,
+        isFinalOutput: true,
+      });
+    }
+  }
+
+  await prisma.$transaction(async (tx) => {
+    // If we transition to COMPLETED:
+    if (finalStatus === 'COMPLETED' && application.currentStatus !== 'COMPLETED') {
+      // Find the active assignment (if any) or fallback to latest assignment
+      const activeAssignment = await tx.assignment.findFirst({
+        where: { applicationId: application.id, isActive: true },
+      });
+      const processorId = activeAssignment?.processorId || null;
+
+      // Update settlement status to EARNED if it was PENDING
+      await tx.applicationSettlement.updateMany({
+        where: { applicationId: application.id, status: 'PENDING' },
+        data: {
+          status: 'EARNED',
+          processorId,
+        },
+      });
+    }
+
+    // Prepare update data
+    const updateData: Prisma.ApplicationUpdateInput = {
+      currentStatus: finalStatus,
+      updatedAt: new Date(),
+    };
+
+    if (officialApplicationId) {
+      updateData.officialApplicationId = officialApplicationId;
+    }
+
+    if (finalStatus === 'NEED_CORRECTION') {
+      updateData.correctionRemark = remarks;
+      updateData.correctionRequestedAt = new Date();
+      updateData.correctionRespondedAt = null;
+    } else if (finalStatus === 'COMPLETED') {
+      updateData.completedAt = new Date();
+      updateData.remarks = remarks || 'Completed by Admin';
+    } else if (finalStatus === 'REJECTED') {
+      updateData.remarks = remarks;
+    }
+
+    await tx.application.update({
+      where: { id: application.id },
+      data: updateData,
+    });
+
+    if (uploadedDocumentsPayload.length > 0) {
+      await tx.document.createMany({
+        data: uploadedDocumentsPayload,
+      });
+    }
+
+    // Add to application status log
+    await tx.applicationStatusLog.create({
+      data: {
+        applicationId: application.id,
+        fromStatus: application.currentStatus,
+        toStatus: finalStatus,
+        changedById: user.id,
+        note: remarks || `Status updated by admin to ${finalStatus.replace(/_/g, ' ')}`,
+      },
+    });
+  });
+
+  revalidatePath('/dashboard/admin/applications');
+  revalidatePath(`/dashboard/admin/applications/${applicationNo}`);
+  revalidatePath('/dashboard/agent/applications');
+  revalidatePath(`/dashboard/agent/applications/${applicationNo}`);
+  revalidatePath('/dashboard/processor/assigned');
+
+  redirect(`/dashboard/admin/applications/${applicationNo}?success=Application+updated+successfully`);
 }

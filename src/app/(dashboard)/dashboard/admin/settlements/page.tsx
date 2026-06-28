@@ -221,15 +221,15 @@ export default async function AdminSettlementsPage({ searchParams }: Settlements
           <p className="mt-2 text-3xl font-bold tracking-tight text-amber-900">{formatMoney(totals.escrowLocked)}</p>
           <p className="mt-1 text-xs text-amber-600">Pending completions</p>
         </article>
-        <article className="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-5 shadow-sm">
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-indigo-800">Total Admin Earnings</p>
-          <p className="mt-2 text-3xl font-bold tracking-tight text-indigo-900">{formatMoney(totals.adminEarnings)}</p>
-          <p className="mt-1 text-xs text-indigo-600">Admin platform cuts</p>
-        </article>
         <article className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 shadow-sm">
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-emerald-800">Processor Balance (Payable)</p>
-          <p className="mt-2 text-3xl font-bold tracking-tight text-emerald-900">{formatMoney(totals.processorPayable)}</p>
-          <p className="mt-1 text-xs text-emerald-600">Available to withdraw</p>
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-emerald-800">Total Admin Earnings</p>
+          <p className="mt-2 text-3xl font-bold tracking-tight text-emerald-900">{formatMoney(totals.adminEarnings)}</p>
+          <p className="mt-1 text-xs text-emerald-600">Admin platform cuts</p>
+        </article>
+        <article className="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-5 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-indigo-800">Processor Balance (Payable)</p>
+          <p className="mt-2 text-3xl font-bold tracking-tight text-indigo-900">{formatMoney(totals.processorPayable)}</p>
+          <p className="mt-1 text-xs text-indigo-600">Available to withdraw</p>
         </article>
         <article className="rounded-2xl border border-blue-200 bg-blue-50/60 p-5 shadow-sm">
           <p className="text-xs font-bold uppercase tracking-[0.12em] text-blue-800">Already Withdrawn</p>

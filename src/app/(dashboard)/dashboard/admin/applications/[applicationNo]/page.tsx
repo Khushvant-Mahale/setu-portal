@@ -8,6 +8,7 @@ import { getAdminApplicationDetail } from '@/lib/admin';
 import { getCurrentUser } from '@/lib/auth';
 import { getDocumentDownloadHref } from '@/lib/document-access';
 import { formatSubmittedFieldValue, getFieldSection, parseFieldValidation } from '@/lib/dynamic-service';
+import { updateAdminApplicationStatus } from '@/app/(dashboard)/dashboard/admin/actions';
 
 type TableCell = {
   column: string;
@@ -20,7 +21,21 @@ type AdminApplicationDetailPageProps = {
   params: Promise<{
     applicationNo: string;
   }>;
+  searchParams?: Promise<{
+    error?: string;
+    success?: string;
+  }>;
 };
+
+const ADMIN_STATUS_OPTIONS = [
+  { value: 'SUBMITTED', label: 'Submitted (Funded & Unassigned)' },
+  { value: 'UNDER_REVIEW', label: 'Under Review' },
+  { value: 'IN_PROCESS', label: 'In Process' },
+  { value: 'NEED_CORRECTION', label: 'Need Correction (Send Back)' },
+  { value: 'DELIVERED_PENDING_REVIEW', label: 'Delivered (Pending Agent Review)' },
+  { value: 'COMPLETED', label: 'Completed' },
+  { value: 'REJECTED', label: 'Rejected' },
+];
 
 function formatDateTime(date: Date) {
   return new Intl.DateTimeFormat('en-IN', {
@@ -29,7 +44,7 @@ function formatDateTime(date: Date) {
   }).format(date);
 }
 
-export default async function AdminApplicationDetailPage({ params }: AdminApplicationDetailPageProps) {
+export default async function AdminApplicationDetailPage({ params, searchParams }: AdminApplicationDetailPageProps) {
   const currentUser = await getCurrentUser();
 
   if (!currentUser || currentUser.role !== 'ADMIN') {
@@ -42,6 +57,10 @@ export default async function AdminApplicationDetailPage({ params }: AdminApplic
   if (!application) {
     notFound();
   }
+
+  const resolvedSearchParams = await searchParams;
+  const errorMsg = resolvedSearchParams?.error;
+  const successMsg = resolvedSearchParams?.success;
 
   const activeAssignment = application.assignments.find((assignment) => assignment.isActive);
   const latestAssignment = application.assignments[0];
@@ -148,6 +167,18 @@ export default async function AdminApplicationDetailPage({ params }: AdminApplic
         </div>
       </header>
 
+      {errorMsg && (
+        <div className="rounded-xl border border-rose-300/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+          ⚠️ {errorMsg}
+        </div>
+      )}
+
+      {successMsg && (
+        <div className="rounded-xl border border-emerald-300/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+          ✅ {successMsg}
+        </div>
+      )}
+
       {application.currentStatus === 'COMPLETED' ? (
         <section className="rounded-2xl border border-emerald-300/70 bg-emerald-50 p-4 text-emerald-950">
           <p className="text-xs uppercase tracking-[0.12em] text-emerald-700">Final Document Ready</p>
@@ -181,17 +212,92 @@ export default async function AdminApplicationDetailPage({ params }: AdminApplic
       ) : null}
 
       {application.correctionRemark ? (
-        <section className="rounded-2xl border border-cyan-300/70 bg-cyan-50 p-4 text-cyan-950">
-          <p className="text-xs uppercase tracking-[0.12em] text-cyan-700">Correction Cycle</p>
-          <p className="mt-2 text-sm text-cyan-900">
-            <span className="font-semibold text-cyan-950">Processor query:</span> {application.correctionRemark}
-          </p>
-          <p className="mt-2 text-xs text-cyan-800">
-            {application.correctionRequestedAt ? `Correction requested on ${formatDateTime(application.correctionRequestedAt)}` : 'Correction requested'}
+        <section className="rounded-2xl border border-amber-300/70 bg-amber-50 p-4 text-amber-950 shadow-[0_0_15px_rgba(245,158,11,0.05)]">
+          <p className="text-xs uppercase tracking-[0.12em] text-amber-700 font-bold">Latest Processor Query</p>
+          <p className="mt-2 text-sm text-amber-900 font-medium">{application.correctionRemark}</p>
+          <p className="mt-2 text-xs text-amber-800">
+            {application.correctionRequestedAt ? `Requested on ${formatDateTime(application.correctionRequestedAt)}` : 'Correction requested'}
             {application.correctionRespondedAt ? ` | Resubmitted on ${formatDateTime(application.correctionRespondedAt)}` : ''}
           </p>
         </section>
       ) : null}
+
+      {/* Admin Controls Panel */}
+      <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm space-y-4">
+        <div>
+          <h4 className="text-lg font-semibold text-white flex items-center gap-2">
+            <span>🛡️</span> Admin Controls: Update Status & Reference ID
+          </h4>
+          <p className="text-xs text-slate-400 mt-1">
+            As an Administrator, you can override the application status, update the Official Government ID, and upload final output files.
+          </p>
+        </div>
+
+        <form action={updateAdminApplicationStatus} className="space-y-4" encType="multipart/form-data">
+          <input type="hidden" name="applicationNo" value={application.applicationNo} />
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="text-xs text-slate-300">
+              <span className="mb-1 block uppercase tracking-[0.08em] font-semibold text-amber-300">Official Govt Application ID</span>
+              <input
+                type="text"
+                name="officialApplicationId"
+                defaultValue={application.officialApplicationId ?? ''}
+                placeholder="e.g. MH-2026-88776655"
+                className="w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-amber-400 font-mono"
+              />
+            </label>
+
+            <label className="text-xs text-slate-300">
+              <span className="mb-1 block uppercase tracking-[0.08em] font-semibold text-slate-300">New Status</span>
+              <select name="toStatus" required defaultValue={application.currentStatus} className="w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-300">
+                {ADMIN_STATUS_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <label className="text-xs text-slate-300 block">
+            <span className="mb-1 block uppercase tracking-[0.08em] font-semibold text-slate-300">Remarks / Correction Note / Rejection Reason</span>
+            <textarea
+              name="remarks"
+              rows={3}
+              placeholder="Provide comments for the change. Required when choosing Need Correction or Rejected."
+              className="w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-emerald-300"
+            />
+          </label>
+
+          {/* Final completed documents section */}
+          {application.service.documents.filter((d) => d.category === 'FINAL_OUTPUT').length > 0 && (
+            <section className="rounded-xl border border-dashed border-white/20 bg-white/5 p-4 space-y-3">
+              <p className="text-sm font-semibold text-slate-100">Upload Final Completed Document(s)</p>
+              <p className="text-xs text-slate-400">If marking the application completed, you can attach the final documents below.</p>
+              {application.service.documents.filter((d) => d.category === 'FINAL_OUTPUT').map((rule) => (
+                <label key={rule.id} className="block rounded-xl border border-white/10 bg-slate-950/50 p-3 text-xs text-slate-300">
+                  <span className="mb-1 block text-sm font-semibold text-slate-100">
+                    {rule.name}
+                    {rule.isRequired ? <span className="ml-1 text-red-300">*</span> : null}
+                  </span>
+                  <input
+                    type="file"
+                    name={`final_document_${rule.id}`}
+                    multiple={rule.allowMultiple}
+                    accept={rule.acceptedTypes.join(',')}
+                    className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 file:mr-3 file:rounded-md file:border-0 file:bg-emerald-400 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-950 hover:file:bg-emerald-300"
+                  />
+                </label>
+              ))}
+            </section>
+          )}
+
+          <button type="submit" className="w-full rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-3 text-sm transition-all duration-300">
+            Submit Admin Update
+          </button>
+        </form>
+      </section>
 
       <ApplicationDetailsTabbedLayout
         formFieldsTab={
