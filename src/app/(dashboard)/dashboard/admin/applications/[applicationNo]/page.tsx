@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { ApplicationStateBreakdown } from '@/components/dashboard/agent/application-state-badges';
 import { ApplicationDetailsTabbedLayout } from '@/components/dashboard/application-details-tabbed-layout';
 import { OfficialApplicationIdBadge } from '@/components/dashboard/official-application-id-badge';
+import { AdminDeliverableReviewSection } from '@/components/dashboard/admin-deliverable-review-section';
 import { APPLICATION_STATUS_LABELS } from '@/lib/application-status';
 import { getAdminApplicationDetail } from '@/lib/admin';
 import { getCurrentUser } from '@/lib/auth';
@@ -220,6 +221,10 @@ export default async function AdminApplicationDetailPage({ params, searchParams 
             {application.correctionRespondedAt ? ` | Resubmitted on ${formatDateTime(application.correctionRespondedAt)}` : ''}
           </p>
         </section>
+      ) : null}
+
+      {application.currentStatus !== 'COMPLETED' && finalOutputDocuments.length > 0 ? (
+        <AdminDeliverableReviewSection documents={finalOutputDocuments} />
       ) : null}
 
       {/* Admin Controls Panel */}
