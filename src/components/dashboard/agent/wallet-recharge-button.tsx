@@ -65,8 +65,8 @@ function loadRazorpayCheckoutScript() {
   });
 }
 
-function isRazorpayOrderPayload(payload: RazorpayOrderPayload | { error?: string }): payload is RazorpayOrderPayload {
-  return 'orderId' in payload && 'amount' in payload && 'currency' in payload && 'keyId' in payload;
+function isRazorpayOrderPayload(payload: unknown): payload is RazorpayOrderPayload {
+  return typeof payload === 'object' && payload !== null && 'orderId' in payload && 'amount' in payload && 'currency' in payload && 'keyId' in payload;
 }
 
 export function WalletRechargeButton({ disabled }: WalletRechargeButtonProps) {
@@ -102,10 +102,20 @@ export function WalletRechargeButton({ disabled }: WalletRechargeButtonProps) {
         }),
       });
 
-      const orderPayload = (await orderResponse.json()) as RazorpayOrderPayload | { error?: string };
+      const orderPayload = (await orderResponse.json()) as RazorpayOrderPayload | { isMock?: boolean } | { error?: string };
 
-      if (!orderResponse.ok || !isRazorpayOrderPayload(orderPayload)) {
+      if (!orderResponse.ok) {
         throw new Error(('error' in orderPayload && orderPayload.error) || 'Unable to create wallet recharge order.');
+      }
+
+      if ('isMock' in orderPayload && orderPayload.isMock) {
+        setMessage('Mock wallet recharge successful. Refreshing balance...');
+        window.location.reload();
+        return;
+      }
+
+      if (!isRazorpayOrderPayload(orderPayload)) {
+        throw new Error('Unable to create wallet recharge order.');
       }
 
       const checkout = new window.Razorpay({
