@@ -5,6 +5,7 @@ import { markApplicationSettlementSettled } from '@/app/(dashboard)/dashboard/ad
 import { getCurrentUser } from '@/lib/auth';
 import { decimalToNumber, formatMoney } from '@/lib/cyber-agent';
 import { prisma } from '@/lib/prisma';
+import { RefreshButton } from '@/components/dashboard/refresh-button';
 
 type SettlementsPageProps = {
   searchParams?: Promise<{
@@ -147,10 +148,13 @@ export default async function AdminSettlementsPage({ searchParams }: Settlements
 
   return (
     <section className="space-y-5">
-      <header className="rounded-2xl border border-slate-200 bg-white p-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0b3b82]">Admin Settlements</p>
-        <h3 className="mt-2 text-2xl font-semibold text-slate-950">Application Settlement Register</h3>
-        <p className="mt-2 text-sm text-slate-600">Track wallet-funded service fees, platform/admin cut, and processor earnings. Processor payout remains manual.</p>
+      <header className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0b3b82]">Admin Settlements</p>
+          <h3 className="mt-2 text-2xl font-semibold text-slate-950">Application Settlement Register</h3>
+          <p className="mt-2 text-sm text-slate-600">Track wallet-funded service fees, platform/admin cut, and processor earnings. Processor payout remains manual.</p>
+        </div>
+        <RefreshButton variant="section" />
       </header>
 
       <div className="grid gap-3 md:grid-cols-5">

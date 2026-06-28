@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { LogoutButton } from '@/components/auth/logout-button';
 import { DashboardBreadcrumbs } from '@/components/dashboard/dashboard-breadcrumbs';
 import { NotificationBell } from '@/components/dashboard/notification-bell';
+import { RefreshButton } from '@/components/dashboard/refresh-button';
 import type { AppUser } from '@/lib/auth';
 import { getUnreadNotificationCount, getUserNotifications } from '@/lib/notifications';
 import { ROLE_LABELS } from '@/lib/portal-config';
@@ -40,6 +41,7 @@ export async function DashboardShell({ title, description, user, children }: Das
                 <p className="mt-1 text-sm text-blue-100/80">{description}</p>
               </div>
               <div className="flex items-center gap-3">
+                <RefreshButton variant="header" />
                 <NotificationBell
                   initialNotifications={notifications.map((notification) => ({
                     id: notification.id,

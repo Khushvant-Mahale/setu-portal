@@ -2,7 +2,7 @@ import type { ApplicationStatus, Prisma } from '@prisma/client';
 import { getApplicationDisplayState } from '@/lib/application-status';
 import { prisma } from '@/lib/prisma';
 
-const LISTABLE_STATUS: ApplicationStatus[] = ['SUBMITTED', 'UNDER_REVIEW', 'IN_PROCESS', 'NEED_CORRECTION', 'CORRECTED', 'COMPLETED', 'REJECTED'];
+const LISTABLE_STATUS: ApplicationStatus[] = ['SUBMITTED', 'UNDER_REVIEW', 'IN_PROCESS', 'NEED_CORRECTION', 'CORRECTED', 'DELIVERED_PENDING_REVIEW', 'COMPLETED', 'REJECTED'];
 const TERMINAL_STATUSES: ApplicationStatus[] = ['COMPLETED', 'REJECTED', 'WITHDRAWN'];
 
 type ProcessorFilters = {
@@ -161,7 +161,7 @@ export async function getProcessorAssignedApplications(processorId: string, filt
             processorId,
           },
         },
-        currentStatus: status,
+        currentStatus: status === 'COMPLETED' ? { in: ['COMPLETED', 'DELIVERED_PENDING_REVIEW'] } : status,
       }
     : {
         assignments: {
@@ -259,16 +259,28 @@ export async function getProcessorAssignedApplications(processorId: string, filt
     displayCount.set(displayState, (displayCount.get(displayState) ?? 0) + 1);
   });
 
+  // Sort applications: DELIVERED_PENDING_REVIEW on top, then default by updatedAt desc
+  const sortedApplications = [...applications].sort((a, b) => {
+    if (a.currentStatus === 'DELIVERED_PENDING_REVIEW' && b.currentStatus !== 'DELIVERED_PENDING_REVIEW') {
+      return -1;
+    }
+    if (a.currentStatus !== 'DELIVERED_PENDING_REVIEW' && b.currentStatus === 'DELIVERED_PENDING_REVIEW') {
+      return 1;
+    }
+    return new Date(b.updatedAt ?? b.createdAt).getTime() - new Date(a.updatedAt ?? a.createdAt).getTime();
+  });
+
   return {
-    applications,
+    applications: sortedApplications,
     services,
     metrics: {
-      assigned: applications.length,
+      assigned: sortedApplications.length,
       assignedState: displayCount.get('ASSIGNED') ?? 0,
       underReview: displayCount.get('UNDER_REVIEW') ?? 0,
       inProcess: displayCount.get('IN_PROCESS') ?? 0,
       needCorrection: displayCount.get('NEED_CORRECTION') ?? 0,
       corrected: displayCount.get('CORRECTED') ?? 0,
+      pendingReview: displayCount.get('DELIVERED_PENDING_REVIEW') ?? 0,
       completed: displayCount.get('COMPLETED') ?? 0,
       rejected: displayCount.get('REJECTED') ?? 0,
     },

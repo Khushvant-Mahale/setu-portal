@@ -11,6 +11,7 @@ const STATUS_OPTIONS: Array<{ label: string; value: ApplicationStatus }> = [
   { label: 'In Process', value: 'IN_PROCESS' },
   { label: 'Need Correction', value: 'NEED_CORRECTION' },
   { label: 'Corrected', value: 'CORRECTED' },
+  { label: 'Delivered - Pending Review', value: 'DELIVERED_PENDING_REVIEW' },
   { label: 'Completed', value: 'COMPLETED' },
   { label: 'Rejected', value: 'REJECTED' },
 ];
@@ -67,7 +68,7 @@ export default async function ProcessorAssignedPage({ searchParams }: ProcessorA
         <p className="mt-2 text-sm text-slate-300">Review assigned applications, verify uploads, and move cases through workflow states.</p>
       </header>
 
-      <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-8">
+      <section className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9">
         <article className="rounded-2xl border border-white/10 bg-slate-900/70 p-4">
           <p className="text-xs uppercase tracking-[0.08em] text-slate-400">In this list</p>
           <p className="mt-2 text-2xl font-semibold text-white">{metrics.assigned}</p>
@@ -91,6 +92,10 @@ export default async function ProcessorAssignedPage({ searchParams }: ProcessorA
         <article className="rounded-2xl border border-white/10 bg-slate-900/70 p-4">
           <p className="text-xs uppercase tracking-[0.08em] text-slate-400">Corrected</p>
           <p className="mt-2 text-2xl font-semibold text-white">{metrics.corrected}</p>
+        </article>
+        <article className="rounded-2xl border border-amber-500/25 bg-amber-500/10 p-4">
+          <p className="text-xs uppercase tracking-[0.08em] text-amber-300 font-semibold">Pending Review</p>
+          <p className="mt-2 text-2xl font-semibold text-amber-200">{metrics.pendingReview}</p>
         </article>
         <article className="rounded-2xl border border-white/10 bg-slate-900/70 p-4">
           <p className="text-xs uppercase tracking-[0.08em] text-slate-400">Completed</p>

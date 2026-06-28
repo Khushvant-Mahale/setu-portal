@@ -43,9 +43,25 @@ export default async function ProcessorEarningsPage() {
     redirect('/login');
   }
 
+  // Fetch settlements where the processor matches the processorId, OR the status is PENDING and the application has an active assignment for this processor.
   const settlements = await prisma.applicationSettlement.findMany({
     where: {
-      processorId: user.id,
+      OR: [
+        {
+          processorId: user.id,
+        },
+        {
+          status: 'PENDING',
+          application: {
+            assignments: {
+              some: {
+                processorId: user.id,
+                isActive: true,
+              },
+            },
+          },
+        },
+      ],
     },
     include: {
       application: {
@@ -106,14 +122,14 @@ export default async function ProcessorEarningsPage() {
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
-          ['Pending earnings', totals.pending],
-          ['Earned / payable', totals.earned],
-          ['Settled earnings', totals.settled],
-          ['Total assigned earning', totals.total],
-        ].map(([label, value]) => (
-          <article key={label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">{label}</p>
-            <p className="mt-2 text-2xl font-semibold text-slate-950">{formatCurrency(value)}</p>
+          ['Pending earnings', totals.pending, 'bg-amber-50 border-amber-200/80', 'text-amber-800', 'text-amber-900'],
+          ['Earned / payable', totals.earned, 'bg-emerald-50 border-emerald-200/80', 'text-emerald-800', 'text-emerald-950'],
+          ['Withdrawn', totals.settled, 'bg-blue-50 border-blue-200/80', 'text-blue-800', 'text-blue-900'],
+          ['Total assigned earning', totals.total, 'bg-slate-50 border-slate-200/80', 'text-slate-600', 'text-slate-950'],
+        ].map(([label, value, cardClass, labelClass, valClass]) => (
+          <article key={label as string} className={`rounded-2xl border p-5 shadow-sm transition-all duration-300 hover:shadow-md ${cardClass}`}>
+            <p className={`text-xs font-bold uppercase tracking-[0.12em] ${labelClass}`}>{label as string}</p>
+            <p className={`mt-2 text-3xl font-bold tracking-tight ${valClass}`}>{formatCurrency(value as number)}</p>
           </article>
         ))}
       </section>
@@ -156,7 +172,7 @@ export default async function ProcessorEarningsPage() {
                     <td className="px-4 py-3 font-semibold text-slate-950">{formatCurrency(settlement.processorEarning)}</td>
                     <td className="px-4 py-3">
                       <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${statusBadgeClass(settlement.status)}`}>
-                        {settlement.status}
+                        {settlement.status === 'SETTLED' ? 'WITHDRAWN' : settlement.status}
                       </span>
                     </td>
                     <td className="px-4 py-3 text-xs text-slate-600">
