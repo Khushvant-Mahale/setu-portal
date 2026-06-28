@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import { withdrawUserApplication } from '@/app/(dashboard)/dashboard/user/applications/actions';
-import { approveAndReleaseFunds, requestApplicationRevision, fileApplicationIssue } from '@/app/(dashboard)/dashboard/agent/applications/actions';
+import { approveAndReleaseFunds, fileApplicationIssue } from '@/app/(dashboard)/dashboard/agent/applications/actions';
 import { ApplicationStateBreakdown } from '@/components/dashboard/agent/application-state-badges';
 import { ApplicationDetailsTabbedLayout } from '@/components/dashboard/application-details-tabbed-layout';
 import { DeliverableReviewSection } from '@/components/dashboard/deliverable-review-section';
@@ -227,7 +227,6 @@ export default async function UserApplicationDetailsPage({ params, searchParams 
           }))}
           isCompleted={false}
           approveAction={approveAndReleaseFunds}
-          revisionAction={requestApplicationRevision}
           fileIssueAction={fileApplicationIssue}
         />
       ) : null}

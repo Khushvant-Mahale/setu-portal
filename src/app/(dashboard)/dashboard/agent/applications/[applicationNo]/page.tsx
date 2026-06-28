@@ -1,6 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
-import { withdrawCyberAgentApplication, approveAndReleaseFunds, requestApplicationRevision, fileApplicationIssue } from '@/app/(dashboard)/dashboard/agent/applications/actions';
+import { withdrawCyberAgentApplication, approveAndReleaseFunds, fileApplicationIssue } from '@/app/(dashboard)/dashboard/agent/applications/actions';
 import { updateAgentApplicationPayment } from '@/app/(dashboard)/dashboard/agent/customers/actions';
 import { ApplicationStateBreakdown } from '@/components/dashboard/agent/application-state-badges';
 import { ApplicationDetailsTabbedLayout } from '@/components/dashboard/application-details-tabbed-layout';
@@ -256,7 +256,6 @@ export default async function CyberAgentApplicationDetailsPage({ params, searchP
           }))}
           isCompleted={false}
           approveAction={approveAndReleaseFunds}
-          revisionAction={requestApplicationRevision}
           fileIssueAction={fileApplicationIssue}
         />
       ) : null}

@@ -14,7 +14,6 @@ type DeliverableReviewSectionProps = {
   documents: DocumentItem[];
   isCompleted: boolean;
   approveAction: (formData: FormData) => Promise<void>;
-  revisionAction: (formData: FormData) => Promise<void>;
   fileIssueAction: (formData: FormData) => Promise<void>;
 };
 
@@ -23,12 +22,10 @@ export function DeliverableReviewSection({
   documents,
   isCompleted,
   approveAction,
-  revisionAction,
   fileIssueAction,
 }: DeliverableReviewSectionProps) {
   const [activePreviewDoc, setActivePreviewDoc] = useState<{ id: string; name: string } | null>(null);
   const [isAccordionOpen, setIsAccordionOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<'revision' | 'issue'>('revision');
 
   const formatDateTime = (date: string | Date) => {
     return new Date(date).toLocaleString('en-IN', {
@@ -92,94 +89,58 @@ export function DeliverableReviewSection({
         </form>
       </div>
 
-      <div className="rounded-xl border border-slate-300 bg-white overflow-hidden shadow-sm">
+      <div className="rounded-xl border border-rose-300 bg-white overflow-hidden shadow-sm">
         <button
           onClick={() => setIsAccordionOpen(!isAccordionOpen)}
           className="w-full flex items-center justify-between p-4 bg-slate-100/80 hover:bg-slate-200/80 transition text-left"
         >
           <div className="flex items-center space-x-2">
-            <span className="text-amber-600 font-bold">⚠️</span>
-            <span className="text-sm font-bold text-slate-800">Need Changes or Have an Issue? (Click to expand options)</span>
+            <span className="text-rose-600 font-bold">🚨</span>
+            <span className="text-sm font-bold text-slate-800">Have an Issue? File a Dispute (Click to expand options)</span>
           </div>
           <span className="text-slate-500 text-sm font-bold">{isAccordionOpen ? '▲ Hide' : '▼ Expand Options'}</span>
         </button>
 
         {isAccordionOpen ? (
           <div className="p-4 bg-slate-50 border-t border-slate-200 space-y-4 animate-in fade-in duration-150">
-            <div className="flex border-b border-slate-200">
-              <button
-                onClick={() => setActiveTab('revision')}
-                className={`px-4 py-2 text-xs font-bold border-b-2 transition ${activeTab === 'revision' ? 'border-amber-600 text-amber-900 bg-amber-50/50' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
-              >
-                ↺ Request Processor Revision
-              </button>
-              <button
-                onClick={() => setActiveTab('issue')}
-                className={`px-4 py-2 text-xs font-bold border-b-2 transition ${activeTab === 'issue' ? 'border-rose-600 text-rose-900 bg-rose-50/50' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
-              >
-                🚨 File Issue (Admin Dispute)
-              </button>
-            </div>
-
-            {activeTab === 'revision' ? (
-              <form action={revisionAction} className="rounded-xl border border-amber-300 bg-amber-50 p-4 space-y-3">
-                <input type="hidden" name="applicationNo" value={applicationNo} />
-                <div>
-                  <p className="text-xs font-bold text-amber-900 uppercase tracking-wider">Request Minor Revision from Processor</p>
-                  <p className="mt-1 text-xs text-amber-800">Send notes directly to the processor to correct typos or missing attachments. Escrow funds stay safely locked.</p>
-                </div>
+            <form action={fileIssueAction} className="rounded-xl border border-rose-300 bg-rose-50 p-4 space-y-3">
+              <input type="hidden" name="applicationNo" value={applicationNo} />
+              <div>
+                <p className="text-xs font-bold text-rose-900 uppercase tracking-wider">File Official Dispute / Issue for Admin Arbitration</p>
+                <p className="mt-1 text-xs text-rose-800">Use this for serious problems (e.g. wrong document, fake certificate, uncooperative worker). An admin will arbitrate and refund your wallet if justified.</p>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-rose-900 mb-1">Select Issue Category</label>
+                <select
+                  name="category"
+                  required
+                  className="w-full rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-rose-600 font-semibold"
+                >
+                  <option value="">-- Choose reason --</option>
+                  <option value="Wrong Document Uploaded">Wrong Document Uploaded</option>
+                  <option value="Incorrect Applicant Details in Output">Incorrect Applicant Details in Output</option>
+                  <option value="Invalid / Corrupted File">Invalid / Corrupted File</option>
+                  <option value="Processor Refusing Corrections">Processor Refusing Corrections</option>
+                  <option value="Suspected Fraud or Fake Document">Suspected Fraud or Fake Document</option>
+                  <option value="Other Severe Issue">Other Severe Issue</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-rose-900 mb-1">Detailed Explanation</label>
                 <textarea
-                  name="reason"
+                  name="details"
                   required
                   minLength={5}
                   rows={3}
-                  placeholder="Explain exactly what needs correction by the processor..."
-                  className="w-full rounded-lg border border-amber-300 bg-white p-3 text-xs text-slate-900 outline-none focus:border-amber-600"
+                  placeholder="Provide full evidence and context for the platform administrator..."
+                  className="w-full rounded-lg border border-rose-300 bg-white p-3 text-xs text-slate-900 outline-none focus:border-rose-600"
                 />
-                <button type="submit" className="rounded-lg bg-amber-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-amber-700 shadow-sm">
-                  ↺ Submit Revision Request
-                </button>
-              </form>
-            ) : (
-              <form action={fileIssueAction} className="rounded-xl border border-rose-300 bg-rose-50 p-4 space-y-3">
-                <input type="hidden" name="applicationNo" value={applicationNo} />
-                <div>
-                  <p className="text-xs font-bold text-rose-900 uppercase tracking-wider">File Official Dispute / Issue for Admin Arbitration</p>
-                  <p className="mt-1 text-xs text-rose-800">Use this for serious problems (e.g. wrong document, fake certificate, uncooperative worker). An admin will arbitrate and refund your wallet if justified.</p>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-rose-900 mb-1">Select Issue Category</label>
-                  <select
-                    name="category"
-                    required
-                    className="w-full rounded-lg border border-rose-300 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-rose-600 font-semibold"
-                  >
-                    <option value="">-- Choose reason --</option>
-                    <option value="Wrong Document Uploaded">Wrong Document Uploaded</option>
-                    <option value="Incorrect Applicant Details in Output">Incorrect Applicant Details in Output</option>
-                    <option value="Invalid / Corrupted File">Invalid / Corrupted File</option>
-                    <option value="Processor Refusing Corrections">Processor Refusing Corrections</option>
-                    <option value="Suspected Fraud or Fake Document">Suspected Fraud or Fake Document</option>
-                    <option value="Other Severe Issue">Other Severe Issue</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-rose-900 mb-1">Detailed Explanation</label>
-                  <textarea
-                    name="details"
-                    required
-                    minLength={5}
-                    rows={3}
-                    placeholder="Provide full evidence and context for the platform administrator..."
-                    className="w-full rounded-lg border border-rose-300 bg-white p-3 text-xs text-slate-900 outline-none focus:border-rose-600"
-                  />
-                </div>
-                <button type="submit" className="rounded-lg bg-rose-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-rose-700 shadow-md flex items-center space-x-1">
-                  <span>🚨</span>
-                  <span>File Issue</span>
-                </button>
-              </form>
-            )}
+              </div>
+              <button type="submit" className="rounded-lg bg-rose-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-rose-700 shadow-md flex items-center space-x-1">
+                <span>🚨</span>
+                <span>File Issue</span>
+              </button>
+            </form>
           </div>
         ) : null}
       </div>
