@@ -4,6 +4,14 @@ import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import { decimalToNumber } from '@/lib/cyber-agent';
 import { prisma } from '@/lib/prisma';
+import { withdrawProcessorEarnings } from '@/app/(dashboard)/dashboard/processor/actions';
+
+type EarningsPageProps = {
+  searchParams?: Promise<{
+    error?: string;
+    success?: string;
+  }>;
+};
 
 function formatCurrency(value: Prisma.Decimal | number | string | null | undefined) {
   return new Intl.NumberFormat('en-IN', {
@@ -36,12 +44,16 @@ function statusBadgeClass(status: SettlementStatus) {
   return 'border-amber-200 bg-amber-50 text-amber-800';
 }
 
-export default async function ProcessorEarningsPage() {
+export default async function ProcessorEarningsPage({ searchParams }: EarningsPageProps) {
   const user = await getCurrentUser();
 
   if (!user || user.role !== 'PROCESSOR') {
     redirect('/login');
   }
+
+  const resolvedParams = await searchParams;
+  const errorMsg = resolvedParams?.error;
+  const successMsg = resolvedParams?.success;
 
   // Fetch settlements where the processor matches the processorId, OR the status is PENDING and the application has an active assignment for this processor.
   const settlements = await prisma.applicationSettlement.findMany({
@@ -116,9 +128,21 @@ export default async function ProcessorEarningsPage() {
         <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#0b3b82]">Processor Earnings</p>
         <h3 className="mt-2 text-2xl font-semibold text-slate-950">My Earnings</h3>
         <p className="mt-2 text-sm text-slate-700">
-          View application-wise processor earnings. Payouts are marked manually by the admin after offline settlement.
+          View application-wise processor earnings and request withdrawals directly to your UPI ID or Bank account.
         </p>
       </header>
+
+      {errorMsg && (
+        <div className="rounded-xl border border-rose-300/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+          ⚠️ {errorMsg}
+        </div>
+      )}
+
+      {successMsg && (
+        <div className="rounded-xl border border-emerald-300/40 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+          ✅ {successMsg}
+        </div>
+      )}
 
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {[
@@ -134,11 +158,45 @@ export default async function ProcessorEarningsPage() {
         ))}
       </section>
 
+      {totals.earned > 0 && (
+        <section className="rounded-2xl border border-emerald-200 bg-emerald-50/20 p-5 shadow-sm space-y-4">
+          <div>
+            <h4 className="text-lg font-bold text-slate-950 flex items-center gap-2">
+              <span>🏦</span> Withdraw Your Earnings
+            </h4>
+            <p className="text-xs text-slate-700 mt-1">You have a payable balance of {formatCurrency(totals.earned)}. Enter your payout details below to execute your withdrawal request.</p>
+          </div>
+          <form action={withdrawProcessorEarnings} className="grid gap-4 md:grid-cols-3 items-end">
+            <label className="block text-xs font-semibold text-slate-700">
+              Withdrawal Method
+              <select name="method" className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0b3b82] focus:outline-none">
+                <option value="UPI">UPI Payout</option>
+                <option value="BANK">Bank Transfer</option>
+              </select>
+            </label>
+
+            <label className="block text-xs font-semibold text-slate-700">
+              UPI ID or Bank Account Details
+              <input
+                name="details"
+                required
+                placeholder="e.g. processor@upi or Acc: 123456, IFSC: SBIN000123"
+                className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#0b3b82] focus:outline-none"
+              />
+            </label>
+
+            <button type="submit" className="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 text-sm transition-all duration-300">
+              Withdraw {formatCurrency(totals.earned)}
+            </button>
+          </form>
+        </section>
+      )}
+
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-200 p-5">
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0b3b82]">Earning History</p>
           <h4 className="mt-2 text-xl font-semibold text-slate-950">Application-wise processor earning</h4>
-          <p className="mt-1 text-sm text-slate-600">This is a view-only register. Processor payouts remain manual.</p>
+          <p className="mt-1 text-sm text-slate-600">Register of your settlements and withdrawals.</p>
         </div>
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-200 text-sm">

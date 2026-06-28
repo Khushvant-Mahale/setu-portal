@@ -1,6 +1,6 @@
 'use server';
 
-import { ApplicationStatus, DocumentCategory } from '@prisma/client';
+import { ApplicationStatus, DocumentCategory, PayoutMethod } from '@prisma/client';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
@@ -531,4 +531,60 @@ export async function updateProcessorApplication(formData: FormData) {
   revalidatePath('/dashboard/admin/reports');
 
   redirect(`/dashboard/processor/assigned/${application.applicationNo}?success=Status+updated+successfully`);
+}
+
+export async function withdrawProcessorEarnings(formData: FormData) {
+  const user = await getCurrentUser();
+
+  if (!user || user.role !== 'PROCESSOR') {
+    redirect('/login');
+  }
+
+  const method = String(formData.get('method') ?? 'UPI').trim() as PayoutMethod;
+  const details = String(formData.get('details') ?? '').trim();
+
+  if (!details) {
+    redirect('/dashboard/processor/earnings?error=Payment+details+are+required+for+withdrawal.');
+  }
+
+  // Find all earned settlements for this processor
+  const earnedSettlements = await prisma.applicationSettlement.findMany({
+    where: {
+      processorId: user.id,
+      status: 'EARNED',
+    },
+    select: {
+      id: true,
+      processorEarning: true,
+    },
+  });
+
+  if (earnedSettlements.length === 0) {
+    redirect('/dashboard/processor/earnings?error=No+earned+payable+balance+available+to+withdraw.');
+  }
+
+  const totalWithdrawn = earnedSettlements.reduce((sum, s) => sum + Number(s.processorEarning), 0);
+
+  await prisma.$transaction(async (tx) => {
+    // Update settlements to SETTLED status
+    await tx.applicationSettlement.updateMany({
+      where: {
+        id: {
+          in: earnedSettlements.map((s) => s.id),
+        },
+      },
+      data: {
+        status: 'SETTLED',
+        settledAt: new Date(),
+        payoutMethod: method,
+        payoutReference: `WD-${Date.now()}`,
+        settlementNote: `Withdrawn by processor. Details: ${details}`,
+      },
+    });
+  });
+
+  revalidatePath('/dashboard/processor/earnings');
+  revalidatePath('/dashboard/admin/settlements');
+
+  redirect(`/dashboard/processor/earnings?success=Successfully+withdrawn+₹${totalWithdrawn.toFixed(2)}+to+your+account`);
 }

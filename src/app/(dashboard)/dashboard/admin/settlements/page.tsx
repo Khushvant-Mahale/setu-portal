@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import type { SettlementStatus } from '@prisma/client';
-import { markApplicationSettlementSettled, resolveAdminDispute } from '@/app/(dashboard)/dashboard/admin/actions';
+import { resolveAdminDispute } from '@/app/(dashboard)/dashboard/admin/actions';
 import { getCurrentUser } from '@/lib/auth';
 import { decimalToNumber, formatMoney } from '@/lib/cyber-agent';
 import { prisma } from '@/lib/prisma';
@@ -54,7 +54,7 @@ export default async function AdminSettlementsPage({ searchParams }: Settlements
   const resolvedSearchParams = await searchParams;
   const status = STATUS_OPTIONS.includes(resolvedSearchParams?.status as SettlementStatus) ? (resolvedSearchParams?.status as SettlementStatus) : undefined;
 
-  const [settlements, summary, disputes] = await Promise.all([
+  const [settlements, summary, disputes, agentWalletSummary] = await Promise.all([
     prisma.applicationSettlement.findMany({
       where: status ? { status } : undefined,
       include: {
@@ -141,7 +141,14 @@ export default async function AdminSettlementsPage({ searchParams }: Settlements
         createdAt: 'desc',
       },
     }),
+    prisma.agentWallet.aggregate({
+      _sum: {
+        balance: true,
+      },
+    }),
   ]);
+
+  const totalAgentWalletBalance = decimalToNumber(agentWalletSummary._sum.balance);
 
   const totals = summary.reduce(
     (accumulator, item) => {
@@ -202,13 +209,13 @@ export default async function AdminSettlementsPage({ searchParams }: Settlements
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0b3b82]">Admin Settlements</p>
           <h3 className="mt-2 text-2xl font-semibold text-slate-950">Application Settlement Register</h3>
-          <p className="mt-2 text-sm text-slate-600">Track escrow-locked service fees, platform admin cut, and processor payouts.</p>
+          <p className="mt-2 text-sm text-slate-600">Track escrow-locked service fees, platform admin cut, processor withdrawals, and agent wallet balances.</p>
         </div>
         <RefreshButton variant="section" />
       </header>
 
       {/* Simplified Colored Earning Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-5">
         <article className="rounded-2xl border border-amber-200 bg-amber-50/60 p-5 shadow-sm">
           <p className="text-xs font-bold uppercase tracking-[0.12em] text-amber-800">Total Locked in Escrow</p>
           <p className="mt-2 text-3xl font-bold tracking-tight text-amber-900">{formatMoney(totals.escrowLocked)}</p>
@@ -222,12 +229,17 @@ export default async function AdminSettlementsPage({ searchParams }: Settlements
         <article className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 shadow-sm">
           <p className="text-xs font-bold uppercase tracking-[0.12em] text-emerald-800">Processor Balance (Payable)</p>
           <p className="mt-2 text-3xl font-bold tracking-tight text-emerald-900">{formatMoney(totals.processorPayable)}</p>
-          <p className="mt-1 text-xs text-emerald-600">Earned, waiting payout</p>
+          <p className="mt-1 text-xs text-emerald-600">Available to withdraw</p>
         </article>
         <article className="rounded-2xl border border-blue-200 bg-blue-50/60 p-5 shadow-sm">
-          <p className="text-xs font-bold uppercase tracking-[0.12em] text-blue-800">Already Settled</p>
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-blue-800">Already Withdrawn</p>
           <p className="mt-2 text-3xl font-bold tracking-tight text-blue-900">{formatMoney(totals.processorSettled)}</p>
-          <p className="mt-1 text-xs text-blue-600">Paid out to processors</p>
+          <p className="mt-1 text-xs text-blue-600">Withdrawn by processors</p>
+        </article>
+        <article className="rounded-2xl border border-sky-200 bg-sky-50/60 p-5 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-sky-800">Total Agent Wallet Balance</p>
+          <p className="mt-2 text-3xl font-bold tracking-tight text-sky-900">{formatMoney(totalAgentWalletBalance)}</p>
+          <p className="mt-1 text-xs text-sky-600">Held in agent accounts</p>
         </article>
       </div>
 
@@ -354,13 +366,12 @@ export default async function AdminSettlementsPage({ searchParams }: Settlements
                 <th className="px-4 py-3">Processor Earning</th>
                 <th className="px-4 py-3">Agent Margin</th>
                 <th className="px-4 py-3">Created</th>
-                <th className="px-4 py-3">Manual Payout</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
               {settlements.length === 0 ? (
                 <tr>
-                  <td colSpan={11} className="px-4 py-6 text-center text-slate-500">
+                  <td colSpan={10} className="px-4 py-6 text-center text-slate-500">
                     No settlement records found.
                   </td>
                 </tr>
@@ -387,45 +398,23 @@ export default async function AdminSettlementsPage({ searchParams }: Settlements
                       </td>
                       <td className="px-4 py-3">
                         {processor?.name ?? 'Not earned yet'}
-                        <p className="text-xs text-slate-500">{processor?.phone ?? 'Manual payout pending after completion'}</p>
+                        <p className="text-xs text-slate-500">{processor?.phone ?? 'Pending application completion'}</p>
                       </td>
                       <td className="px-4 py-3">
                         <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${statusClass(settlement.status)}`}>
                           {settlement.status === 'SETTLED' ? 'WITHDRAWN' : settlement.status}
                         </span>
+                        {settlement.status === 'SETTLED' && settlement.settlementNote && (
+                          <p className="text-[10px] text-slate-500 mt-1 max-w-44 italic truncate" title={settlement.settlementNote}>
+                            {settlement.settlementNote}
+                          </p>
+                        )}
                       </td>
                       <td className="px-4 py-3 font-semibold">{formatMoney(decimalToNumber(settlement.totalServiceFee))}</td>
                       <td className="px-4 py-3 text-emerald-700">{formatMoney(decimalToNumber(settlement.adminCut))}</td>
                       <td className="px-4 py-3 text-[#0b3b82]">{formatMoney(decimalToNumber(settlement.processorEarning))}</td>
                       <td className="px-4 py-3">{formatMoney(decimalToNumber(settlement.agentMargin))}</td>
                       <td className="px-4 py-3 text-xs text-slate-500">{formatDateTime(settlement.createdAt)}</td>
-                      <td className="px-4 py-3">
-                        {settlement.status === 'EARNED' ? (
-                          <form action={markApplicationSettlementSettled} className="min-w-52 space-y-2">
-                            <input type="hidden" name="settlementId" value={settlement.id} />
-                            <input type="hidden" name="redirectTo" value={`/dashboard/admin/settlements${status ? `?status=${status}` : ''}`} />
-                            <select name="payoutMethod" defaultValue="UPI" className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900">
-                              <option value="UPI">UPI</option>
-                              <option value="BANK">Bank</option>
-                              <option value="CASH">Cash</option>
-                              <option value="OTHER">Other</option>
-                            </select>
-                            <input name="payoutReference" placeholder="Reference optional" className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900" />
-                            <input name="settlementNote" placeholder="Note optional" className="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900" />
-                            <button type="submit" className="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white">
-                              Mark as Settled
-                            </button>
-                          </form>
-                        ) : settlement.status === 'SETTLED' ? (
-                          <div className="text-xs text-emerald-800">
-                            <p className="font-semibold">Settled</p>
-                            <p>{settlement.payoutMethod ?? 'Manual'}</p>
-                            {settlement.payoutReference ? <p>{settlement.payoutReference}</p> : null}
-                          </div>
-                        ) : (
-                          <span className="text-xs text-slate-500">Available after earning</span>
-                        )}
-                      </td>
                     </tr>
                   );
                 })
