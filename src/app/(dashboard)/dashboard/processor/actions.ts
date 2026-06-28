@@ -586,5 +586,5 @@ export async function withdrawProcessorEarnings(formData: FormData) {
   revalidatePath('/dashboard/processor/earnings');
   revalidatePath('/dashboard/admin/settlements');
 
-  redirect(`/dashboard/processor/earnings?success=Successfully+withdrawn+₹${totalWithdrawn.toFixed(2)}+to+your+account`);
+  redirect(`/dashboard/processor/earnings?success=${encodeURIComponent(`Successfully withdrawn ₹${totalWithdrawn.toFixed(2)} to your account`)}`);
 }
