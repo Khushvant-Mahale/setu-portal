@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import type { SettlementStatus } from '@prisma/client';
-import { markApplicationSettlementSettled } from '@/app/(dashboard)/dashboard/admin/actions';
+import { markApplicationSettlementSettled, resolveAdminDispute } from '@/app/(dashboard)/dashboard/admin/actions';
 import { getCurrentUser } from '@/lib/auth';
 import { decimalToNumber, formatMoney } from '@/lib/cyber-agent';
 import { prisma } from '@/lib/prisma';
@@ -35,6 +35,15 @@ function statusClass(status: SettlementStatus) {
   }
 }
 
+function extractDisputeDetails(remarks: string | null) {
+  if (!remarks) return { category: 'Dispute', notes: 'No notes provided' };
+  const match = remarks.match(/\[FILE ISSUE - ADMIN DISPUTE\] Category: (.*?)\. Notes: (.*)/);
+  if (match) {
+    return { category: match[1], notes: match[2] };
+  }
+  return { category: 'Dispute', notes: remarks };
+}
+
 export default async function AdminSettlementsPage({ searchParams }: SettlementsPageProps) {
   const user = await getCurrentUser();
 
@@ -45,7 +54,7 @@ export default async function AdminSettlementsPage({ searchParams }: Settlements
   const resolvedSearchParams = await searchParams;
   const status = STATUS_OPTIONS.includes(resolvedSearchParams?.status as SettlementStatus) ? (resolvedSearchParams?.status as SettlementStatus) : undefined;
 
-  const [settlements, summary] = await Promise.all([
+  const [settlements, summary, disputes] = await Promise.all([
     prisma.applicationSettlement.findMany({
       where: status ? { status } : undefined,
       include: {
@@ -99,36 +108,77 @@ export default async function AdminSettlementsPage({ searchParams }: Settlements
         agentMargin: true,
       },
     }),
+    prisma.applicationSettlement.findMany({
+      where: {
+        application: {
+          currentStatus: 'DISPUTED',
+        },
+      },
+      include: {
+        application: {
+          include: {
+            service: {
+              select: {
+                name: true,
+              },
+            },
+            applicant: {
+              select: {
+                name: true,
+                phone: true,
+              },
+            },
+            submittedBy: {
+              select: {
+                name: true,
+                phone: true,
+              },
+            },
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+    }),
   ]);
 
-  const summaryMap = new Map(summary.map((item) => [item.status, item]));
   const totals = summary.reduce(
     (accumulator, item) => {
       const totalFee = decimalToNumber(item._sum.totalServiceFee);
       const adminCut = decimalToNumber(item._sum.adminCut);
       const processorEarning = decimalToNumber(item._sum.processorEarning);
-      const agentMargin = decimalToNumber(item._sum.agentMargin);
 
-      accumulator.totalCollected += totalFee;
-      accumulator.adminCut += adminCut;
-      accumulator.processorPayable += item.status === 'EARNED' ? processorEarning : 0;
-      accumulator.alreadySettled += item.status === 'SETTLED' ? processorEarning : 0;
-      accumulator.pendingSettlement += item.status === 'PENDING' || item.status === 'EARNED' ? processorEarning : 0;
-      accumulator.agentMargin += agentMargin;
+      if (item.status === 'PENDING') {
+        accumulator.escrowLocked += totalFee;
+      }
+      if (item.status === 'EARNED' || item.status === 'SETTLED') {
+        accumulator.adminEarnings += adminCut;
+      }
+      if (item.status === 'EARNED') {
+        accumulator.processorPayable += processorEarning;
+      }
+      if (item.status === 'SETTLED') {
+        accumulator.processorSettled += processorEarning;
+      }
       return accumulator;
     },
     {
-      totalCollected: 0,
-      adminCut: 0,
+      escrowLocked: 0,
+      adminEarnings: 0,
       processorPayable: 0,
-      alreadySettled: 0,
-      pendingSettlement: 0,
-      agentMargin: 0,
+      processorSettled: 0,
     },
   );
+
   const participantIds = Array.from(
-    new Set(settlements.flatMap((settlement) => [settlement.agentId, settlement.processorId]).filter((id): id is string => Boolean(id))),
+    new Set(
+      [...settlements, ...disputes]
+        .flatMap((settlement) => [settlement.agentId, settlement.processorId])
+        .filter((id): id is string => Boolean(id))
+    )
   );
+
   const participants = participantIds.length
     ? await prisma.user.findMany({
         where: {
@@ -147,44 +197,130 @@ export default async function AdminSettlementsPage({ searchParams }: Settlements
   const participantById = new Map(participants.map((participant) => [participant.id, participant]));
 
   return (
-    <section className="space-y-5">
+    <section className="space-y-6">
       <header className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0b3b82]">Admin Settlements</p>
           <h3 className="mt-2 text-2xl font-semibold text-slate-950">Application Settlement Register</h3>
-          <p className="mt-2 text-sm text-slate-600">Track wallet-funded service fees, platform/admin cut, and processor earnings. Processor payout remains manual.</p>
+          <p className="mt-2 text-sm text-slate-600">Track escrow-locked service fees, platform admin cut, and processor payouts.</p>
         </div>
         <RefreshButton variant="section" />
       </header>
 
-      <div className="grid gap-3 md:grid-cols-5">
-        {[
-          ['Total collected', totals.totalCollected],
-          ['Admin cut', totals.adminCut],
-          ['Processor payable', totals.processorPayable],
-          ['Already settled', totals.alreadySettled],
-          ['Pending settlement', totals.pendingSettlement],
-        ].map(([label, value]) => (
-          <article key={label} className="rounded-xl border border-slate-200 bg-white p-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">{label}</p>
-            <p className="mt-2 text-xl font-semibold text-slate-950">{formatMoney(value as number)}</p>
-          </article>
-        ))}
+      {/* Simplified Colored Earning Cards */}
+      <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-4">
+        <article className="rounded-2xl border border-amber-200 bg-amber-50/60 p-5 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-amber-800">Total Locked in Escrow</p>
+          <p className="mt-2 text-3xl font-bold tracking-tight text-amber-900">{formatMoney(totals.escrowLocked)}</p>
+          <p className="mt-1 text-xs text-amber-600">Pending completions</p>
+        </article>
+        <article className="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-5 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-indigo-800">Total Admin Earnings</p>
+          <p className="mt-2 text-3xl font-bold tracking-tight text-indigo-900">{formatMoney(totals.adminEarnings)}</p>
+          <p className="mt-1 text-xs text-indigo-600">Admin platform cuts</p>
+        </article>
+        <article className="rounded-2xl border border-emerald-200 bg-emerald-50/60 p-5 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-emerald-800">Processor Balance (Payable)</p>
+          <p className="mt-2 text-3xl font-bold tracking-tight text-emerald-900">{formatMoney(totals.processorPayable)}</p>
+          <p className="mt-1 text-xs text-emerald-600">Earned, waiting payout</p>
+        </article>
+        <article className="rounded-2xl border border-blue-200 bg-blue-50/60 p-5 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-[0.12em] text-blue-800">Already Settled</p>
+          <p className="mt-2 text-3xl font-bold tracking-tight text-blue-900">{formatMoney(totals.processorSettled)}</p>
+          <p className="mt-1 text-xs text-blue-600">Paid out to processors</p>
+        </article>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-4">
-        {STATUS_OPTIONS.map((option) => {
-          const item = summaryMap.get(option);
-          return (
-            <article key={option} className="rounded-xl border border-slate-200 bg-white p-4">
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">{option}</p>
-              <p className="mt-2 text-2xl font-semibold text-slate-950">{item?._count._all ?? 0}</p>
-              <p className="mt-1 text-xs text-slate-500">Processor: {formatMoney(decimalToNumber(item?._sum.processorEarning))}</p>
-            </article>
-          );
-        })}
-      </div>
+      {/* Disputes and Arbitration Section */}
+      {disputes.length > 0 && (
+        <section className="space-y-4 rounded-2xl border border-rose-200 bg-rose-50/20 p-5 shadow-sm">
+          <div>
+            <h4 className="text-lg font-bold text-rose-950 flex items-center gap-2">
+              <span>🚨</span> Active Escrow Disputes & Arbitration ({disputes.length})
+            </h4>
+            <p className="text-xs text-rose-800 mt-1">Cyber Agents have flagged these tasks for admin review. You must decide whether to refund the agent or release the funds to the processor.</p>
+          </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            {disputes.map((dispute) => {
+              const details = extractDisputeDetails(dispute.application.remarks);
+              const agent = participantById.get(dispute.agentId);
+              const processor = dispute.processorId ? participantById.get(dispute.processorId) : null;
 
+              return (
+                <article key={dispute.id} className="rounded-2xl border border-rose-200 bg-white p-5 shadow-sm space-y-4">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <span className="inline-flex items-center rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-800">
+                        Disputed Category: {details.category}
+                      </span>
+                      <h5 className="mt-2 text-md font-semibold text-slate-900">{dispute.application.applicationNo}</h5>
+                      <p className="text-xs text-slate-600">{dispute.application.service.name}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-xs text-slate-600 font-medium">Locked Escrow</p>
+                      <p className="text-lg font-bold text-rose-900">{formatMoney(decimalToNumber(dispute.totalServiceFee))}</p>
+                    </div>
+                  </div>
+
+                  <div className="rounded-xl bg-slate-50 p-3 border border-slate-200 text-xs space-y-1">
+                    <p className="text-slate-800 font-semibold">Agent Grievance Details:</p>
+                    <p className="text-slate-600 italic">&ldquo;{details.notes}&rdquo;</p>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 text-xs text-slate-700">
+                    <div>
+                      <p className="font-semibold text-slate-900">Cyber Agent</p>
+                      <p>{agent?.name ?? 'Cyber Agent'}</p>
+                      <p className="text-slate-500">{agent?.phone ?? 'N/A'}</p>
+                    </div>
+                    <div>
+                      <p className="font-semibold text-slate-900">Processor</p>
+                      <p>{processor?.name ?? 'Not assigned'}</p>
+                      <p className="text-slate-500">{processor?.phone ?? 'N/A'}</p>
+                    </div>
+                  </div>
+
+                  <form action={resolveAdminDispute} className="space-y-3 pt-2 border-t border-slate-200">
+                    <input type="hidden" name="settlementId" value={dispute.id} />
+                    <input type="hidden" name="redirectTo" value="/dashboard/admin/settlements" />
+                    
+                    <label className="block text-xs font-semibold text-slate-700">
+                      Arbitration Note
+                      <input 
+                        name="note" 
+                        required
+                        placeholder="Provide details for audit logs..." 
+                        className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-rose-500 focus:outline-none"
+                      />
+                    </label>
+
+                    <div className="flex gap-2">
+                      <button 
+                        type="submit" 
+                        name="resolution" 
+                        value="REFUND_AGENT"
+                        className="flex-1 rounded-lg bg-rose-600 py-2 text-xs font-bold text-white transition hover:bg-rose-700"
+                      >
+                        ↩️ Refund Agent
+                      </button>
+                      <button 
+                        type="submit" 
+                        name="resolution" 
+                        value="PAYOUT_PROCESSOR"
+                        className="flex-1 rounded-lg bg-emerald-600 py-2 text-xs font-bold text-white transition hover:bg-emerald-700"
+                      >
+                        💰 Release to Processor
+                      </button>
+                    </div>
+                  </form>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Settlement Filter */}
       <form className="rounded-2xl border border-slate-200 bg-white p-4">
         <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-700">
           Settlement Status
@@ -192,7 +328,7 @@ export default async function AdminSettlementsPage({ searchParams }: Settlements
             <option value="">All statuses</option>
             {STATUS_OPTIONS.map((option) => (
               <option key={option} value={option}>
-                {option}
+                {option === 'SETTLED' ? 'WITHDRAWN' : option}
               </option>
             ))}
           </select>
@@ -202,6 +338,7 @@ export default async function AdminSettlementsPage({ searchParams }: Settlements
         </button>
       </form>
 
+      {/* Settlements Table */}
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
         <div className="overflow-x-auto">
           <table className="min-w-full divide-y divide-slate-200 text-sm">
@@ -253,7 +390,9 @@ export default async function AdminSettlementsPage({ searchParams }: Settlements
                         <p className="text-xs text-slate-500">{processor?.phone ?? 'Manual payout pending after completion'}</p>
                       </td>
                       <td className="px-4 py-3">
-                        <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${statusClass(settlement.status)}`}>{settlement.status}</span>
+                        <span className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${statusClass(settlement.status)}`}>
+                          {settlement.status === 'SETTLED' ? 'WITHDRAWN' : settlement.status}
+                        </span>
                       </td>
                       <td className="px-4 py-3 font-semibold">{formatMoney(decimalToNumber(settlement.totalServiceFee))}</td>
                       <td className="px-4 py-3 text-emerald-700">{formatMoney(decimalToNumber(settlement.adminCut))}</td>
