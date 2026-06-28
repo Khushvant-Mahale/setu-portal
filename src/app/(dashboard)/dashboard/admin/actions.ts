@@ -1079,10 +1079,17 @@ export async function resolveAdminDispute(formData: FormData) {
     });
   } else if (resolution === 'PAYOUT_PROCESSOR') {
     await prisma.$transaction(async (tx) => {
+      const latestAssignment = await tx.assignment.findFirst({
+        where: { applicationId: settlement.applicationId },
+        orderBy: { assignedAt: 'desc' },
+      });
+      const processorId = latestAssignment?.processorId || null;
+
       await tx.applicationSettlement.update({
         where: { id: settlementId },
         data: {
           status: 'EARNED',
+          processorId,
           settlementNote: `Dispute payout forced to processor. Note: ${note}`,
           settledByAdminId: user.id,
         },
@@ -1094,6 +1101,17 @@ export async function resolveAdminDispute(formData: FormData) {
           currentStatus: 'COMPLETED',
           completedAt: new Date(),
           remarks: `Dispute resolved by admin: Processor Payout. ${note}`,
+        },
+      });
+
+      await tx.assignment.updateMany({
+        where: {
+          applicationId: settlement.applicationId,
+          isActive: true,
+        },
+        data: {
+          isActive: false,
+          unassignedAt: new Date(),
         },
       });
     });

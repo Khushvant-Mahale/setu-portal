@@ -12,12 +12,14 @@ import { decimalToNumber, getAgentServices, getCyberAgentApplicationDetail } fro
 import { getOrCreateAgentWallet, getDistrictAwareServiceFee } from '@/lib/agent-wallet';
 import { getAllDistrictsForSelection } from '@/lib/master-data';
 import { MAX_UPLOAD_SIZE_MB } from '@/lib/upload-constants';
+import { prisma } from '@/lib/prisma';
 
 type NewPageProps = {
   searchParams?: Promise<{
     serviceId?: string;
     error?: string;
     applicationNo?: string;
+    customerId?: string;
   }>;
 };
 
@@ -53,6 +55,11 @@ export default async function NewCyberAgentApplicationPage({ searchParams }: New
   const isEditingSubmittedBeforeAssignment = Boolean(editingApplication && editingApplication.currentStatus === 'SUBMITTED' && editingApplication.assignments.length === 0);
   const isEditableApplication = Boolean(editingApplication && (editingApplication.currentStatus === 'DRAFT' || editingApplication.currentStatus === 'NEED_CORRECTION' || isEditingSubmittedBeforeAssignment));
 
+  const customerId = resolvedSearchParams?.customerId;
+  const customerProfile = customerId ? await prisma.customerProfile.findUnique({
+    where: { id: customerId, agentId: user.id }
+  }) : null;
+
   const selectedServiceId = editingApplication?.serviceId ?? resolvedSearchParams?.serviceId;
   const selectedService = selectedServiceId ? services.find((service) => service.id === selectedServiceId) : null;
 
@@ -81,9 +88,9 @@ export default async function NewCyberAgentApplicationPage({ searchParams }: New
   const capturedFieldValueMap = Object.fromEntries(fieldValueEntries);
   const fieldValueMap = capturedFieldValueMap;
 
-  const customerNameValue = editingApplication?.applicant.name ?? '';
-  const customerPhoneValue = editingApplication?.applicant.phone ?? '';
-  const defaultDistrictValue = editingApplication?.district ?? user.district ?? editingApplication?.customerProfile?.district ?? availableDistricts[0] ?? 'Dhule';
+  const customerNameValue = editingApplication?.applicant.name ?? customerProfile?.name ?? '';
+  const customerPhoneValue = editingApplication?.applicant.phone ?? customerProfile?.mobile ?? '';
+  const defaultDistrictValue = editingApplication?.district ?? user.district ?? editingApplication?.customerProfile?.district ?? customerProfile?.district ?? availableDistricts[0] ?? 'Dhule';
   const errorMessage = formatActionError(resolvedSearchParams?.error);
   const existingDocumentRuleIds = new Set(
     (editingApplication?.documents ?? [])
@@ -159,6 +166,7 @@ export default async function NewCyberAgentApplicationPage({ searchParams }: New
           {selectedService && (!editingApplicationNo || isEditableApplication) ? (
             <ApplicationFormShell action={createCyberAgentApplication} className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5">
               <input type="hidden" name="serviceId" value={selectedService.id} />
+              <input type="hidden" name="customerProfileId" value={editingApplication?.customerProfileId ?? customerProfile?.id ?? ''} />
               {isEditableApplication ? <input type="hidden" name="applicationNo" value={editingApplicationNo} /> : null}
 
               <section className="grid gap-3 md:grid-cols-2">

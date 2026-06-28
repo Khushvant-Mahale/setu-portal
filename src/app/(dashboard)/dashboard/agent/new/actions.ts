@@ -50,6 +50,10 @@ async function getOrCreateCustomer(name: string, phone: string) {
   const existing = await prisma.user.findFirst({
     where: {
       phone,
+      name: {
+        equals: name,
+        mode: 'insensitive',
+      },
     },
   });
 
@@ -57,7 +61,7 @@ async function getOrCreateCustomer(name: string, phone: string) {
     return existing;
   }
 
-  const email = `cust${phone}@setu.local`;
+  const email = `cust${phone}-${randomUUID().slice(0, 8)}@setu.local`;
   const passwordHash = await hashPassword(`setu-${randomUUID()}`);
 
   return prisma.user.create({
@@ -87,8 +91,8 @@ export async function createCyberAgentApplication(formData: FormData) {
   const applicationNo = String(formData.get('applicationNo') ?? '').trim();
   const customerProfileId = String(formData.get('customerProfileId') ?? '').trim();
   const processingDistrict = String(formData.get('processingDistrict') ?? formData.get('district') ?? '').trim();
-  let customerName = String(formData.get('customerName') ?? '').trim();
-  let customerPhoneRaw = String(formData.get('customerPhone') ?? '');
+  const customerName = String(formData.get('customerName') ?? '').trim();
+  const customerPhoneRaw = String(formData.get('customerPhone') ?? '');
   const submitMode = String(formData.get('submitMode') ?? 'DRAFT');
   const serviceType = String(formData.get('serviceType') ?? 'REGULAR').trim().toUpperCase() === 'FAST' ? 'FAST' : 'REGULAR';
   const paymentStatus = parsePaymentStatus(String(formData.get('paymentStatus') ?? 'PENDING')) ?? 'PENDING';
@@ -100,28 +104,49 @@ export async function createCyberAgentApplication(formData: FormData) {
   const amountPaidNow = amountPaidNowRaw ? Number(amountPaidNowRaw) : 0;
 
   let selectedCustomerProfile = null as Awaited<ReturnType<typeof prisma.customerProfile.findFirst>>;
+  const customerPhone = normalizePhone(customerPhoneRaw);
+
+  if (!serviceId || !customerName || !customerPhone) {
+    redirect('/dashboard/agent/new?error=Missing+required+fields');
+  }
 
   if (customerProfileId) {
     selectedCustomerProfile = await prisma.customerProfile.findFirst({
       where: {
         id: customerProfileId,
         agentId: user.id,
-        isActive: true,
       },
     });
-
     if (!selectedCustomerProfile) {
       redirect('/dashboard/agent/new?error=Selected+customer+not+found');
     }
-
-    customerName = selectedCustomerProfile.name;
-    customerPhoneRaw = selectedCustomerProfile.mobile;
+  } else {
+    selectedCustomerProfile = await prisma.customerProfile.findFirst({
+      where: {
+        agentId: user.id,
+        mobile: customerPhone,
+      },
+    });
   }
 
-  const customerPhone = normalizePhone(customerPhoneRaw);
-
-  if (!serviceId || !customerName || !customerPhone) {
-    redirect('/dashboard/agent/new?error=Missing+required+fields');
+  if (!selectedCustomerProfile) {
+    selectedCustomerProfile = await prisma.customerProfile.create({
+      data: {
+        agentId: user.id,
+        name: customerName,
+        mobile: customerPhone,
+      },
+    });
+  } else {
+    if (selectedCustomerProfile.name !== customerName || selectedCustomerProfile.mobile !== customerPhone) {
+      selectedCustomerProfile = await prisma.customerProfile.update({
+        where: { id: selectedCustomerProfile.id },
+        data: {
+          name: customerName,
+          mobile: customerPhone,
+        },
+      });
+    }
   }
 
   if (
