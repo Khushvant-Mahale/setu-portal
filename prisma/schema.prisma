@@ -879,7 +879,7 @@ model CertificateRecord {
 }
 
 model SystemTheme {
-  id                      String   @id @default("default")
+  id                      String   @id @default(cuid())
   name                    String   @default("Theme")
   headerSidebarBg         String   @default("#ffffff")
   textColor               String   @default("black")
