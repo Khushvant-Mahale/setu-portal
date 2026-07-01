@@ -53,14 +53,6 @@ export default async function AdminApplicationsPage({ searchParams }: AdminAppli
 
   return (
     <section className="space-y-5">
-      <header className="rounded-2xl border border-white/10 bg-white/5 p-5">
-        <p className="text-xs uppercase tracking-[0.16em] text-sky-300">Application Monitoring</p>
-        <h3 className="mt-2 text-2xl font-semibold text-white">Portal-wide Applications Registry</h3>
-        <p className="mt-2 text-sm text-slate-300">
-          Monitor citizen and cyber agent applications across services, assignments, corrections, and completion outcomes.
-        </p>
-      </header>
-
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
         <SummaryCard label="Total Applications" value={summary.totalApplications} />
         <SummaryCard label="Active Applications" value={summary.activeApplications} />
@@ -72,23 +64,22 @@ export default async function AdminApplicationsPage({ searchParams }: AdminAppli
         <SummaryCard label="Rejected" value={summary.rejected} />
       </section>
 
-      <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-        <p className="text-xs uppercase tracking-[0.16em] text-sky-300">Filters</p>
-        <h4 className="mt-2 text-xl font-semibold text-white">Application Search</h4>
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h4 className="text-xl font-bold text-slate-900">Application Search</h4>
         <form className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-          <label className="text-xs text-slate-300">
-            <span className="mb-1 block uppercase tracking-[0.08em]">Application No</span>
+          <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
+            <span>Application No</span>
             <input
               name="applicationNo"
               defaultValue={filters.applicationNo}
               placeholder="SETU-..."
-              className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-white outline-none focus:border-sky-300"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:bg-white transition"
             />
           </label>
 
-          <label className="text-xs text-slate-300">
-            <span className="mb-1 block uppercase tracking-[0.08em]">Service</span>
-            <select name="serviceId" defaultValue={filters.serviceId} className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-white outline-none focus:border-sky-300">
+          <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
+            <span>Service</span>
+            <select name="serviceId" defaultValue={filters.serviceId} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:bg-white transition">
               <option value="">All services</option>
               {filterOptions.services.map((service) => (
                 <option key={service.id} value={service.id}>
@@ -98,9 +89,9 @@ export default async function AdminApplicationsPage({ searchParams }: AdminAppli
             </select>
           </label>
 
-          <label className="text-xs text-slate-300">
-            <span className="mb-1 block uppercase tracking-[0.08em]">Display State</span>
-            <select name="displayState" defaultValue={filters.displayState} className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-white outline-none focus:border-sky-300">
+          <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
+            <span>Display State</span>
+            <select name="displayState" defaultValue={filters.displayState} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:bg-white transition">
               <option value="">All states</option>
               {filterOptions.displayStates.map((state) => (
                 <option key={state.value} value={state.value}>
@@ -110,19 +101,19 @@ export default async function AdminApplicationsPage({ searchParams }: AdminAppli
             </select>
           </label>
 
-          <label className="text-xs text-slate-300">
-            <span className="mb-1 block uppercase tracking-[0.08em]">Applicant</span>
+          <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
+            <span>Applicant</span>
             <input
               name="applicant"
               defaultValue={filters.applicant}
               placeholder="Name or mobile"
-              className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-white outline-none focus:border-sky-300"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:bg-white transition"
             />
           </label>
 
-          <label className="text-xs text-slate-300">
-            <span className="mb-1 block uppercase tracking-[0.08em]">Submitted By Agent</span>
-            <select name="submittedById" defaultValue={filters.submittedById} className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-white outline-none focus:border-sky-300">
+          <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
+            <span>Submitted By Agent</span>
+            <select name="submittedById" defaultValue={filters.submittedById} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:bg-white transition">
               <option value="">All submitters</option>
               {filterOptions.agents.map((agent) => (
                 <option key={agent.id} value={agent.id}>
@@ -133,9 +124,9 @@ export default async function AdminApplicationsPage({ searchParams }: AdminAppli
             </select>
           </label>
 
-          <label className="text-xs text-slate-300">
-            <span className="mb-1 block uppercase tracking-[0.08em]">Assigned Processor</span>
-            <select name="assignedProcessorId" defaultValue={filters.assignedProcessorId} className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-white outline-none focus:border-sky-300">
+          <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
+            <span>Assigned Processor</span>
+            <select name="assignedProcessorId" defaultValue={filters.assignedProcessorId} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:bg-white transition">
               <option value="">All processors</option>
               {filterOptions.processors.map((processor) => (
                 <option key={processor.id} value={processor.id}>
@@ -146,48 +137,47 @@ export default async function AdminApplicationsPage({ searchParams }: AdminAppli
             </select>
           </label>
 
-          <label className="text-xs text-slate-300">
-            <span className="mb-1 block uppercase tracking-[0.08em]">Date From</span>
+          <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
+            <span>Date From</span>
             <input
               name="dateFrom"
               type="date"
               defaultValue={filters.dateFrom}
-              className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-white outline-none focus:border-sky-300"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:bg-white transition"
             />
           </label>
 
-          <label className="text-xs text-slate-300">
-            <span className="mb-1 block uppercase tracking-[0.08em]">Date To</span>
+          <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
+            <span>Date To</span>
             <input
               name="dateTo"
               type="date"
               defaultValue={filters.dateTo}
-              className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-white outline-none focus:border-sky-300"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:bg-white transition"
             />
           </label>
 
-          <div className="flex flex-wrap gap-2 md:col-span-2 xl:col-span-4">
-            <button type="submit" className="rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-sky-400">
+          <div className="flex flex-wrap gap-2 md:col-span-2 xl:col-span-4 pt-1">
+            <button type="submit" className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700">
               Apply Filters
             </button>
-            <Link href="/dashboard/admin/applications" className="rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10">
+            <Link href="/dashboard/admin/applications" className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">
               Clear Filters
             </Link>
           </div>
         </form>
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
-        <div className="border-b border-white/10 px-5 py-4">
-          <p className="text-xs uppercase tracking-[0.16em] text-sky-300">Application Registry</p>
-          <h4 className="mt-2 text-xl font-semibold text-white">All Portal Applications</h4>
-          <p className="mt-2 text-sm text-slate-300">Showing latest 100 applications matching the selected filters.</p>
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-200 px-5 py-4 bg-slate-50/50">
+          <h4 className="text-lg font-bold text-slate-900">All Portal Applications</h4>
+          <p className="mt-0.5 text-sm text-slate-600">Showing latest 100 applications matching the selected filters.</p>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-white/10 text-sm">
-            <thead>
-              <tr className="text-left text-xs uppercase tracking-[0.08em] text-slate-400">
+          <table className="min-w-full divide-y divide-slate-200 text-sm">
+            <thead className="bg-slate-50">
+              <tr className="text-left text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
                 <th className="px-4 py-3">Application No</th>
                 <th className="px-4 py-3">Applicant</th>
                 <th className="px-4 py-3">Submitted By</th>
@@ -198,10 +188,10 @@ export default async function AdminApplicationsPage({ searchParams }: AdminAppli
                 <th className="px-4 py-3">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5 text-slate-200">
+            <tbody className="divide-y divide-slate-100 text-slate-800 bg-white">
               {applications.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-6 text-slate-400">
+                  <td colSpan={8} className="px-4 py-6 text-slate-500 text-center font-medium">
                     No applications found for the selected filters.
                   </td>
                 </tr>
@@ -212,8 +202,8 @@ export default async function AdminApplicationsPage({ searchParams }: AdminAppli
                   const hasActiveAssignment = Boolean(activeAssignment);
 
                   return (
-                    <tr key={application.id}>
-                      <td className="px-4 py-3 font-medium text-slate-100">
+                    <tr key={application.id} className="hover:bg-slate-50/80 transition">
+                      <td className="px-4 py-3 font-bold text-slate-900">
                         <div>{application.applicationNo}</div>
                         {application.officialApplicationId ? (
                           <div className="mt-1">
@@ -222,32 +212,32 @@ export default async function AdminApplicationsPage({ searchParams }: AdminAppli
                         ) : null}
                       </td>
                       <td className="px-4 py-3">
-                        <div>{application.applicant.name}</div>
-                        <div className="text-xs text-slate-400">{application.applicant.phone ?? 'N/A'}</div>
+                        <div className="font-semibold text-slate-900">{application.applicant.name}</div>
+                        <div className="text-xs text-slate-500 font-medium">{application.applicant.phone ?? 'N/A'}</div>
                       </td>
                       <td className="px-4 py-3">
-                        <div>{application.submittedBy?.name ?? 'Citizen self-service'}</div>
-                        <div className="text-xs text-slate-400">{application.submittedBy?.phone ?? application.applicant.phone ?? 'N/A'}</div>
+                        <div className="font-medium text-slate-800">{application.submittedBy?.name ?? 'Citizen self-service'}</div>
+                        <div className="text-xs text-slate-500 font-medium">{application.submittedBy?.phone ?? application.applicant.phone ?? 'N/A'}</div>
                       </td>
-                      <td className="px-4 py-3">{application.service.name}</td>
+                      <td className="px-4 py-3 font-medium text-slate-800">{application.service.name}</td>
                       <td className="px-4 py-3">
                         <ApplicationPrimaryStateBadge status={application.currentStatus} hasActiveAssignment={hasActiveAssignment} />
                       </td>
                       <td className="px-4 py-3">
                         {displayAssignment ? (
                           <div>
-                            <div>{displayAssignment.processor.name}</div>
-                            <div className="text-xs text-slate-400">{displayAssignment.processor.phone ?? 'N/A'}</div>
+                            <div className="font-semibold text-slate-900">{displayAssignment.processor.name}</div>
+                            <div className="text-xs text-slate-500 font-medium">{displayAssignment.processor.phone ?? 'N/A'}</div>
                           </div>
                         ) : (
-                          <span className="text-slate-400">Unassigned</span>
+                          <span className="text-slate-500 font-medium">Unassigned</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-xs text-slate-400">{formatDateTime(application.createdAt)}</td>
+                      <td className="px-4 py-3 text-xs font-medium text-slate-500">{formatDateTime(application.createdAt)}</td>
                       <td className="px-4 py-3">
                         <Link
                           href={`/dashboard/admin/applications/${application.applicationNo}`}
-                          className="rounded-lg border border-sky-300 bg-sky-100 px-3 py-1.5 text-xs font-semibold text-sky-700 transition hover:bg-sky-50"
+                          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 shadow-sm"
                         >
                           Open / View
                         </Link>

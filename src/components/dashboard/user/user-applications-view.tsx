@@ -75,9 +75,9 @@ export function UserApplicationsView({
 
   const renderTable = (items: SerializedUserApplication[], isInactive: boolean) => (
     <div className="overflow-x-auto">
-      <table className="min-w-full divide-y divide-white/10 text-left text-sm">
-        <thead>
-          <tr className="text-xs uppercase tracking-[0.08em] text-slate-400">
+      <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+        <thead className="bg-slate-50">
+          <tr className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
             <th className={tableCellPadding}>Application ID</th>
             <th className={tableCellPadding}>Service</th>
             <th className={tableCellPadding}>Submitted At</th>
@@ -85,10 +85,10 @@ export function UserApplicationsView({
             <th className={tableCellPadding}>Action</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-white/5 text-slate-200">
+        <tbody className="divide-y divide-slate-100 text-slate-800 bg-white">
           {items.map((application) => (
-            <tr key={application.id} className="transition hover:bg-white/[0.02]">
-              <td className={`${tableCellPadding} font-semibold text-slate-100`}>
+            <tr key={application.id} className="transition hover:bg-slate-50/80">
+              <td className={`${tableCellPadding} font-bold text-slate-900`}>
                 <div>{application.applicationNo}</div>
                 {application.officialApplicationId ? (
                   <div className="mt-1">
@@ -96,8 +96,8 @@ export function UserApplicationsView({
                   </div>
                 ) : null}
               </td>
-              <td className={`${tableCellPadding} font-medium text-slate-200`}>{application.service.name}</td>
-              <td className={`${tableCellPadding} text-xs text-slate-400`}>{formatDateTime(application.createdAt)}</td>
+              <td className={`${tableCellPadding} font-medium text-slate-800`}>{application.service.name}</td>
+              <td className={`${tableCellPadding} text-xs font-medium text-slate-500`}>{formatDateTime(application.createdAt)}</td>
               <td className={tableCellPadding}>
                 <ApplicationPrimaryStateBadge status={application.currentStatus} hasActiveAssignment={application.assignments.length > 0} />
               </td>
@@ -105,7 +105,7 @@ export function UserApplicationsView({
                 <div className="flex flex-wrap gap-2">
                   <Link
                     href={`/dashboard/user/applications/${application.applicationNo}`}
-                    className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:bg-white/10"
+                    className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 shadow-sm"
                   >
                     {!isInactive
                       ? application.currentStatus === 'DRAFT'
@@ -118,7 +118,7 @@ export function UserApplicationsView({
                   {!isInactive && (application.currentStatus === 'DRAFT' || application.currentStatus === 'NEED_CORRECTION') ? (
                     <Link
                       href={`/dashboard/user/new?applicationNo=${application.applicationNo}`}
-                      className="rounded-lg bg-emerald-400 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-300"
+                      className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
                     >
                       {application.currentStatus === 'NEED_CORRECTION' ? 'Correct & Resubmit' : 'Continue'}
                     </Link>
@@ -137,13 +137,13 @@ export function UserApplicationsView({
       {items.map((application) => (
         <article
           key={application.id}
-          className={`group rounded-xl border border-white/10 bg-slate-900/70 ${cardPadding} transition hover:border-emerald-300/50 hover:bg-slate-900 flex flex-col justify-between`}
+          className={`group rounded-xl border border-slate-200 bg-white shadow-sm ${cardPadding} transition hover:border-blue-300 hover:shadow-md flex flex-col justify-between`}
         >
           <div>
             <div className="mb-3 flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">App ID</p>
-                <p className="mt-1 truncate font-semibold text-slate-100">{application.applicationNo}</p>
+                <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-500">App ID</p>
+                <p className="mt-1 truncate font-bold text-slate-900">{application.applicationNo}</p>
               </div>
               <ApplicationPrimaryStateBadge status={application.currentStatus} hasActiveAssignment={application.assignments.length > 0} />
             </div>
@@ -154,22 +154,22 @@ export function UserApplicationsView({
               </div>
             ) : null}
 
-            <div className="space-y-2 border-t border-white/10 pt-3">
+            <div className="space-y-2 border-t border-slate-100 pt-3">
               <div>
-                <p className="text-xs text-slate-400">Service</p>
-                <p className="text-sm font-medium text-slate-200">{application.service.name}</p>
+                <p className="text-xs font-medium text-slate-500">Service</p>
+                <p className="text-sm font-semibold text-slate-800">{application.service.name}</p>
               </div>
 
-              <div className="text-xs text-slate-400">
+              <div className="text-xs font-medium text-slate-500">
                 <span>Submitted: {formatDateTime(application.createdAt)}</span>
               </div>
             </div>
           </div>
 
-          <div className="mt-4 flex flex-wrap gap-2 border-t border-white/10 pt-3">
+          <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
             <Link
               href={`/dashboard/user/applications/${application.applicationNo}`}
-              className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:bg-white/10"
+              className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 shadow-sm"
             >
               {!isInactive
                 ? application.currentStatus === 'DRAFT'
@@ -182,7 +182,7 @@ export function UserApplicationsView({
             {!isInactive && (application.currentStatus === 'DRAFT' || application.currentStatus === 'NEED_CORRECTION') ? (
               <Link
                 href={`/dashboard/user/new?applicationNo=${application.applicationNo}`}
-                className="rounded-lg bg-emerald-400 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-300"
+                className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-blue-700"
               >
                 {application.currentStatus === 'NEED_CORRECTION' ? 'Correct & Resubmit' : 'Continue'}
               </Link>
@@ -204,15 +204,15 @@ export function UserApplicationsView({
 
       <section className="space-y-3">
         <div>
-          <h4 className="text-lg font-semibold text-white">Active Applications</h4>
-          <p className="mt-1 text-sm text-slate-400">Applications still in progress, including drafts and assigned or unassigned submissions.</p>
+          <h4 className="text-lg font-bold text-slate-900">Active Applications</h4>
+          <p className="mt-0.5 text-sm text-slate-600">Applications still in progress, including drafts and assigned or unassigned submissions.</p>
         </div>
         {activeApplications.length === 0 ? (
-          <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-6 text-sm text-slate-400">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm font-medium text-slate-500 text-center shadow-sm">
             No active applications found for the selected filters.
           </div>
         ) : viewMode === 'list' ? (
-          <div className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             {renderTable(activeApplications, false)}
           </div>
         ) : (
@@ -222,15 +222,15 @@ export function UserApplicationsView({
 
       <section className="space-y-3">
         <div>
-          <h4 className="text-lg font-semibold text-white">Inactive Applications</h4>
-          <p className="mt-1 text-sm text-slate-400">Completed and rejected applications are grouped separately below.</p>
+          <h4 className="text-lg font-bold text-slate-900">Inactive Applications</h4>
+          <p className="mt-0.5 text-sm text-slate-600">Completed and rejected applications are grouped separately below.</p>
         </div>
         {inactiveApplications.length === 0 ? (
-          <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-6 text-sm text-slate-400">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 text-sm font-medium text-slate-500 text-center shadow-sm">
             No inactive applications found for the selected filters.
           </div>
         ) : viewMode === 'list' ? (
-          <div className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
             {renderTable(inactiveApplications, true)}
           </div>
         ) : (

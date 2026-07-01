@@ -10,22 +10,20 @@ type ServiceDirectoryViewProps = {
   role: 'agent' | 'user';
 };
 
-function getStatusBadge(status: DirectoryServiceWithLink['status'], canStart: boolean) {
-  if (canStart) {
-    return 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/30 dark:bg-emerald-950/30 dark:text-emerald-400';
-  }
-
-  if (status === 'EXTERNAL') {
-    return 'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-800/30 dark:bg-blue-950/30 dark:text-blue-400';
-  }
-
-  return 'border-slate-200 bg-slate-100 text-slate-600 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-400';
-}
-
-function getStatusLabel(status: DirectoryServiceWithLink['status'], canStart: boolean) {
-  if (canStart) return 'Available';
-  if (status === 'EXTERNAL') return 'External Link';
-  return 'Coming Soon';
+// Map category names to aesthetic gradients to mimic the colorful service icons of UMANG
+function getCategoryGradient(categoryName: string): string {
+  const name = categoryName.toLowerCase();
+  if (name.includes('certif')) return 'from-emerald-400 to-teal-500';
+  if (name.includes('revenue') || name.includes('land')) return 'from-amber-400 to-orange-500';
+  if (name.includes('transp')) return 'from-blue-400 to-indigo-500';
+  if (name.includes('educ')) return 'from-violet-400 to-purple-500';
+  if (name.includes('employ') || name.includes('job')) return 'from-cyan-400 to-blue-500';
+  if (name.includes('health')) return 'from-rose-400 to-pink-500';
+  if (name.includes('agri')) return 'from-green-400 to-emerald-500';
+  if (name.includes('finan') || name.includes('loan')) return 'from-emerald-500 to-teal-600';
+  if (name.includes('util') || name.includes('bill')) return 'from-sky-400 to-blue-500';
+  if (name.includes('docu') || name.includes('digi')) return 'from-indigo-400 to-purple-500';
+  return 'from-slate-400 to-slate-500';
 }
 
 function getStartHref(role: 'agent' | 'user', serviceId: string) {
@@ -64,7 +62,6 @@ export function ServiceDirectoryView({ categories, role }: ServiceDirectoryViewP
       };
     })
     .filter((category) => {
-      // Keep category if it matches the selected category filter and has matching services
       const matchesCategory = !selectedCategory || category.name === selectedCategory;
       return matchesCategory && category.services.length > 0;
     });
@@ -72,12 +69,12 @@ export function ServiceDirectoryView({ categories, role }: ServiceDirectoryViewP
   return (
     <section className="space-y-6">
       {/* Redesigned Search & Header Card */}
-      <header className="relative overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm">
+      <header className="relative overflow-hidden rounded-3xl border border-blue-200/80 bg-gradient-to-r from-blue-50/90 via-indigo-50/50 to-white p-6 shadow-sm border-t-4 border-t-blue-600">
         <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
           <div className="max-w-2xl">
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#007aff]">Setu e-Seva Directory</span>
-            <h3 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 md:text-3xl">All Services Directory</h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">
+            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-blue-700">Setu e-Seva Directory</span>
+            <h3 className="mt-1 text-2xl font-bold tracking-tight text-slate-950 md:text-3xl">All Services Directory</h3>
+            <p className="mt-2 text-sm leading-relaxed text-slate-700 font-medium">
               Browse government certificates and offline link placeholders in a unified interface. Filter by categories or search directly below.
             </p>
           </div>
@@ -149,7 +146,7 @@ export function ServiceDirectoryView({ categories, role }: ServiceDirectoryViewP
         </div>
       </section>
 
-      {/* Service Listings Deck */}
+      {/* Service Listings Deck - Redesigned to match UMANG home page style */}
       <section className="space-y-6">
         {filteredCategories.length === 0 ? (
           <div className="rounded-3xl border border-dashed border-slate-200 bg-white py-12 text-center">
@@ -161,96 +158,60 @@ export function ServiceDirectoryView({ categories, role }: ServiceDirectoryViewP
           </div>
         ) : (
           filteredCategories.map((category) => (
-            <article key={category.name} className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm">
+            <article key={category.name} className="space-y-3">
               {/* Category Header */}
-              <div className="border-b border-slate-100 bg-slate-50/50 px-6 py-4">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#007aff]">Category</span>
-                <h4 className="mt-0.5 text-lg font-bold text-slate-900">{category.name}</h4>
-                <p className="text-xs text-slate-500 mt-1">{category.description}</p>
+              <div className="flex items-center gap-2 border-l-4 border-[#007aff] pl-3">
+                <h4 className="text-base font-extrabold text-slate-900 tracking-tight">{category.name}</h4>
               </div>
 
-              {/* Service Cards Grid */}
-              <div className="grid gap-4 p-6 md:grid-cols-2">
+              {/* Service Cards Grid - Compact UMANG Layout */}
+              <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
                 {category.services.map((service) => {
                   const canStart = service.status === 'AVAILABLE' && Boolean(service.linkedService);
                   const infoHref = getInfoHref(role, service);
+                  const serviceName = service.linkedService?.name ?? service.name;
+                  const firstLetter = serviceName.charAt(0).toUpperCase();
+                  const gradient = getCategoryGradient(category.name);
 
-                  return (
+                  // Determine href for link
+                  const href = canStart && service.linkedService
+                    ? getStartHref(role, service.linkedService.id)
+                    : infoHref ?? null;
+
+                  const cardInner = (
+                    <>
+                      {/* Left circular color-gradient icon container */}
+                      <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${gradient} text-white text-base font-extrabold shadow-sm group-hover:scale-105 transition-transform duration-200`}>
+                        {firstLetter}
+                      </div>
+                      {/* Right text layout */}
+                      <div className="min-w-0 flex-1">
+                        <h5 className="text-sm font-bold text-slate-800 leading-snug truncate group-hover:text-[#007aff] transition-colors">
+                          {serviceName}
+                        </h5>
+                        <p className="mt-0.5 text-[11px] font-semibold text-slate-400">
+                          {canStart ? 'Apply Now' : service.status === 'EXTERNAL' ? 'Official Portal' : 'Coming Soon'}
+                        </p>
+                      </div>
+                    </>
+                  );
+
+                  const cardClass = `group flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-4 transition-all duration-200 hover:border-[#007aff] hover:shadow-sm ${href ? 'cursor-pointer' : 'opacity-80'}`;
+
+                  return href ? (
+                    <Link
+                      key={`${category.name}-${service.name}`}
+                      href={href}
+                      className={cardClass}
+                    >
+                      {cardInner}
+                    </Link>
+                  ) : (
                     <div
                       key={`${category.name}-${service.name}`}
-                      className={`flex flex-col justify-between rounded-2xl border p-5 transition-all duration-200 hover:shadow-sm ${
-                        canStart 
-                          ? 'border-emerald-100 bg-emerald-50/10 hover:border-emerald-200' 
-                          : 'border-slate-150 bg-slate-50/30 hover:border-slate-200'
-                      }`}
+                      className={cardClass}
                     >
-                      <div>
-                        {/* Title & Status Badge */}
-                        <div className="flex items-start justify-between gap-4">
-                          <h5 className="font-bold text-slate-900 leading-snug">
-                            {service.linkedService?.name ?? service.name}
-                          </h5>
-                          <span className={`inline-flex shrink-0 rounded-full border px-2.5 py-0.5 text-[10px] font-bold ${getStatusBadge(service.status, canStart)}`}>
-                            {getStatusLabel(service.status, canStart)}
-                          </span>
-                        </div>
-                        
-                        {/* Description */}
-                        <p className="mt-2 text-xs text-slate-500 leading-relaxed">
-                          {service.description}
-                        </p>
-
-                        {/* Service Metadata Grid */}
-                        <dl className="mt-4 grid grid-cols-3 gap-2">
-                          <div className="rounded-xl border border-slate-100 bg-white p-2.5 shadow-[xs]">
-                            <dt className="text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Documents</dt>
-                            <dd className="mt-0.5 text-[10px] font-semibold text-slate-700 line-clamp-2">
-                              {service.requiredDocuments.join(', ')}
-                            </dd>
-                          </div>
-                          
-                          <div className="rounded-xl border border-slate-100 bg-white p-2.5 shadow-[xs]">
-                            <dt className="text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Official Fee</dt>
-                            <dd className="mt-0.5 text-[10px] font-semibold text-slate-700 truncate">
-                              {service.feeNote}
-                            </dd>
-                          </div>
-
-                          <div className="rounded-xl border border-slate-100 bg-white p-2.5 shadow-[xs]">
-                            <dt className="text-[9px] font-extrabold uppercase tracking-wider text-slate-400">Duration</dt>
-                            <dd className="mt-0.5 text-[10px] font-semibold text-slate-700 truncate">
-                              {service.processingTime}
-                            </dd>
-                          </div>
-                        </dl>
-                      </div>
-
-                      {/* Action Button */}
-                      <div className="mt-5">
-                        {canStart && service.linkedService ? (
-                          <Link
-                            href={getStartHref(role, service.linkedService.id)}
-                            className="inline-flex items-center justify-center rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-sm hover:from-blue-700 hover:to-indigo-700 transition"
-                          >
-                            Start Application
-                          </Link>
-                        ) : infoHref ? (
-                          <Link
-                            href={infoHref}
-                            className="inline-flex items-center justify-center rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100/75 transition"
-                          >
-                            {service.status === 'EXTERNAL' ? 'Open Official Link' : 'View Details'}
-                          </Link>
-                        ) : (
-                          <button
-                            type="button"
-                            disabled
-                            className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-bold text-slate-400 cursor-not-allowed"
-                          >
-                            {service.status === 'EXTERNAL' ? 'Link Coming Soon' : 'Coming Soon'}
-                          </button>
-                        )}
-                      </div>
+                      {cardInner}
                     </div>
                   );
                 })}

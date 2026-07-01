@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { ShieldCheck } from 'lucide-react';
 
 const SEGMENT_LABELS: Record<string, string> = {
   dashboard: 'Dashboard',
@@ -18,6 +19,8 @@ const SEGMENT_LABELS: Record<string, string> = {
   customers: 'Customers',
   wallet: 'Wallet',
   settings: 'Settings',
+  banners: 'Banners',
+  suggestions: 'Suggestions & Reports',
 };
 
 function getSegmentLabel(segment: string, index: number, segments: string[]) {
@@ -46,15 +49,18 @@ export function DashboardBreadcrumbs() {
   });
 
   return (
-    <nav aria-label="Breadcrumb" className="mb-4 flex flex-wrap items-center gap-2 text-xs font-medium text-blue-100">
-      <span className="rounded-sm border border-white/20 bg-white/10 px-2 py-1 text-white">सेतु पोर्टल</span>
+    <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-xs font-medium" style={{ color: 'var(--portal-text-color-muted, #475569)' }}>
+      <span className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-blue-600 via-indigo-600 to-amber-500 px-2.5 py-1 text-xs font-bold text-white shadow-sm">
+        <ShieldCheck className="h-4 w-4 text-amber-300 animate-pulse" />
+        <span>सेतु पोर्टल</span>
+      </span>
       {crumbs.map((crumb, index) => (
         <span key={crumb.href} className="inline-flex items-center gap-2">
-          <span className="text-blue-100/80">/</span>
+          <span style={{ color: 'var(--portal-text-color-faint, #94a3b8)' }}>/</span>
           {index === crumbs.length - 1 ? (
-            <span className="text-white">{crumb.label}</span>
+            <span className="font-bold" style={{ color: 'var(--portal-text-color, #0f172a)' }}>{crumb.label}</span>
           ) : (
-            <Link href={crumb.href} className="text-blue-100 transition hover:text-white">
+            <Link href={crumb.href} className="font-semibold transition hover:opacity-80" style={{ color: 'var(--portal-text-color-muted, #475569)' }}>
               {crumb.label}
             </Link>
           )}

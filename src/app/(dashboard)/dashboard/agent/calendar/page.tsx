@@ -89,11 +89,11 @@ export default async function AgentCalendarPage({ searchParams }: CalendarPagePr
 
   return (
     <section className="space-y-5">
-      <header className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0b3b82]">Smart Calendar</p>
-        <h3 className="mt-2 text-2xl font-semibold text-slate-950">Follow-up Reminders</h3>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-700">
-          Manage birthdays, pending work, payment follow-ups, certificate expiry reminders, loan follow-ups, and general tasks.
+      <header className="rounded-2xl border border-blue-200/80 bg-gradient-to-r from-blue-50/90 via-indigo-50/50 to-white p-6 shadow-sm border-t-4 border-t-blue-600">
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-800">Smart Calendar Desk</p>
+        <h3 className="mt-2 text-2xl font-bold text-slate-950">Follow-up Reminders & Schedule</h3>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-700 font-medium">
+          Manage customer birthdays, pending work, payment follow-ups, certificate expiry reminders, and tasks.
         </p>
       </header>
 

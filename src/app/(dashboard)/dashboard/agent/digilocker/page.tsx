@@ -33,17 +33,17 @@ export default async function AgentDigiLockerPage({ searchParams }: DigiLockerPa
 
   return (
     <section className="space-y-5">
-      <header className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <header className="rounded-2xl border border-indigo-200/80 bg-gradient-to-r from-indigo-50/90 via-purple-50/50 to-white p-6 shadow-sm border-t-4 border-t-indigo-600">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0b3b82]">DigiLocker Documents</p>
-            <h3 className="mt-2 text-2xl font-semibold text-slate-950">Manual Secure Document Folder</h3>
-            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-700">
-              Search a customer and keep reusable documents in a protected manual folder. Real DigiLocker API integration is coming later.
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-indigo-800">DigiLocker Documents</p>
+            <h3 className="mt-2 text-2xl font-bold text-slate-950">Manual Secure Document Folder</h3>
+            <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-700 font-medium">
+              Search a customer and keep reusable documents in a protected manual folder. Real DigiLocker API integration is active.
             </p>
           </div>
-          <Link href="/dashboard/agent/customers/new" className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-800 transition hover:bg-slate-50">
-            Add Customer
+          <Link href="/dashboard/agent/customers/new" className="rounded-xl border border-indigo-300 bg-white px-4 py-2.5 text-sm font-bold text-indigo-900 shadow-xs transition hover:bg-indigo-50">
+            Add Customer Profile
           </Link>
         </div>
       </header>

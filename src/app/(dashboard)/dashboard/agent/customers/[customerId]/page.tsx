@@ -8,6 +8,10 @@ import { getCurrentUser } from '@/lib/auth';
 import { formatMoney, getAgentCustomerDetail, calculateCertificateReminderState } from '@/lib/cyber-agent';
 import { buildBrandedMessage } from '@/lib/whatsapp';
 
+import { uploadCustomerFolderDocument } from '@/app/(dashboard)/dashboard/agent/digilocker/actions';
+import { DigiLockerTabbedView } from '@/components/dashboard/agent/digilocker-tabbed-view';
+import { CUSTOMER_DOCUMENT_TYPES } from '@/lib/agent-mvp-modules';
+
 type CustomerDetailPageProps = {
   params: Promise<{
     customerId: string;
@@ -18,7 +22,7 @@ type CustomerDetailPageProps = {
   }>;
 };
 
-type TabType = 'overview' | 'applications' | 'payments' | 'certificates' | 'notes';
+type TabType = 'overview' | 'applications' | 'payments' | 'certificates' | 'digilocker' | 'notes';
 
 function formatDateTime(date: Date) {
   return new Intl.DateTimeFormat('en-IN', {
@@ -105,18 +109,24 @@ export default async function AgentCustomerDetailPage({ params, searchParams }: 
       <header className="rounded-2xl border border-slate-200 bg-white p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-xs uppercase tracking-[0.16em] text-[#0b3b82]">Customer Profile</p>
-            <h3 className="mt-2 text-2xl font-semibold text-slate-950">{customer.name}</h3>
-            <p className="mt-1 text-sm text-slate-600">{customer.mobile}</p>
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-700">Citizen Profile Module</p>
+            <h3 className="mt-2 text-2xl font-bold text-slate-950">{customer.name}</h3>
+            <p className="mt-1 text-sm text-slate-600 font-semibold">{customer.mobile}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            <Link href={`/dashboard/agent/new?customerId=${customer.id}`} className="gov-action-solid rounded-lg px-4 py-2 text-sm font-semibold transition">
+            <Link href={`/dashboard/agent/new?customerId=${customer.id}`} className="gov-action-solid rounded-xl px-4 py-2.5 text-sm font-bold transition shadow-md">
               Start New Application
             </Link>
-            <Link href={`/dashboard/agent/customers/${customer.id}/edit`} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+            <Link href={`/dashboard/agent/payment-ledger?q=${customer.mobile}`} className="rounded-xl border border-blue-300 bg-white px-4 py-2.5 text-sm font-bold text-blue-900 shadow-sm transition hover:bg-blue-50">
+              📖 KhataBook Ledger
+            </Link>
+            <Link href={`/dashboard/agent/digilocker?customerId=${customer.id}`} className="rounded-xl border border-indigo-300 bg-white px-4 py-2.5 text-sm font-bold text-indigo-900 shadow-sm transition hover:bg-indigo-50">
+              📂 DigiLocker Vault
+            </Link>
+            <Link href={`/dashboard/agent/customers/${customer.id}/edit`} className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50">
               Edit Customer
             </Link>
-            <Link href="/dashboard/agent/customers" className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+            <Link href="/dashboard/agent/customers" className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 transition hover:bg-slate-50">
               Back
             </Link>
           </div>
@@ -137,7 +147,7 @@ export default async function AgentCustomerDetailPage({ params, searchParams }: 
 
       {/* Tab Navigation */}
       <div className="rounded-2xl border border-slate-200 bg-white">
-        <div className="flex gap-1 border-b border-slate-200 px-5">
+        <div className="flex gap-1 border-b border-slate-200 px-5 overflow-x-auto">
           <Link href={`/dashboard/agent/customers/${customerId}?tab=overview`} className={tabButtonClass('overview')}>
             Overview
           </Link>
@@ -145,10 +155,13 @@ export default async function AgentCustomerDetailPage({ params, searchParams }: 
             Applications
           </Link>
           <Link href={`/dashboard/agent/customers/${customerId}?tab=payments`} className={tabButtonClass('payments')}>
-            Payments
+            KhataBook (Ledger)
+          </Link>
+          <Link href={`/dashboard/agent/customers/${customerId}?tab=digilocker`} className={tabButtonClass('digilocker')}>
+            DigiLocker Vault
           </Link>
           <Link href={`/dashboard/agent/customers/${customerId}?tab=certificates`} className={tabButtonClass('certificates')}>
-            Certificates
+            Certificate Follow-ups
           </Link>
           <Link href={`/dashboard/agent/customers/${customerId}?tab=notes`} className={tabButtonClass('notes')}>
             Notes
@@ -626,6 +639,23 @@ export default async function AgentCustomerDetailPage({ params, searchParams }: 
                   <div className="mt-4 text-sm text-slate-600">No certificate records found for this customer.</div>
                 )}
               </section>
+            </div>
+          )}
+
+          {/* DigiLocker Documents Vault Tab */}
+          {isTab('digilocker') && (
+            <div className="space-y-5">
+              <DigiLockerTabbedView
+                selectedCustomer={{
+                  id: customer.id,
+                  name: customer.name,
+                  mobile: customer.mobile,
+                  email: customer.email,
+                  customerDocuments: customer.customerDocuments || [],
+                }}
+                customerDocumentTypes={CUSTOMER_DOCUMENT_TYPES}
+                uploadAction={uploadCustomerFolderDocument}
+              />
             </div>
           )}
 

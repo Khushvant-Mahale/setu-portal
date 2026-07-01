@@ -55,10 +55,10 @@ export default async function PaymentLedgerPage() {
 
   return (
     <section className="space-y-5">
-      <header className="rounded-2xl border border-slate-200 bg-white p-5">
-        <p className="text-xs uppercase tracking-[0.16em] text-blue-600">Cyber Agent</p>
-        <h3 className="mt-2 text-2xl font-semibold text-slate-900">Payment Ledger</h3>
-        <p className="mt-2 text-sm text-slate-600">Track customer-wise dues and payments in a simple Khatabook-style ledger.</p>
+      <header className="rounded-2xl border border-blue-200/80 bg-gradient-to-r from-blue-50/90 via-indigo-50/50 to-white p-6 shadow-sm border-t-4 border-t-blue-600">
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-800">Cyber Agent Financial Module</p>
+        <h3 className="mt-2 text-2xl font-bold text-slate-950">KhataBook (Payment Ledger)</h3>
+        <p className="mt-2 text-sm text-slate-700 font-medium max-w-2xl">Track customer-wise dues, partial payments, and balances in a digital KhataBook. Connected directly to Customer Profiles.</p>
       </header>
 
       <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">

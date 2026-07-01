@@ -3,6 +3,7 @@
 import { Bell, CheckCheck } from 'lucide-react';
 import { useEffect, useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { useSidebarCounts } from '@/components/dashboard/sidebar-counts-context';
 
 type NotificationItem = {
   id: string;
@@ -32,6 +33,9 @@ export function NotificationBell({ initialNotifications, initialUnreadCount }: N
   const [isPending, startTransition] = useTransition();
   const [notifications, setNotifications] = useState(initialNotifications);
   const [unreadCount, setUnreadCount] = useState(initialUnreadCount);
+  const { counts } = useSidebarCounts();
+
+  const displayCount = counts.unreadNotifications !== undefined ? counts.unreadNotifications : unreadCount;
 
   useEffect(() => {
     if (!isOpen) {
@@ -121,9 +125,9 @@ export function NotificationBell({ initialNotifications, initialUnreadCount }: N
         aria-label="Open notifications"
       >
         <Bell className="h-4 w-4" aria-hidden="true" />
-        {unreadCount > 0 ? (
-          <span className="absolute -right-1 -top-1 inline-flex min-w-5 items-center justify-center rounded-full bg-amber-300 px-1.5 py-0.5 text-[10px] font-bold text-amber-950">
-            {unreadCount > 99 ? '99+' : unreadCount}
+        {displayCount > 0 ? (
+          <span className="absolute -right-1 -top-1 inline-flex min-w-5 items-center justify-center rounded-full bg-rose-500 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-sm transition-all duration-200">
+            {displayCount > 99 ? '99+' : displayCount}
           </span>
         ) : null}
       </button>

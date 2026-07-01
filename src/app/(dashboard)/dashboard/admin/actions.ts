@@ -2134,3 +2134,38 @@ export async function updateAdminApplicationStatus(formData: FormData) {
 
   redirect(`/dashboard/admin/applications/${applicationNo}?success=Application+updated+successfully`);
 }
+
+export async function updatePortalThemeAction(formData: FormData) {
+  const { updateSystemTheme } = await import('@/lib/theme');
+  const user = await getCurrentUser();
+  if (!user || user.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const headerSidebarBg = normalizeText(formData.get('headerSidebarBg')) || '#ffffff';
+  const textColor = normalizeText(formData.get('textColor')) || 'black';
+  const bodyBg = normalizeText(formData.get('bodyBg')) || '#f8fafc';
+  const sidebarBtnStyle = normalizeText(formData.get('sidebarBtnStyle')) || 'classic';
+  const sidebarBtnBg = normalizeText(formData.get('sidebarBtnBg')) || 'blue';
+  const sidebarActiveBtnOpacity = normalizeText(formData.get('sidebarActiveBtnOpacity')) || '0.15';
+  const sidebarInactiveBtnBg = normalizeText(formData.get('sidebarInactiveBtnBg')) || 'transparent';
+  const sidebarTextColor = normalizeText(formData.get('sidebarTextColor')) || 'auto';
+  const headerTextColor = normalizeText(formData.get('headerTextColor')) || 'auto';
+  const redirectTo = normalizeText(formData.get('redirectTo')) || '/dashboard/admin/settings';
+
+  await updateSystemTheme({
+    headerSidebarBg,
+    textColor,
+    bodyBg,
+    sidebarBtnStyle,
+    sidebarBtnBg,
+    sidebarActiveBtnOpacity,
+    sidebarInactiveBtnBg,
+    sidebarTextColor,
+    headerTextColor,
+  });
+
+  revalidatePath('/', 'layout');
+  redirect(withStatusMessage(redirectTo, 'success', 'Portal theme customizer settings saved successfully'));
+}
+

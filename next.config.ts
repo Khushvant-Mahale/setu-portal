@@ -17,6 +17,17 @@ const nextConfig: NextConfig = {
 			allowedOrigins: Array.from(new Set(serverActionAllowedOrigins)),
 		},
 	},
+	// Exclude heavy client-only packages from server output tracing
+	outputFileTracingExcludes: {
+		'*': [
+			'./node_modules/pdfjs-dist/**/*',
+			'./node_modules/jspdf/**/*',
+			'./node_modules/html2canvas/**/*',
+			'./node_modules/docxtemplater/**/*',
+			'./node_modules/mammoth/**/*',
+			'./node_modules/@swc/core/**/*',
+		],
+	},
 };
 
 export default nextConfig;

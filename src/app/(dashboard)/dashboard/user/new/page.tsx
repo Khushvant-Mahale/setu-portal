@@ -74,10 +74,10 @@ export default async function NewUserApplicationPage({ searchParams }: NewPagePr
   if (!selectedService && !editingApplicationNo) {
     return (
       <section className="space-y-5">
-        <header className="rounded-2xl border border-white/10 bg-white/5 p-5">
-          <p className="text-xs uppercase tracking-[0.16em] text-emerald-300">Citizen Services</p>
-          <h3 className="mt-2 text-2xl font-semibold text-white">New Application</h3>
-          <p className="mt-2 text-sm text-slate-300">Choose an active service to begin your application.</p>
+        <header className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <p className="text-xs uppercase tracking-[0.16em] text-emerald-700 font-bold">Citizen Services</p>
+          <h3 className="mt-2 text-2xl font-semibold text-slate-950">New Application</h3>
+          <p className="mt-2 text-sm text-slate-655">Choose an active service to begin your application.</p>
         </header>
 
         <ServiceSelector services={services} />
@@ -87,24 +87,24 @@ export default async function NewUserApplicationPage({ searchParams }: NewPagePr
 
   return (
     <section className="space-y-5">
-      <header className="rounded-2xl border border-white/10 bg-white/5 p-5">
-        <p className="text-xs uppercase tracking-[0.16em] text-emerald-300">Citizen Services</p>
-        <h3 className="mt-2 text-2xl font-semibold text-white">New Application</h3>
-        <p className="mt-2 text-sm text-slate-300">Choose a service, fill the dynamic form, upload documents, and save or submit.</p>
+      <header className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p className="text-xs uppercase tracking-[0.16em] text-emerald-700 font-bold">Citizen Services</p>
+        <h3 className="mt-2 text-2xl font-semibold text-slate-950">New Application</h3>
+        <p className="mt-2 text-sm text-slate-600">Choose a service, fill the dynamic form, upload documents, and save or submit.</p>
       </header>
 
-      <form className="rounded-2xl border border-white/10 bg-white/5 p-4" method="get">
-        <label className="text-xs text-slate-300">
+      <form className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm" method="get">
+        <label className="text-xs text-slate-700 font-medium">
           <span className="mb-1 block uppercase tracking-[0.08em]">Select service</span>
           <div className="flex flex-wrap gap-2">
-            <select name="serviceId" defaultValue={selectedService?.id} className="min-w-[20rem] rounded-lg border border-white/15 bg-slate-900/70 px-3 py-2 text-sm text-white outline-none focus:border-emerald-300">
+            <select name="serviceId" defaultValue={selectedService?.id} className="min-w-[20rem] rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-[#0b3b82]">
               {services.map((service) => (
                 <option key={service.id} value={service.id}>
                   {service.name}
                 </option>
               ))}
             </select>
-            <button type="submit" className="rounded-lg bg-emerald-400 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300">
+            <button type="submit" className="rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 shadow-sm">
               Load service form
             </button>
           </div>
@@ -133,30 +133,30 @@ export default async function NewUserApplicationPage({ searchParams }: NewPagePr
       ) : null}
 
       {selectedService && (!editingApplicationNo || isEditableApplication) ? (
-        <ApplicationFormShell action={createUserApplication} className="space-y-5 rounded-2xl border border-white/10 bg-slate-900/70 p-5">
+        <ApplicationFormShell action={createUserApplication} className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <input type="hidden" name="serviceId" value={selectedService.id} />
           {isEditableApplication ? <input type="hidden" name="applicationNo" value={editingApplicationNo} /> : null}
 
-          <section className="rounded-2xl border border-white/10 bg-white/5 p-4">
-            <p className="text-sm font-semibold text-slate-100">Applicant Details & District Routing</p>
+          <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <p className="text-sm font-semibold text-slate-900">Applicant Details & District Routing</p>
             <dl className="mt-3 grid gap-3 md:grid-cols-2">
-              <div className="rounded-xl border border-white/10 bg-slate-950/50 px-3 py-2">
-                <dt className="text-[11px] uppercase tracking-[0.08em] text-slate-400">Name</dt>
-                <dd className="mt-1 text-sm text-slate-100">{user.name}</dd>
+              <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
+                <dt className="text-[11px] uppercase tracking-[0.08em] text-slate-500">Name</dt>
+                <dd className="mt-1 text-sm text-slate-900">{user.name}</dd>
               </div>
-              <div className="rounded-xl border border-white/10 bg-slate-950/50 px-3 py-2">
-                <dt className="text-[11px] uppercase tracking-[0.08em] text-slate-400">Mobile</dt>
-                <dd className="mt-1 text-sm text-slate-100">{user.phone ?? 'Not available'}</dd>
+              <div className="rounded-xl border border-slate-200 bg-white px-3 py-2">
+                <dt className="text-[11px] uppercase tracking-[0.08em] text-slate-500">Mobile</dt>
+                <dd className="mt-1 text-sm text-slate-900">{user.phone ?? 'Not available'}</dd>
               </div>
-              <div className="md:col-span-2 rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-3">
-                <label className="block text-xs font-semibold text-emerald-300 uppercase tracking-[0.08em]">
-                  Target Processing District / अर्ज प्रक्रिया जिल्हा <span className="text-red-400">*</span>
+              <div className="md:col-span-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3">
+                <label className="block text-xs font-semibold text-emerald-800 uppercase tracking-[0.08em]">
+                  Target Processing District / अर्ज प्रक्रिया जिल्हा <span className="text-red-655">*</span>
                 </label>
                 <select
                   name="processingDistrict"
                   required
                   defaultValue={defaultDistrictValue}
-                  className="mt-1.5 w-full rounded-lg border border-white/20 bg-slate-900 px-3 py-2 text-sm text-white outline-none focus:border-emerald-400 font-medium"
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 font-medium"
                 >
                   {availableDistricts.map((dist) => (
                     <option key={dist} value={dist}>
@@ -164,44 +164,51 @@ export default async function NewUserApplicationPage({ searchParams }: NewPagePr
                     </option>
                   ))}
                 </select>
-                <p className="mt-1 text-[11px] text-slate-400">Your application will be routed to verified processors assigned to this district.</p>
+                <p className="mt-1 text-[11px] text-slate-500">Your application will be routed to verified processors assigned to this district.</p>
               </div>
             </dl>
           </section>
 
           <DynamicServiceFields fields={selectedService.fields} initialValues={fieldValueMap} />
 
-          <section className="rounded-2xl border border-dashed border-white/20 bg-white/5 p-4">
-            <p className="text-sm font-semibold text-slate-100">Documents</p>
+          <section className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-4">
+            <p className="text-sm font-semibold text-slate-900">Documents</p>
             {selectedService.documents.length === 0 ? (
-              <p className="mt-1 text-sm text-slate-400">No document rules configured for this service.</p>
+              <p className="mt-1 text-sm text-slate-500">No document rules configured for this service.</p>
             ) : (
-              <div className="mt-3 space-y-3">
-                {selectedService.documents.map((document) => (
-                  <label key={document.id} className="block rounded-xl border border-white/10 bg-slate-950/50 p-3 text-xs text-slate-300">
-                    <span className="mb-1 block text-sm font-semibold text-slate-100">
-                      {document.name}
-                      {document.isRequired ? <span className="ml-1 text-red-300">*</span> : null}
-                    </span>
-                    <DocumentFileInput
-                      name={`document_${document.id}`}
-                      multiple={document.allowMultiple}
-                      accept={document.acceptedTypes.join(',')}
-                      className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 file:mr-3 file:rounded-md file:border-0 file:bg-emerald-400 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-950 hover:file:bg-emerald-300"
-                      maxSizeMB={MAX_UPLOAD_SIZE_MB}
-                      requiredForSubmit={document.isRequired && !existingDocumentRuleIds.has(document.id)}
-                      documentLabel={document.name}
-                    />
-                    <p className="mt-1 text-[11px] text-slate-400">
-                      Accepted: {document.acceptedTypes.join(', ')} | Max size: {MAX_UPLOAD_SIZE_MB}MB
-                      {document.allowMultiple ? ' | Multiple files allowed' : ' | Single file'}
-                      {document.maxFiles ? ` | Max files: ${document.maxFiles}` : ''}
-                    </p>
-                  </label>
-                ))}
+              <div className="mt-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                {selectedService.documents.map((document) => {
+                  const formattedTypes = document.acceptedTypes
+                    .map((t) => t.split('/')[1] || t)
+                    .join(', ')
+                    .toUpperCase();
+                  return (
+                    <label key={document.id} className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-700 shadow-sm">
+                      <span className="mb-2 block text-sm font-semibold text-slate-900">
+                        {document.name}
+                        {document.isRequired ? <span className="ml-1 text-red-655 font-bold">*</span> : null}
+                      </span>
+                      <div className="space-y-1.5">
+                        <DocumentFileInput
+                          name={`document_${document.id}`}
+                          multiple={document.allowMultiple}
+                          accept={document.acceptedTypes.join(',')}
+                          className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700 file:mr-2 file:rounded-md file:border-0 file:bg-emerald-50 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-emerald-800 hover:file:bg-emerald-100 cursor-pointer border border-slate-200"
+                          maxSizeMB={MAX_UPLOAD_SIZE_MB}
+                          requiredForSubmit={document.isRequired && !existingDocumentRuleIds.has(document.id)}
+                          documentLabel={document.name}
+                        />
+                        <p className="text-[10px] text-slate-500 font-medium leading-tight">
+                          Formats: {formattedTypes} | Max: {MAX_UPLOAD_SIZE_MB}MB
+                          {document.allowMultiple ? ' (Multi)' : ''}
+                        </p>
+                      </div>
+                    </label>
+                  );
+                })}
               </div>
             )}
-            <p className="mt-3 text-xs text-slate-400">Document fields are loaded from the selected service configuration.</p>
+            <p className="mt-3 text-xs text-slate-505">Document fields are loaded from the selected service configuration.</p>
           </section>
 
           <ApplicationSubmitControls
@@ -213,7 +220,7 @@ export default async function NewUserApplicationPage({ searchParams }: NewPagePr
           />
         </ApplicationFormShell>
       ) : !selectedService ? (
-        <p className="rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-slate-300">No active services found. Ask admin to configure a service first.</p>
+        <p className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 shadow-sm">No active services found. Ask admin to configure a service first.</p>
       ) : null}
     </section>
   );

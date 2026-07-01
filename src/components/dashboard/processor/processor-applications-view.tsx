@@ -77,7 +77,7 @@ export function ProcessorApplicationsView({ applications }: ProcessorApplication
 
   if (applications.length === 0) {
     return (
-      <section className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70 p-6 text-center text-sm text-slate-400">
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 text-center text-sm font-medium text-slate-500 shadow-sm">
         No assigned applications found for current filters.
       </section>
     );
@@ -93,11 +93,11 @@ export function ProcessorApplicationsView({ applications }: ProcessorApplication
       />
 
       {viewMode === 'list' ? (
-        <section className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-white/10 text-left text-sm">
-              <thead>
-                <tr className="text-xs uppercase tracking-[0.08em] text-slate-400">
+            <table className="min-w-full divide-y divide-slate-200 text-left text-sm">
+              <thead className="bg-slate-50">
+                <tr className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
                   <th className={tableCellPadding}>Application</th>
                   <th className={tableCellPadding}>Applicant</th>
                   <th className={tableCellPadding}>Service</th>
@@ -106,14 +106,14 @@ export function ProcessorApplicationsView({ applications }: ProcessorApplication
                   <th className={tableCellPadding}>Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5 text-slate-200">
+              <tbody className="divide-y divide-slate-100 text-slate-800 bg-white">
                 {applications.map((application) => {
                   const latestAssignment = application.assignments[0];
                   const hasActiveAssignment = application.assignments.some((assignment) => assignment.isActive);
 
                   return (
-                    <tr key={application.id} className="transition hover:bg-white/[0.02]">
-                      <td className={`${tableCellPadding} font-semibold text-slate-100`}>
+                    <tr key={application.id} className="transition hover:bg-slate-50/80">
+                      <td className={`${tableCellPadding} font-bold text-slate-900`}>
                         <div>{application.applicationNo}</div>
                         {application.officialApplicationId ? (
                           <div className="mt-1">
@@ -122,11 +122,11 @@ export function ProcessorApplicationsView({ applications }: ProcessorApplication
                         ) : null}
                       </td>
                       <td className={tableCellPadding}>
-                        <p className="font-medium text-slate-200">{application.applicant.name}</p>
-                        <p className="text-xs text-slate-400">{application.applicant.phone ?? 'No mobile number'}</p>
+                        <p className="font-semibold text-slate-900">{application.applicant.name}</p>
+                        <p className="text-xs font-medium text-slate-500">{application.applicant.phone ?? 'No mobile number'}</p>
                       </td>
-                      <td className={`${tableCellPadding} text-slate-300`}>{application.service.name}</td>
-                      <td className={`${tableCellPadding} text-xs text-slate-400`}>
+                      <td className={`${tableCellPadding} font-medium text-slate-800`}>{application.service.name}</td>
+                      <td className={`${tableCellPadding} text-xs font-medium text-slate-500`}>
                         {latestAssignment ? formatDateTime(latestAssignment.assignedAt) : '-'}
                       </td>
                       <td className={tableCellPadding}>
@@ -135,7 +135,7 @@ export function ProcessorApplicationsView({ applications }: ProcessorApplication
                       <td className={tableCellPadding}>
                         <Link
                           href={`/dashboard/processor/assigned/${application.applicationNo}`}
-                          className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:bg-white/10"
+                          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-100"
                         >
                           Review Application
                         </Link>
@@ -156,13 +156,13 @@ export function ProcessorApplicationsView({ applications }: ProcessorApplication
             return (
               <article
                 key={application.id}
-                className={`group rounded-xl border border-white/10 bg-slate-900/70 ${cardPadding} transition hover:border-emerald-300/50 hover:bg-slate-900 flex flex-col justify-between`}
+                className={`group rounded-xl border border-slate-200 bg-white shadow-sm ${cardPadding} transition hover:border-blue-300 hover:shadow-md flex flex-col justify-between`}
               >
                 <div>
                   <div className="mb-3 flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">App ID</p>
-                      <p className="mt-1 truncate font-semibold text-slate-100">{application.applicationNo}</p>
+                      <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-500">App ID</p>
+                      <p className="mt-1 truncate font-bold text-slate-900">{application.applicationNo}</p>
                     </div>
                     <ApplicationPrimaryStateBadge status={application.currentStatus} hasActiveAssignment={hasActiveAssignment} />
                   </div>
@@ -173,28 +173,28 @@ export function ProcessorApplicationsView({ applications }: ProcessorApplication
                     </div>
                   ) : null}
 
-                  <div className="space-y-2 border-t border-white/10 pt-3">
+                  <div className="space-y-2 border-t border-slate-100 pt-3">
                     <div>
-                      <p className="text-xs text-slate-400">Applicant</p>
-                      <p className="text-sm font-medium text-slate-200">{application.applicant.name}</p>
-                      <p className="text-xs text-slate-500">{application.applicant.phone ?? 'No mobile number'}</p>
+                      <p className="text-xs font-medium text-slate-500">Applicant</p>
+                      <p className="text-sm font-semibold text-slate-800">{application.applicant.name}</p>
+                      <p className="text-xs font-medium text-slate-400">{application.applicant.phone ?? 'No mobile number'}</p>
                     </div>
 
                     <div>
-                      <p className="text-xs text-slate-400">Service</p>
-                      <p className="text-sm font-medium text-slate-200">{application.service.name}</p>
+                      <p className="text-xs font-medium text-slate-500">Service</p>
+                      <p className="text-sm font-semibold text-slate-800">{application.service.name}</p>
                     </div>
 
-                    <div className="text-xs text-slate-400">
+                    <div className="text-xs font-medium text-slate-500">
                       <span>Assigned: {latestAssignment ? formatDateTime(latestAssignment.assignedAt) : '-'}</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-4 border-t border-white/10 pt-3">
+                <div className="mt-4 border-t border-slate-100 pt-3">
                   <Link
                     href={`/dashboard/processor/assigned/${application.applicationNo}`}
-                    className="block w-full text-center rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:bg-white/10 hover:border-emerald-300/50"
+                    className="block w-full text-center rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-100"
                   >
                     Review Application
                   </Link>

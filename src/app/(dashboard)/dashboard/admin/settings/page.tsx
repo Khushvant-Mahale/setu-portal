@@ -4,6 +4,8 @@ import { updateGlobalSettlementSplit } from '@/app/(dashboard)/dashboard/admin/a
 import { getAdminSystemReadiness } from '@/lib/admin';
 import { getGlobalFeeSplitPercentages } from '@/lib/agent-wallet';
 import { getCurrentUser } from '@/lib/auth';
+import { getSystemTheme } from '@/lib/theme';
+import { ThemeCustomizerForm } from '@/components/dashboard/admin/theme-customizer-form';
 
 function readinessClass(isReady: boolean) {
   return isReady
@@ -32,7 +34,11 @@ export default async function AdminSettingsPage() {
     redirect('/login');
   }
 
-  const [readiness, globalSplit] = await Promise.all([getAdminSystemReadiness(), getGlobalFeeSplitPercentages()]);
+  const [readiness, globalSplit, currentTheme] = await Promise.all([
+    getAdminSystemReadiness(),
+    getGlobalFeeSplitPercentages(),
+    getSystemTheme(),
+  ]);
 
   return (
     <section className="space-y-5">
@@ -153,6 +159,18 @@ export default async function AdminSettingsPage() {
             </button>
           </div>
         </form>
+      </section>
+
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0b3b82]">Appearance Customizer</p>
+        <h4 className="mt-2 text-xl font-semibold text-slate-950">Sidebar, Upperbar & Body Theme Colors</h4>
+        <p className="mt-2 max-w-3xl text-sm text-slate-700">
+          Simplify portal branding by editing the unified header/sidebar color, normal text tone, and dashboard body background.
+        </p>
+
+        <div className="mt-4">
+          <ThemeCustomizerForm currentTheme={currentTheme} />
+        </div>
       </section>
 
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">

@@ -39,14 +39,14 @@ export default async function CyberAgentWalletPage() {
 
   return (
     <section className="space-y-5">
-      <header className="rounded-2xl border border-slate-200 bg-white p-5">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0b3b82]">Cyber Agent Wallet</p>
+      <header className="rounded-2xl border border-emerald-200/80 bg-gradient-to-r from-emerald-50/90 via-teal-50/50 to-white p-6 shadow-sm border-t-4 border-t-emerald-600">
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-emerald-800">Cyber Agent Wallet</p>
         <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h3 className="text-2xl font-semibold text-slate-950">Wallet Balance</h3>
-            <p className="mt-2 text-sm text-slate-600">Recharge online through Razorpay. Paid application submissions deduct from this wallet.</p>
+            <h3 className="text-2xl font-bold text-slate-950">Wallet Balance & Top-Up</h3>
+            <p className="mt-2 text-sm text-slate-700 font-medium max-w-2xl">Recharge online through Razorpay. Paid application submissions deduct from this wallet balance seamlessly.</p>
           </div>
-          <Link href="/dashboard/agent/payment-ledger" className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+          <Link href="/dashboard/agent/payment-ledger" className="rounded-xl border border-emerald-300 bg-white px-4 py-2.5 text-sm font-bold text-emerald-900 shadow-xs transition hover:bg-emerald-50">
             Customer Hisab Ledger
           </Link>
         </div>

@@ -137,9 +137,9 @@ export default async function UserApplicationDetailsPage({ params, searchParams 
 
   return (
     <section className="space-y-5">
-      <header className="rounded-2xl border border-white/10 bg-white/5 p-5">
+      <header className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <div className="mt-2 flex flex-wrap items-center gap-3">
-          <h3 className="text-2xl font-semibold text-white">{application.applicationNo}</h3>
+          <h3 className="text-2xl font-semibold text-slate-950">{application.applicationNo}</h3>
           <OfficialApplicationIdBadge officialApplicationId={application.officialApplicationId} size="lg" />
         </div>
         <div className="mt-3">
@@ -148,7 +148,7 @@ export default async function UserApplicationDetailsPage({ params, searchParams 
         <div className="mt-4 flex flex-wrap gap-2">
           <Link
             href="/dashboard/user/applications"
-            className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:bg-white/10"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
           >
             Back to My Applications
           </Link>
@@ -278,40 +278,40 @@ export default async function UserApplicationDetailsPage({ params, searchParams 
       <ApplicationDetailsTabbedLayout
         formFieldsTab={
           <div className="space-y-4">
-            <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
-              <h4 className="text-lg font-semibold text-white">Applicant Information</h4>
-              <dl className="mt-3 grid gap-3 text-sm text-slate-300 sm:grid-cols-2">
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <h4 className="text-lg font-semibold text-slate-950">Applicant Information</h4>
+              <dl className="mt-3 grid gap-3 text-sm text-slate-700 sm:grid-cols-2">
                 <div>
-                  <dt className="text-slate-400">Name</dt>
-                  <dd className="font-semibold text-white">{application.applicant.name}</dd>
+                  <dt className="text-slate-500">Name</dt>
+                  <dd className="font-semibold text-slate-900">{application.applicant.name}</dd>
                 </div>
                 <div>
-                  <dt className="text-slate-400">Mobile</dt>
-                  <dd className="font-semibold text-white">{application.applicant.phone ?? 'N/A'}</dd>
+                  <dt className="text-slate-505">Mobile</dt>
+                  <dd className="font-semibold text-slate-900">{application.applicant.phone ?? 'N/A'}</dd>
                 </div>
                 <div>
-                  <dt className="text-slate-400">Service</dt>
-                  <dd className="font-semibold text-white">{application.service.name}</dd>
+                  <dt className="text-slate-500">Service</dt>
+                  <dd className="font-semibold text-slate-900">{application.service.name}</dd>
                 </div>
                 <div>
-                  <dt className="text-slate-400">Processing District / अर्ज प्रक्रिया जिल्हा</dt>
-                  <dd className="font-semibold text-emerald-300">{application.district ?? application.submittedBy?.district ?? 'Not specified'}</dd>
+                  <dt className="text-slate-500">Processing District / अर्ज प्रक्रिया जिल्हा</dt>
+                  <dd className="font-semibold text-blue-900">{application.district ?? application.submittedBy?.district ?? 'Not specified'}</dd>
                 </div>
               </dl>
             </section>
 
             <section className="space-y-4">
-              <h4 className="text-lg font-semibold text-white">Submitted Field Values</h4>
-              {sections.length === 0 ? <p className="text-sm text-slate-400">No field values captured.</p> : null}
+              <h4 className="text-lg font-semibold text-slate-950">Submitted Field Values</h4>
+              {sections.length === 0 ? <p className="text-sm text-slate-500">No field values captured.</p> : null}
               {sections.map(([sectionName, section]) => (
-                <article key={sectionName} className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
-                  <h5 className="text-base font-semibold text-slate-100">{sectionName}</h5>
+                <article key={sectionName} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <h5 className="text-base font-semibold text-slate-900">{sectionName}</h5>
 
                   {section.normal.length > 0 ? (
                     <dl className="mt-3 grid gap-2 sm:grid-cols-2">
                       {section.normal.map((entry) => (
-                        <div key={entry.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-slate-300">
-                          <dt className="font-semibold text-slate-100">{entry.label}</dt>
+                        <div key={entry.id} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+                          <dt className="font-semibold text-slate-900">{entry.label}</dt>
                           <dd className="mt-1">{entry.value}</dd>
                         </div>
                       ))}
@@ -319,9 +319,9 @@ export default async function UserApplicationDetailsPage({ params, searchParams 
                   ) : null}
 
                   {Array.from(section.tables.entries()).map(([groupKey, table]) => (
-                    <div key={groupKey} className="mt-4 overflow-x-auto rounded-xl border border-white/10">
-                      <table className="min-w-full divide-y divide-white/10 text-sm text-slate-200">
-                        <thead className="bg-white/5 text-xs uppercase tracking-[0.08em] text-slate-300">
+                    <div key={groupKey} className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
+                      <table className="min-w-full divide-y divide-slate-200 text-sm text-slate-700">
+                        <thead className="bg-slate-50 text-xs uppercase tracking-[0.08em] text-slate-600">
                           <tr>
                             <th className="px-3 py-2 text-left">Item</th>
                             {table.columns.map((column) => (
@@ -331,17 +331,17 @@ export default async function UserApplicationDetailsPage({ params, searchParams 
                             ))}
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-white/5">
+                        <tbody className="divide-y divide-slate-100">
                           {table.rows.map((row) => {
                             const rowCells = table.cells.get(row) ?? new Map<string, TableCell>();
 
                             return (
                               <tr key={row}>
-                                <td className="px-3 py-2 font-medium text-slate-100">{row}</td>
+                                <td className="px-3 py-2 font-medium text-slate-900">{row}</td>
                                 {table.columns.map((column) => {
                                   const cell = rowCells.get(column);
                                   return (
-                                    <td key={`${row}_${column}`} className="px-3 py-2 text-slate-300">
+                                    <td key={`${row}_${column}`} className="px-3 py-2 text-slate-800">
                                       {cell?.value ?? '-'}
                                     </td>
                                   );
@@ -360,21 +360,21 @@ export default async function UserApplicationDetailsPage({ params, searchParams 
         }
         documentsTab={
           <div className="space-y-4">
-            <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm" id="documents">
-              <h4 className="text-lg font-semibold text-white">Uploaded Documents</h4>
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" id="documents">
+              <h4 className="text-lg font-semibold text-slate-950">Uploaded Documents</h4>
               {inputDocuments.length === 0 ? (
-                <p className="mt-3 text-sm text-slate-400">No documents uploaded yet.</p>
+                <p className="mt-3 text-sm text-slate-500">No documents uploaded yet.</p>
               ) : (
-                <ul className="mt-3 space-y-2 text-sm text-slate-300">
+                <ul className="mt-3 space-y-2 text-sm text-slate-700">
                   {inputDocuments.map((document) => (
-                    <li key={document.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                    <li key={document.id} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <p className="font-semibold text-slate-100">{document.fileName}</p>
-                        <p className="mt-1 text-xs text-slate-400">
+                        <p className="font-semibold text-slate-900">{document.fileName}</p>
+                        <p className="mt-1 text-xs text-slate-500">
                           {document.serviceDocumentRule?.name ?? 'Unmapped document'} | {(document.fileSize / (1024 * 1024)).toFixed(2)} MB | Uploaded by {document.uploadedBy.name}
                         </p>
                       </div>
-                      <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="rounded-lg bg-emerald-500/20 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-500/30">
+                      <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="rounded-lg bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 hover:bg-emerald-100 border border-emerald-200">
                         Open document
                       </a>
                     </li>
@@ -383,29 +383,29 @@ export default async function UserApplicationDetailsPage({ params, searchParams 
               )}
             </section>
 
-            <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
-              <h4 className="text-lg font-semibold text-white">Document Checklist</h4>
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <h4 className="text-lg font-semibold text-slate-950">Document Checklist</h4>
               {inputDocumentRules.length === 0 ? (
-                <p className="mt-3 text-sm text-slate-400">No document rules configured for this service.</p>
+                <p className="mt-3 text-sm text-slate-500">No document rules configured for this service.</p>
               ) : (
-                <ul className="mt-3 space-y-2 text-sm text-slate-300">
+                <ul className="mt-3 space-y-2 text-sm text-slate-700">
                   {inputDocumentRules.map((rule) => {
                     const uploadedDocuments = documentsByRule.get(rule.id) ?? [];
 
                     return (
-                      <li key={rule.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
-                        <p className="font-semibold text-slate-100">{rule.name}</p>
-                        <p className="mt-1 text-xs text-slate-400">{rule.isRequired ? 'Required' : 'Optional'}</p>
+                      <li key={rule.id} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                        <p className="font-semibold text-slate-900">{rule.name}</p>
+                        <p className="mt-1 text-xs text-slate-500">{rule.isRequired ? 'Required' : 'Optional'}</p>
                         {uploadedDocuments.length > 0 ? (
-                          <ul className="mt-1 space-y-1 text-sm text-slate-300">
+                          <ul className="mt-1 space-y-1 text-sm text-slate-700">
                             {uploadedDocuments.map((document) => (
                               <li key={document.id}>
-                                Uploaded: <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="text-emerald-300 hover:text-emerald-200">{document.fileName}</a>
+                                Uploaded: <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="text-emerald-600 hover:text-emerald-700 font-semibold">{document.fileName}</a>
                               </li>
                             ))}
                           </ul>
                         ) : (
-                          <p className="mt-1 text-sm text-amber-200">Not uploaded yet.</p>
+                          <p className="mt-1 text-sm text-amber-600 font-semibold">Not uploaded yet.</p>
                         )}
                       </li>
                     );
@@ -416,17 +416,17 @@ export default async function UserApplicationDetailsPage({ params, searchParams 
           </div>
         }
         timelineTab={
-          <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
-            <h4 className="text-lg font-semibold text-white">Status Timeline & Remarks</h4>
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h4 className="text-lg font-semibold text-slate-950">Status Timeline & Remarks</h4>
             {application.statusLogs.length === 0 ? (
-              <p className="mt-3 text-sm text-slate-400">No status history yet.</p>
+              <p className="mt-3 text-sm text-slate-500">No status history yet.</p>
             ) : (
-              <ul className="mt-3 space-y-2 text-sm text-slate-300">
+              <ul className="mt-3 space-y-2 text-sm text-slate-700">
                 {application.statusLogs.map((log) => (
-                  <li key={log.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
-                    <p className="font-semibold text-slate-100">{APPLICATION_STATUS_LABELS[log.toStatus]}</p>
-                    <p className="text-xs text-slate-400">By {log.changedBy.name} on {new Date(log.createdAt).toLocaleString()}</p>
-                    {log.note ? <p className="mt-1 text-slate-200">{log.note}</p> : null}
+                  <li key={log.id} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                    <p className="font-semibold text-slate-900">{APPLICATION_STATUS_LABELS[log.toStatus]}</p>
+                    <p className="text-xs text-slate-500">By {log.changedBy.name} on {new Date(log.createdAt).toLocaleString()}</p>
+                    {log.note ? <p className="mt-1 text-slate-800">{log.note}</p> : null}
                   </li>
                 ))}
               </ul>

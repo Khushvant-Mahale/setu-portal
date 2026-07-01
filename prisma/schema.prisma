@@ -214,6 +214,7 @@ model User {
   agentReminders         AgentReminder[]        @relation("AgentReminderAgent")
   serviceAccesses        AgentServiceAccess[]   @relation("AgentServiceAccessUser")
   grantedServiceAccesses AgentServiceAccess[]   @relation("AgentServiceAccessGrantedBy")
+  userFeedbacks          UserFeedback[]
 }
 
 model PortalUpdate {
@@ -873,4 +874,90 @@ model CertificateRecord {
   @@index([agentId, reminderStatus])
   @@index([agentId, expiresAt])
   @@index([customerProfileId, expiresAt])
+}
+
+model SystemTheme {
+  id                     String   @id @default("default")
+  headerSidebarBg        String   @default("#ffffff")
+  textColor              String   @default("black")
+  bodyBg                 String   @default("#f8fafc")
+  sidebarBtnStyle        String   @default("classic")
+  sidebarBtnBg           String   @default("blue")
+  sidebarActiveBtnOpacity String  @default("0.15")
+  sidebarInactiveBtnBg   String   @default("transparent")
+  sidebarTextColor       String   @default("auto")
+  headerTextColor        String   @default("auto")
+  updatedAt              DateTime @updatedAt
+}
+
+enum FeedbackType {
+  SUGGESTION
+  REPORT
+}
+
+enum FeedbackStatus {
+  PENDING
+  IN_REVIEW
+  RESOLVED
+  DISMISSED
+}
+
+model UserFeedback {
+  id            String         @id @default(cuid())
+  userId        String
+  type          FeedbackType   @default(SUGGESTION)
+  title         String
+  description   String
+  status        FeedbackStatus @default(PENDING)
+  isPublic      Boolean        @default(true)
+  adminResponse String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([type])
+  @@index([status])
+  @@index([isPublic])
+}
+
+enum PortalBannerRole {
+  ALL
+  CYBER_AGENT
+  PROCESSOR
+  USER
+  ADMIN
+}
+
+model PortalBanner {
+  id          String           @id @default(cuid())
+  badgeText   String           @default("Government Scheme Notice")
+  title       String
+  description String
+  imageUrl    String?
+  actionText  String?
+  actionHref  String?
+  targetRole  PortalBannerRole @default(ALL)
+  bgGradient  String?          @default("from-blue-700 via-indigo-700 to-slate-900")
+  isActive    Boolean          @default(true)
+  sortOrder   Int              @default(0)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+
+  @@index([targetRole])
+  @@index([isActive])
+}
+
+model DocumentFormat {
+  id           String   @id @default(cuid())
+  title        String
+  description  String
+  header       String
+  templateText String
+  fields       Json
+  stampSpacing Int      @default(50)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }

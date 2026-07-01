@@ -62,63 +62,57 @@ export default async function ProcessorAssignedPage({ searchParams }: ProcessorA
 
   return (
     <section className="space-y-5">
-      <header className="rounded-2xl border border-white/10 bg-white/5 p-5">
-        <p className="text-xs uppercase tracking-[0.16em] text-emerald-300">Processor Queue</p>
-        <h3 className="mt-2 text-2xl font-semibold text-white">Assigned applications</h3>
-        <p className="mt-2 text-sm text-slate-300">Review assigned applications, verify uploads, and move cases through workflow states.</p>
-      </header>
-
       <section className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-9">
-        <article className="rounded-2xl border border-white/10 bg-slate-900/70 p-4">
-          <p className="text-xs uppercase tracking-[0.08em] text-slate-400">In this list</p>
-          <p className="mt-2 text-2xl font-semibold text-white">{metrics.assigned}</p>
+        <article className="rounded-2xl border border-slate-200 border-t-4 border-t-sky-500 bg-gradient-to-br from-sky-50/70 via-white to-white p-4 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-500">In this list</p>
+          <p className="mt-2 text-2xl font-extrabold text-slate-900">{metrics.assigned}</p>
         </article>
-        <article className="rounded-2xl border border-white/10 bg-slate-900/70 p-4">
-          <p className="text-xs uppercase tracking-[0.08em] text-slate-400">Assigned</p>
-          <p className="mt-2 text-2xl font-semibold text-white">{metrics.assignedState}</p>
+        <article className="rounded-2xl border border-slate-200 border-t-4 border-t-blue-500 bg-gradient-to-br from-blue-50/70 via-white to-white p-4 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-500">Assigned</p>
+          <p className="mt-2 text-2xl font-extrabold text-slate-900">{metrics.assignedState}</p>
         </article>
-        <article className="rounded-2xl border border-white/10 bg-slate-900/70 p-4">
-          <p className="text-xs uppercase tracking-[0.08em] text-slate-400">Under Review</p>
-          <p className="mt-2 text-2xl font-semibold text-white">{metrics.underReview}</p>
+        <article className="rounded-2xl border border-slate-200 border-t-4 border-t-indigo-500 bg-gradient-to-br from-indigo-50/70 via-white to-white p-4 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-500">Under Review</p>
+          <p className="mt-2 text-2xl font-extrabold text-slate-900">{metrics.underReview}</p>
         </article>
-        <article className="rounded-2xl border border-white/10 bg-slate-900/70 p-4">
-          <p className="text-xs uppercase tracking-[0.08em] text-slate-400">In Process</p>
-          <p className="mt-2 text-2xl font-semibold text-white">{metrics.inProcess}</p>
+        <article className="rounded-2xl border border-slate-200 border-t-4 border-t-purple-500 bg-gradient-to-br from-purple-50/70 via-white to-white p-4 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-500">In Process</p>
+          <p className="mt-2 text-2xl font-extrabold text-slate-900">{metrics.inProcess}</p>
         </article>
-        <article className="rounded-2xl border border-white/10 bg-slate-900/70 p-4">
-          <p className="text-xs uppercase tracking-[0.08em] text-slate-400">Need Correction</p>
-          <p className="mt-2 text-2xl font-semibold text-white">{metrics.needCorrection}</p>
+        <article className="rounded-2xl border border-slate-200 border-t-4 border-t-amber-500 bg-gradient-to-br from-amber-50/70 via-white to-white p-4 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-500">Need Correction</p>
+          <p className="mt-2 text-2xl font-extrabold text-slate-900">{metrics.needCorrection}</p>
         </article>
-        <article className="rounded-2xl border border-white/10 bg-slate-900/70 p-4">
-          <p className="text-xs uppercase tracking-[0.08em] text-slate-400">Corrected</p>
-          <p className="mt-2 text-2xl font-semibold text-white">{metrics.corrected}</p>
+        <article className="rounded-2xl border border-slate-200 border-t-4 border-t-teal-500 bg-gradient-to-br from-teal-50/70 via-white to-white p-4 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-500">Corrected</p>
+          <p className="mt-2 text-2xl font-extrabold text-slate-900">{metrics.corrected}</p>
         </article>
-        <article className="rounded-2xl border border-amber-500/25 bg-amber-500/10 p-4">
-          <p className="text-xs uppercase tracking-[0.08em] text-amber-300 font-semibold">Pending Review</p>
-          <p className="mt-2 text-2xl font-semibold text-amber-200">{metrics.pendingReview}</p>
+        <article className="rounded-2xl border border-amber-300 border-t-4 border-t-amber-600 bg-amber-50/80 p-4 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-[0.08em] text-amber-800">Pending Review</p>
+          <p className="mt-2 text-2xl font-extrabold text-amber-900">{metrics.pendingReview}</p>
         </article>
-        <article className="rounded-2xl border border-white/10 bg-slate-900/70 p-4">
-          <p className="text-xs uppercase tracking-[0.08em] text-slate-400">Completed</p>
-          <p className="mt-2 text-2xl font-semibold text-white">{metrics.completed}</p>
+        <article className="rounded-2xl border border-slate-200 border-t-4 border-t-emerald-500 bg-gradient-to-br from-emerald-50/70 via-white to-white p-4 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-500">Completed</p>
+          <p className="mt-2 text-2xl font-extrabold text-slate-900">{metrics.completed}</p>
         </article>
-        <article className="rounded-2xl border border-white/10 bg-slate-900/70 p-4">
-          <p className="text-xs uppercase tracking-[0.08em] text-slate-400">Rejected</p>
-          <p className="mt-2 text-2xl font-semibold text-white">{metrics.rejected}</p>
+        <article className="rounded-2xl border border-slate-200 border-t-4 border-t-rose-500 bg-gradient-to-br from-rose-50/70 via-white to-white p-4 shadow-sm">
+          <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-500">Rejected</p>
+          <p className="mt-2 text-2xl font-extrabold text-slate-900">{metrics.rejected}</p>
         </article>
       </section>
 
       {errorMessage ? (
-        <p className="rounded-xl border border-rose-300/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">{errorMessage}</p>
+        <p className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-800">{errorMessage}</p>
       ) : null}
 
-      <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <form method="get" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-300">
+          <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
             Status
             <select
               name="status"
               defaultValue={selectedStatus ?? ''}
-              className="mt-1.5 w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-300"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:bg-white transition"
             >
               <option value="">All statuses</option>
               {STATUS_OPTIONS.map((option) => (
@@ -129,12 +123,12 @@ export default async function ProcessorAssignedPage({ searchParams }: ProcessorA
             </select>
           </label>
 
-          <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-300">
+          <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
             Service
             <select
               name="serviceId"
               defaultValue={selectedServiceId ?? ''}
-              className="mt-1.5 w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-300"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:bg-white transition"
             >
               <option value="">All services</option>
               {services.map((service) => (
@@ -145,24 +139,24 @@ export default async function ProcessorAssignedPage({ searchParams }: ProcessorA
             </select>
           </label>
 
-          <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-300">
+          <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
             Application no
             <input
               name="applicationNo"
               defaultValue={selectedApplicationNo ?? ''}
               placeholder="SETU-..."
-              className="mt-1.5 w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-emerald-300"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:bg-white transition"
             />
           </label>
 
           <div className="flex items-end gap-2">
-            <button type="submit" className="rounded-xl bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300">
+            <button type="submit" className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700">
               Apply
             </button>
-            <Link href="/dashboard/processor/assigned" className="rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10">
+            <Link href="/dashboard/processor/assigned" className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">
               Reset
             </Link>
-            <Link href="/dashboard/processor/unassigned" className="rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10">
+            <Link href="/dashboard/processor/unassigned" className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">
               Open Unassigned Pool
             </Link>
           </div>

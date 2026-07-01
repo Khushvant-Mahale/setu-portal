@@ -136,10 +136,10 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
 
   return (
     <section className="space-y-5">
-      <header className="rounded-2xl border border-white/10 bg-white/5 p-5">
-        <p className="text-xs uppercase tracking-[0.16em] text-emerald-300">Processor Review</p>
+      <header className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <p className="text-xs uppercase tracking-[0.16em] text-emerald-700 font-bold">Processor Review</p>
         <div className="mt-2 flex flex-wrap items-center gap-3">
-          <h3 className="text-2xl font-semibold text-white">{application.applicationNo}</h3>
+          <h3 className="text-2xl font-semibold text-slate-950">{application.applicationNo}</h3>
           <OfficialApplicationIdBadge officialApplicationId={application.officialApplicationId} size="lg" />
         </div>
         <div className="mt-3">
@@ -148,7 +148,7 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
         <div className="mt-4 flex flex-wrap gap-2">
           <Link
             href="/dashboard/processor/assigned"
-            className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:bg-white/10"
+            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
           >
             Back to Assigned Queue
           </Link>
@@ -222,17 +222,17 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
 
       {canUpdateApplication ? (
         <div className="space-y-4">
-          <section className="rounded-2xl border border-amber-400/30 bg-slate-900/70 p-5 shadow-[0_0_15px_rgba(245,158,11,0.05)]">
-            <h4 className="text-lg font-semibold text-amber-300 flex items-center gap-2">
+          <section className="rounded-2xl border border-amber-200 bg-amber-50/50 p-5 shadow-sm">
+            <h4 className="text-lg font-semibold text-amber-900 flex items-center gap-2">
               <span>🏛️ Official Government Application ID</span>
             </h4>
-            <p className="mt-1 text-xs text-slate-400">
+            <p className="mt-1 text-xs text-slate-600 font-medium">
               Record or update the official government reference number for this application once submitted to the official portal.
             </p>
             <form action={updateOfficialApplicationId} className="mt-4 flex flex-wrap gap-3 items-end">
               <input type="hidden" name="applicationNo" value={application.applicationNo} />
               <div className="flex-1 min-w-[240px]">
-                <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-300 block mb-1.5">
+                <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-700 block mb-1.5">
                   Official Application / Reference ID
                 </label>
                 <input
@@ -240,38 +240,38 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
                   name="officialApplicationId"
                   defaultValue={application.officialApplicationId ?? ''}
                   placeholder="e.g. MH-2026-88776655"
-                  className="w-full rounded-xl border border-amber-400/40 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white outline-none font-mono placeholder:text-slate-500 focus:border-amber-400"
+                  className="w-full rounded-xl border border-amber-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none font-mono placeholder:text-slate-400 focus:border-amber-500"
                 />
               </div>
               <button
                 type="submit"
-                className="rounded-xl bg-amber-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-amber-300 shadow-[0_0_10px_rgba(245,158,11,0.3)]"
+                className="rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-amber-400 shadow-sm"
               >
                 Save Official ID
               </button>
             </form>
           </section>
 
-          <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
-            <h4 className="text-lg font-semibold text-white">Review & Update Status</h4>
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h4 className="text-lg font-semibold text-slate-950">Review & Update Status</h4>
             <form action={updateProcessorApplication} className="mt-4 space-y-4" encType="multipart/form-data">
               <input type="hidden" name="applicationNo" value={application.applicationNo} />
 
               <div className="grid gap-4 sm:grid-cols-2">
-                <label className="text-xs text-slate-300">
-                  <span className="mb-1 block uppercase tracking-[0.08em] font-semibold text-amber-300">Official Govt Application ID</span>
+                <label className="text-xs text-slate-700 font-medium">
+                  <span className="mb-1 block uppercase tracking-[0.08em] font-semibold text-amber-800">Official Govt Application ID</span>
                   <input
                     type="text"
                     name="officialApplicationId"
                     defaultValue={application.officialApplicationId ?? ''}
                     placeholder="e.g. MH-2026-88776655"
-                    className="w-full rounded-xl border border-amber-400/30 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-amber-400 font-mono"
+                    className="w-full rounded-xl border border-amber-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-amber-500 font-mono"
                   />
                 </label>
 
-                <label className="text-xs text-slate-300">
+                <label className="text-xs text-slate-700 font-medium">
                   <span className="mb-1 block uppercase tracking-[0.08em]">New status</span>
-                  <select name="toStatus" required defaultValue="" className="w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-300">
+                  <select name="toStatus" required defaultValue="" className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-[#0b3b82]">
                     <option value="" disabled>
                       Select next status
                     </option>
@@ -284,56 +284,67 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
                 </label>
               </div>
 
-              <label className="text-xs text-slate-300">
+              <label className="text-xs text-slate-700 font-medium">
                 <span className="mb-1 block uppercase tracking-[0.08em]">Review remarks / completion note</span>
                 <textarea
                   name="remarks"
                   rows={4}
                   placeholder="Add processor review notes, correction instructions, final completion remark, or rejection reason."
-                  className="w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-emerald-300"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-[#0b3b82]"
                 />
               </label>
 
-              <section className="rounded-xl border border-dashed border-white/20 bg-white/5 p-4">
-                <p className="text-sm font-semibold text-slate-100">Final Output / Completed Document</p>
-                <p className="mt-1 text-xs text-slate-400">Upload the completed certificate or final service document before marking the application as Completed.</p>
+              <section className="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-4">
+                <p className="text-sm font-semibold text-slate-900">Final Output / Completed Document</p>
+                <p className="mt-1 text-xs text-slate-500">Upload the completed certificate or final service document before marking the application as Completed.</p>
                 {finalOutputRules.length > 0 ? (
-                  <div className="mt-3 space-y-3">
-                    {finalOutputRules.map((rule) => (
-                      <label key={rule.id} className="block rounded-xl border border-white/10 bg-slate-950/50 p-3 text-xs text-slate-300">
-                        <span className="mb-1 block text-sm font-semibold text-slate-100">
-                          {rule.name}
-                          {rule.isRequired ? <span className="ml-1 text-red-300">*</span> : null}
-                        </span>
-                        <DocumentFileInput
-                          name={`final_document_${rule.id}`}
-                          multiple={rule.allowMultiple}
-                          accept={rule.acceptedTypes.join(',')}
-                          className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 file:mr-3 file:rounded-md file:border-0 file:bg-emerald-400 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-950 hover:file:bg-emerald-300"
-                        />
-                        <p className="mt-1 text-[11px] text-slate-400">
-                          Accepted: {rule.acceptedTypes.join(', ')} | Max size: {MAX_UPLOAD_SIZE_MB}MB
-                          {rule.allowMultiple ? ' | Multiple files allowed' : ' | Single file'}
-                          {rule.maxFiles ? ` | Max files: ${rule.maxFiles}` : ''}
-                        </p>
-                      </label>
-                    ))}
+                  <div className="mt-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                    {finalOutputRules.map((rule) => {
+                      const formattedTypes = rule.acceptedTypes
+                        .map((t) => t.split('/')[1] || t)
+                        .join(', ')
+                        .toUpperCase();
+                      return (
+                        <label key={rule.id} className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-700 shadow-sm">
+                          <span className="mb-2 block text-sm font-semibold text-slate-900">
+                            {rule.name}
+                            {rule.isRequired ? <span className="ml-1 text-red-600 font-bold">*</span> : null}
+                          </span>
+                          <div className="space-y-1.5">
+                            <DocumentFileInput
+                              name={`final_document_${rule.id}`}
+                              multiple={rule.allowMultiple}
+                              accept={rule.acceptedTypes.join(',')}
+                              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700 file:mr-2 file:rounded-md file:border-0 file:bg-emerald-50 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-emerald-800 hover:file:bg-emerald-100 cursor-pointer"
+                            />
+                            <p className="text-[10px] text-slate-500 font-medium leading-tight">
+                              Formats: {formattedTypes} | Max: {MAX_UPLOAD_SIZE_MB}MB
+                              {rule.allowMultiple ? ' (Multi)' : ''}
+                            </p>
+                          </div>
+                        </label>
+                      );
+                    })}
                   </div>
                 ) : (
-                  <label className="mt-3 block rounded-xl border border-white/10 bg-slate-950/50 p-3 text-xs text-slate-300">
-                    <span className="mb-1 block text-sm font-semibold text-slate-100">Final output file</span>
-                    <DocumentFileInput
-                      name="final_document_generic"
-                      multiple
-                      accept="application/pdf,image/jpeg,image/png"
-                      className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-slate-100 file:mr-3 file:rounded-md file:border-0 file:bg-emerald-400 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-slate-950 hover:file:bg-emerald-300"
-                    />
-                    <p className="mt-1 text-[11px] text-slate-400">Accepted: application/pdf, image/jpeg, image/png | Max size: {MAX_UPLOAD_SIZE_MB}MB</p>
-                  </label>
+                  <div className="mt-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                    <label className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-700 shadow-sm">
+                      <span className="mb-2 block text-sm font-semibold text-slate-900">Final output file</span>
+                      <div className="space-y-1.5">
+                        <DocumentFileInput
+                          name="final_document_generic"
+                          multiple
+                          accept="application/pdf,image/jpeg,image/png"
+                          className="w-full rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700 file:mr-2 file:rounded-md file:border-0 file:bg-emerald-50 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-emerald-800 hover:file:bg-emerald-100 cursor-pointer"
+                        />
+                        <p className="text-[10px] text-slate-500 font-medium leading-tight">Formats: PDF, JPEG, PNG | Max: {MAX_UPLOAD_SIZE_MB}MB</p>
+                      </div>
+                    </label>
+                  </div>
                 )}
               </section>
 
-              <button type="submit" className="rounded-xl bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300">
+              <button type="submit" className="rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400 shadow-xs">
                 Update Application
               </button>
             </form>
@@ -344,72 +355,72 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
       <ApplicationDetailsTabbedLayout
         formFieldsTab={
           <div className="space-y-4">
-            <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
-              <h4 className="text-lg font-semibold text-white">Applicant Details</h4>
-              <dl className="mt-3 grid gap-3 text-sm text-slate-300 sm:grid-cols-2">
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <h4 className="text-lg font-semibold text-slate-950">Applicant Details</h4>
+              <dl className="mt-3 grid gap-3 text-sm text-slate-700 sm:grid-cols-2">
                 <div>
-                  <dt className="text-slate-400">Name</dt>
-                  <dd className="font-semibold text-white">{application.applicant.name}</dd>
+                  <dt className="text-slate-500">Name</dt>
+                  <dd className="font-semibold text-slate-900">{application.applicant.name}</dd>
                 </div>
                 <div>
-                  <dt className="text-slate-400">Mobile</dt>
-                  <dd className="font-semibold text-white">{application.applicant.phone ?? 'N/A'}</dd>
+                  <dt className="text-slate-500">Mobile</dt>
+                  <dd className="font-semibold text-slate-900">{application.applicant.phone ?? 'N/A'}</dd>
                 </div>
                 <div>
-                  <dt className="text-slate-400">Service</dt>
-                  <dd className="font-semibold text-white">{application.service.name}</dd>
+                  <dt className="text-slate-500">Service</dt>
+                  <dd className="font-semibold text-slate-900">{application.service.name}</dd>
                 </div>
                 <div>
-                  <dt className="text-slate-400">Assigned at</dt>
-                  <dd className="font-semibold text-white">{latestAssignment ? formatDateTime(latestAssignment.assignedAt) : 'N/A'}</dd>
+                  <dt className="text-slate-500">Assigned at</dt>
+                  <dd className="font-semibold text-slate-900">{latestAssignment ? formatDateTime(latestAssignment.assignedAt) : 'N/A'}</dd>
                 </div>
                 <div>
-                  <dt className="text-slate-400">Target Processing District / अर्ज प्रक्रिया जिल्हा</dt>
-                  <dd className="font-semibold text-sky-300">{application.district ?? application.submittedBy?.district ?? 'Not specified'}</dd>
+                  <dt className="text-slate-500">Target Processing District / अर्ज प्रक्रिया जिल्हा</dt>
+                  <dd className="font-semibold text-blue-900">{application.district ?? application.submittedBy?.district ?? 'Not specified'}</dd>
                 </div>
               </dl>
             </section>
 
             {application.submittedBy ? (
-              <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-3">
+              <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-sky-400">Submitting Cyber Agent</p>
-                    <h4 className="mt-1 text-lg font-semibold text-white">{application.submittedBy.name}</h4>
+                    <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0b3b82]">Submitting Cyber Agent</p>
+                    <h4 className="mt-1 text-lg font-semibold text-slate-950">{application.submittedBy.name}</h4>
                   </div>
-                  <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs font-medium text-slate-300">
+                  <span className="rounded-full border border-slate-200 bg-slate-50 px-3 py-1 text-xs font-medium text-slate-700">
                     Agent Center
                   </span>
                 </div>
                 <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
                   <div>
-                    <dt className="text-xs font-medium text-slate-400">Phone Number</dt>
-                    <dd className="mt-1 font-semibold text-white">
+                    <dt className="text-xs font-medium text-slate-500">Phone Number</dt>
+                    <dd className="mt-1 font-semibold text-slate-900">
                       {application.submittedBy.phone ? (
-                        <a href={`tel:${application.submittedBy.phone}`} className="text-sky-400 hover:underline">
+                        <a href={`tel:${application.submittedBy.phone}`} className="text-[#0b3b82] hover:underline">
                           {application.submittedBy.phone}
                         </a>
                       ) : (
-                        <span className="text-slate-400">Not provided</span>
+                        <span className="text-slate-500">Not provided</span>
                       )}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-xs font-medium text-slate-400">Email Address</dt>
-                    <dd className="mt-1 font-semibold text-white">
+                    <dt className="text-xs font-medium text-slate-500">Email Address</dt>
+                    <dd className="mt-1 font-semibold text-slate-900">
                       {application.submittedBy.email ? (
-                        <a href={`mailto:${application.submittedBy.email}`} className="text-sky-400 hover:underline">
+                        <a href={`mailto:${application.submittedBy.email}`} className="text-[#0b3b82] hover:underline">
                           {application.submittedBy.email}
                         </a>
                       ) : (
-                        <span className="text-slate-400">Not provided</span>
+                        <span className="text-slate-500">Not provided</span>
                       )}
                     </dd>
                   </div>
                   {application.submittedBy.district ? (
                     <div className="sm:col-span-2">
-                      <dt className="text-xs font-medium text-slate-400">Center District</dt>
-                      <dd className="mt-1 font-semibold text-white">{application.submittedBy.district}</dd>
+                      <dt className="text-xs font-medium text-slate-500">Center District</dt>
+                      <dd className="mt-1 font-semibold text-slate-900">{application.submittedBy.district}</dd>
                     </div>
                   ) : null}
                 </dl>
@@ -417,17 +428,17 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
             ) : null}
 
             <section className="space-y-4">
-              <h4 className="text-lg font-semibold text-white">Submitted Field Values</h4>
-              {sections.length === 0 ? <p className="text-sm text-slate-400">No field values captured.</p> : null}
+              <h4 className="text-lg font-semibold text-slate-950">Submitted Field Values</h4>
+              {sections.length === 0 ? <p className="text-sm text-slate-500">No field values captured.</p> : null}
               {sections.map(([sectionName, section]) => (
-                <article key={sectionName} className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
-                  <h5 className="text-base font-semibold text-slate-100">{sectionName}</h5>
+                <article key={sectionName} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                  <h5 className="text-base font-semibold text-slate-900">{sectionName}</h5>
 
                   {section.normal.length > 0 ? (
                     <dl className="mt-3 grid gap-2 sm:grid-cols-2">
                       {section.normal.map((entry) => (
-                        <div key={entry.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-slate-300">
-                          <dt className="font-semibold text-slate-100">{entry.label}</dt>
+                        <div key={entry.id} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-700">
+                          <dt className="font-semibold text-slate-900">{entry.label}</dt>
                           <dd className="mt-1">{entry.value}</dd>
                         </div>
                       ))}
@@ -435,9 +446,9 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
                   ) : null}
 
                   {Array.from(section.tables.entries()).map(([groupKey, table]) => (
-                    <div key={groupKey} className="mt-4 overflow-x-auto rounded-xl border border-white/10">
-                      <table className="min-w-full divide-y divide-white/10 text-sm text-slate-200">
-                        <thead className="bg-white/5 text-xs uppercase tracking-[0.08em] text-slate-300">
+                    <div key={groupKey} className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
+                      <table className="min-w-full divide-y divide-slate-200 text-sm text-slate-700">
+                        <thead className="bg-slate-50 text-xs uppercase tracking-[0.08em] text-slate-600">
                           <tr>
                             <th className="px-3 py-2 text-left">Item</th>
                             {table.columns.map((column) => (
@@ -447,17 +458,17 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
                             ))}
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-white/5">
+                        <tbody className="divide-y divide-slate-100">
                           {table.rows.map((row) => {
                             const rowCells = table.cells.get(row) ?? new Map<string, TableCell>();
 
                             return (
                               <tr key={row}>
-                                <td className="px-3 py-2 font-medium text-slate-100">{row}</td>
+                                <td className="px-3 py-2 font-medium text-slate-900">{row}</td>
                                 {table.columns.map((column) => {
                                   const cell = rowCells.get(column);
                                   return (
-                                    <td key={`${row}_${column}`} className="px-3 py-2 text-slate-300">
+                                    <td key={`${row}_${column}`} className="px-3 py-2 text-slate-800">
                                       {cell?.value ?? '-'}
                                     </td>
                                   );
@@ -475,21 +486,21 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
           </div>
         }
         documentsTab={
-          <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
-            <h4 className="text-lg font-semibold text-white">Uploaded Documents</h4>
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h4 className="text-lg font-semibold text-slate-950">Uploaded Documents</h4>
             {inputDocuments.length === 0 ? (
-              <p className="mt-3 text-sm text-slate-400">No uploaded documents available.</p>
+              <p className="mt-3 text-sm text-slate-505">No uploaded documents available.</p>
             ) : (
-              <ul className="mt-3 space-y-2 text-sm text-slate-300">
+              <ul className="mt-3 space-y-2 text-sm text-slate-700">
                 {inputDocuments.map((document) => (
-                  <li key={document.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                  <li key={document.id} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <p className="font-semibold text-slate-100">{document.fileName}</p>
-                      <p className="mt-1 text-xs text-slate-400">
+                      <p className="font-semibold text-slate-900">{document.fileName}</p>
+                      <p className="mt-1 text-xs text-slate-500">
                         {document.serviceDocumentRule?.name ?? 'Unmapped'} | {(document.fileSize / (1024 * 1024)).toFixed(2)} MB | Uploaded by {document.uploadedBy.name}
                       </p>
                     </div>
-                    <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="rounded-lg bg-sky-500/20 px-3 py-1.5 text-xs font-semibold text-sky-300 hover:bg-sky-500/30">
+                    <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="rounded-lg bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-700 hover:bg-sky-100 border border-sky-200">
                       Open document
                     </a>
                   </li>
@@ -499,19 +510,19 @@ export default async function ProcessorAssignedApplicationDetailsPage({ params, 
           </section>
         }
         timelineTab={
-          <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5 shadow-sm">
-            <h4 className="text-lg font-semibold text-white">Status Timeline</h4>
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h4 className="text-lg font-semibold text-slate-950">Status Timeline</h4>
             {application.statusLogs.length === 0 ? (
-              <p className="mt-3 text-sm text-slate-400">No status timeline entries yet.</p>
+              <p className="mt-3 text-sm text-slate-500">No status timeline entries yet.</p>
             ) : (
-              <ul className="mt-3 space-y-2 text-sm text-slate-300">
+              <ul className="mt-3 space-y-2 text-sm text-slate-700">
                 {application.statusLogs.map((log) => (
-                  <li key={log.id} className="rounded-lg border border-white/10 bg-white/5 px-3 py-2">
-                    <p className="font-semibold text-slate-100">{APPLICATION_STATUS_LABELS[log.toStatus]}</p>
-                    <p className="text-xs text-slate-400">
+                  <li key={log.id} className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
+                    <p className="font-semibold text-slate-900">{APPLICATION_STATUS_LABELS[log.toStatus]}</p>
+                    <p className="text-xs text-slate-500">
                       By {log.changedBy.name} ({log.changedBy.role.replace(/_/g, ' ')}) on {new Date(log.createdAt).toLocaleString()}
                     </p>
-                    {log.note ? <p className="mt-1 text-slate-200">{log.note}</p> : null}
+                    {log.note ? <p className="mt-1 text-slate-800">{log.note}</p> : null}
                   </li>
                 ))}
               </ul>

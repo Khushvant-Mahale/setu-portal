@@ -100,11 +100,7 @@ export default async function NewCyberAgentApplicationPage({ searchParams }: New
 
   return (
     <section className="space-y-5">
-      <header className="rounded-2xl border border-slate-200 bg-white p-5">
-        <p className="text-xs uppercase tracking-[0.16em] text-blue-600">Cyber Agent</p>
-        <h3 className="mt-2 text-2xl font-semibold text-slate-900">New Application</h3>
-        <p className="mt-2 text-sm text-slate-600">Select a service assigned by admin, capture customer details, and save as draft or submit.</p>
-      </header>
+
 
       {!selectedService && !editingApplicationNo ? (
         <>
@@ -220,29 +216,36 @@ export default async function NewCyberAgentApplicationPage({ searchParams }: New
                 {selectedService.documents.length === 0 ? (
                   <p className="mt-1 text-sm text-slate-600">No document rules configured for this service.</p>
                 ) : (
-                  <div className="mt-3 space-y-3">
-                    {selectedService.documents.map((document) => (
-                      <label key={document.id} className="block rounded-xl border border-blue-200 bg-white p-3 text-xs text-slate-700">
-                        <span className="mb-1 block text-sm font-semibold text-slate-900">
-                          {document.name}
-                          {document.isRequired ? <span className="ml-1 text-red-600">*</span> : null}
-                        </span>
-                        <DocumentFileInput
-                          name={`document_${document.id}`}
-                          multiple={document.allowMultiple}
-                          accept={document.acceptedTypes.join(',')}
-                          className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 file:mr-3 file:rounded-md file:border-0 file:bg-blue-600 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:bg-blue-700"
-                          maxSizeMB={MAX_UPLOAD_SIZE_MB}
-                          requiredForSubmit={document.isRequired && !existingDocumentRuleIds.has(document.id)}
-                          documentLabel={document.name}
-                        />
-                        <p className="mt-1 text-[11px] text-slate-600">
-                          Accepted: {document.acceptedTypes.join(', ')} | Max size: {MAX_UPLOAD_SIZE_MB}MB
-                          {document.allowMultiple ? ' | Multiple files allowed' : ' | Single file'}
-                          {document.maxFiles ? ` | Max files: ${document.maxFiles}` : ''}
-                        </p>
-                      </label>
-                    ))}
+                  <div className="mt-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+                    {selectedService.documents.map((document) => {
+                      const formattedTypes = document.acceptedTypes
+                        .map((t) => t.split('/')[1] || t)
+                        .join(', ')
+                        .toUpperCase();
+                      return (
+                        <label key={document.id} className="flex flex-col justify-between rounded-xl border border-blue-200 bg-white p-3 text-xs text-slate-700 shadow-sm">
+                          <span className="mb-2 block text-sm font-semibold text-slate-900">
+                            {document.name}
+                            {document.isRequired ? <span className="ml-1 text-red-600 font-bold">*</span> : null}
+                          </span>
+                          <div className="space-y-1.5">
+                            <DocumentFileInput
+                              name={`document_${document.id}`}
+                              multiple={document.allowMultiple}
+                              accept={document.acceptedTypes.join(',')}
+                              className="w-full rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-xs text-slate-900 file:mr-2 file:rounded-md file:border-0 file:bg-blue-600 file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-white hover:file:bg-blue-700 cursor-pointer"
+                              maxSizeMB={MAX_UPLOAD_SIZE_MB}
+                              requiredForSubmit={document.isRequired && !existingDocumentRuleIds.has(document.id)}
+                              documentLabel={document.name}
+                            />
+                            <p className="text-[10px] text-slate-500 font-medium leading-tight">
+                              Formats: {formattedTypes} | Max: {MAX_UPLOAD_SIZE_MB}MB
+                              {document.allowMultiple ? ' (Multi)' : ''}
+                            </p>
+                          </div>
+                        </label>
+                      );
+                    })}
                   </div>
                 )}
                 <p className="mt-3 text-xs text-slate-600">Document fields are loaded from the selected service configuration.</p>

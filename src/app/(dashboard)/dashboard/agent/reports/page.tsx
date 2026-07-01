@@ -106,22 +106,25 @@ export default async function CyberAgentReportsPage({ searchParams }: AgentRepor
 
   return (
     <section className="space-y-5">
-      <header className="rounded-2xl border border-white/10 bg-white/5 p-5">
-        <p className="text-xs uppercase tracking-[0.16em] text-sky-300">Reports</p>
-        <h3 className="mt-2 text-2xl font-semibold text-white">Cyber Agent performance snapshot</h3>
-        <p className="mt-2 text-sm text-slate-300">
-          Review application volume, status distribution, and service-wise outcomes using the same live workflow data already powering submissions and tracking.
-        </p>
+      <header className="rounded-2xl border border-indigo-200/80 bg-gradient-to-r from-indigo-50/90 via-purple-50/50 to-white p-6 shadow-sm border-t-4 border-t-indigo-600 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-indigo-800">Operational Analytics</p>
+          <h3 className="mt-1 text-2xl font-bold text-slate-950">Cyber Agent Performance & Financial Reports</h3>
+          <p className="mt-1 text-sm text-slate-700 font-medium">Filter performance metrics, track settlement commissions, and export detailed Excel/CSV reports.</p>
+        </div>
+        <a href={exportHref} className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white shadow-md transition hover:bg-indigo-700 shrink-0 w-fit">
+          📥 Export CSV Report
+        </a>
       </header>
 
-      <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <form method="get" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-300">
+          <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
             Status
             <select
               name="status"
               defaultValue={selectedStatus ?? ''}
-              className="mt-1.5 w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none focus:border-sky-300"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:bg-white transition"
             >
               <option value="">All statuses</option>
               {STATUS_OPTIONS.map((option) => (
@@ -132,12 +135,12 @@ export default async function CyberAgentReportsPage({ searchParams }: AgentRepor
             </select>
           </label>
 
-          <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-300">
+          <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
             Service
             <select
               name="serviceId"
               defaultValue={selectedServiceId ?? ''}
-              className="mt-1.5 w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none focus:border-sky-300"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:bg-white transition"
             >
               <option value="">All services</option>
               {report.services.map((service) => (
@@ -148,37 +151,37 @@ export default async function CyberAgentReportsPage({ searchParams }: AgentRepor
             </select>
           </label>
 
-          <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-300">
+          <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
             Date from
             <input
               type="date"
               name="dateFrom"
               defaultValue={selectedDateFrom ?? ''}
-              className="mt-1.5 w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none focus:border-sky-300"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:bg-white transition"
             />
           </label>
 
-          <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-300">
+          <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
             Date to
             <input
               type="date"
               name="dateTo"
               defaultValue={selectedDateTo ?? ''}
-              className="mt-1.5 w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none focus:border-sky-300"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:bg-white transition"
             />
           </label>
 
-          <div className="flex flex-wrap gap-2 sm:col-span-2 xl:col-span-4">
-            <button type="submit" className="rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-sky-400">
+          <div className="flex flex-wrap gap-2 sm:col-span-2 xl:col-span-4 pt-1">
+            <button type="submit" className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700">
               Apply filters
             </button>
-            <Link href="/dashboard/agent/reports" className="rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10">
+            <Link href="/dashboard/agent/reports" className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">
               Reset
             </Link>
-            <Link href="/dashboard/agent/applications" className="rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10">
+            <Link href="/dashboard/agent/applications" className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">
               Open Application Tracker
             </Link>
-            <a href={exportHref} className="rounded-xl border border-emerald-300 bg-emerald-100 px-4 py-2.5 text-sm font-semibold text-emerald-800 transition hover:bg-emerald-50">
+            <a href={exportHref} className="rounded-xl border border-emerald-300 bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700">
               Export CSV
             </a>
           </div>
@@ -201,49 +204,49 @@ export default async function CyberAgentReportsPage({ searchParams }: AgentRepor
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[0.9fr_1.1fr]">
-        <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-          <h4 className="text-lg font-semibold text-white">Status Distribution</h4>
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h4 className="text-lg font-bold text-slate-900">Status Distribution</h4>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <article className="rounded-xl border border-white/10 bg-white/5 p-4">
-              <p className="text-xs uppercase tracking-[0.08em] text-slate-400">Draft</p>
-              <p className="mt-2 text-2xl font-semibold text-white">{report.metrics.draft}</p>
+            <article className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-500">Draft</p>
+              <p className="mt-2 text-2xl font-bold text-slate-900">{report.metrics.draft}</p>
             </article>
-            <article className="rounded-xl border border-white/10 bg-white/5 p-4">
-              <p className="text-xs uppercase tracking-[0.08em] text-slate-400">Unassigned</p>
-              <p className="mt-2 text-2xl font-semibold text-white">{report.metrics.unassigned}</p>
+            <article className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-500">Unassigned</p>
+              <p className="mt-2 text-2xl font-bold text-slate-900">{report.metrics.unassigned}</p>
             </article>
-            <article className="rounded-xl border border-white/10 bg-white/5 p-4">
-              <p className="text-xs uppercase tracking-[0.08em] text-slate-400">Assigned</p>
-              <p className="mt-2 text-2xl font-semibold text-white">{report.metrics.assigned}</p>
+            <article className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-500">Assigned</p>
+              <p className="mt-2 text-2xl font-bold text-slate-900">{report.metrics.assigned}</p>
             </article>
-            <article className="rounded-xl border border-white/10 bg-white/5 p-4">
-              <p className="text-xs uppercase tracking-[0.08em] text-slate-400">Under Review</p>
-              <p className="mt-2 text-2xl font-semibold text-white">{report.metrics.underReview}</p>
+            <article className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-500">Under Review</p>
+              <p className="mt-2 text-2xl font-bold text-slate-900">{report.metrics.underReview}</p>
             </article>
-            <article className="rounded-xl border border-white/10 bg-white/5 p-4">
-              <p className="text-xs uppercase tracking-[0.08em] text-slate-400">In Process</p>
-              <p className="mt-2 text-2xl font-semibold text-white">{report.metrics.inProcess}</p>
+            <article className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-500">In Process</p>
+              <p className="mt-2 text-2xl font-bold text-slate-900">{report.metrics.inProcess}</p>
             </article>
-            <article className="rounded-xl border border-white/10 bg-white/5 p-4">
-              <p className="text-xs uppercase tracking-[0.08em] text-slate-400">Corrected</p>
-              <p className="mt-2 text-2xl font-semibold text-white">{report.metrics.corrected}</p>
+            <article className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-500">Corrected</p>
+              <p className="mt-2 text-2xl font-bold text-slate-900">{report.metrics.corrected}</p>
             </article>
-            <article className="rounded-xl border border-white/10 bg-white/5 p-4">
-              <p className="text-xs uppercase tracking-[0.08em] text-slate-400">Rejected</p>
-              <p className="mt-2 text-2xl font-semibold text-white">{report.metrics.rejected}</p>
+            <article className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+              <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-500">Rejected</p>
+              <p className="mt-2 text-2xl font-bold text-slate-900">{report.metrics.rejected}</p>
             </article>
           </div>
         </section>
 
-        <section className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
-          <div className="border-b border-white/10 px-5 py-4">
-            <h4 className="text-lg font-semibold text-white">Service-wise Breakdown</h4>
-            <p className="mt-1 text-sm text-slate-400">Compare which services generate the most volume, completions, and correction loops.</p>
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="border-b border-slate-200 px-5 py-4 bg-slate-50/50">
+            <h4 className="text-lg font-bold text-slate-900">Service-wise Breakdown</h4>
+            <p className="mt-0.5 text-sm text-slate-600">Compare which services generate the most volume, completions, and correction loops.</p>
           </div>
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-white/10 text-sm">
-              <thead>
-                <tr className="text-left text-xs uppercase tracking-[0.08em] text-slate-400">
+            <table className="min-w-full divide-y divide-slate-200 text-sm">
+              <thead className="bg-slate-50">
+                <tr className="text-left text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
                   <th className="px-4 py-3">Service</th>
                   <th className="px-4 py-3">Total</th>
                   <th className="px-4 py-3">Unassigned</th>
@@ -253,23 +256,23 @@ export default async function CyberAgentReportsPage({ searchParams }: AgentRepor
                   <th className="px-4 py-3">Rejected</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5 text-slate-200">
+              <tbody className="divide-y divide-slate-100 text-slate-800 bg-white">
                 {report.serviceBreakdown.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="px-4 py-6 text-slate-400">
+                    <td colSpan={7} className="px-4 py-6 text-slate-500 text-center font-medium">
                       No report data found for current filters.
                     </td>
                   </tr>
                 ) : (
                   report.serviceBreakdown.map((entry) => (
-                    <tr key={entry.serviceId}>
-                      <td className="px-4 py-3 font-medium text-slate-100">{entry.serviceName}</td>
-                      <td className="px-4 py-3">{entry.total}</td>
-                      <td className="px-4 py-3">{entry.unassigned}</td>
-                      <td className="px-4 py-3">{entry.assigned}</td>
-                      <td className="px-4 py-3">{entry.completed}</td>
-                      <td className="px-4 py-3">{entry.needCorrection + entry.corrected}</td>
-                      <td className="px-4 py-3">{entry.rejected}</td>
+                    <tr key={entry.serviceId} className="hover:bg-slate-50/80 transition">
+                      <td className="px-4 py-3 font-bold text-slate-900">{entry.serviceName}</td>
+                      <td className="px-4 py-3 font-semibold text-slate-900">{entry.total}</td>
+                      <td className="px-4 py-3 text-slate-700">{entry.unassigned}</td>
+                      <td className="px-4 py-3 text-slate-700">{entry.assigned}</td>
+                      <td className="px-4 py-3 font-bold text-emerald-600">{entry.completed}</td>
+                      <td className="px-4 py-3 font-bold text-amber-600">{entry.needCorrection + entry.corrected}</td>
+                      <td className="px-4 py-3 font-bold text-rose-600">{entry.rejected}</td>
                     </tr>
                   ))
                 )}
@@ -280,15 +283,15 @@ export default async function CyberAgentReportsPage({ searchParams }: AgentRepor
       </div>
 
       <div className="grid gap-4 xl:grid-cols-2">
-        <section className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
-          <div className="border-b border-white/10 px-5 py-4">
-            <h4 className="text-lg font-semibold text-white">Monthly Digital Register</h4>
-            <p className="mt-1 text-sm text-slate-400">Month-wise application and payment register for counter review.</p>
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="border-b border-slate-200 px-5 py-4 bg-slate-50/50">
+            <h4 className="text-lg font-bold text-slate-900">Monthly Digital Register</h4>
+            <p className="mt-0.5 text-sm text-slate-600">Month-wise application and payment register for counter review.</p>
           </div>
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-white/10 text-sm">
-              <thead>
-                <tr className="text-left text-xs uppercase tracking-[0.08em] text-slate-400">
+            <table className="min-w-full divide-y divide-slate-200 text-sm">
+              <thead className="bg-slate-50">
+                <tr className="text-left text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
                   <th className="px-4 py-3">Month</th>
                   <th className="px-4 py-3">Total</th>
                   <th className="px-4 py-3">Pending</th>
@@ -297,22 +300,22 @@ export default async function CyberAgentReportsPage({ searchParams }: AgentRepor
                   <th className="px-4 py-3">Due</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5 text-slate-200">
+              <tbody className="divide-y divide-slate-100 text-slate-800 bg-white">
                 {report.monthlySummary.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-4 py-6 text-slate-400">
+                    <td colSpan={6} className="px-4 py-6 text-slate-500 text-center font-medium">
                       No monthly register data found for current filters.
                     </td>
                   </tr>
                 ) : (
                   report.monthlySummary.map((month) => (
-                    <tr key={month.month}>
-                      <td className="px-4 py-3 font-medium text-slate-100">{month.month}</td>
-                      <td className="px-4 py-3">{month.total}</td>
-                      <td className="px-4 py-3">{month.pending}</td>
-                      <td className="px-4 py-3">{month.completed}</td>
-                      <td className="px-4 py-3 text-emerald-200">{formatMoney(month.totalCollected)}</td>
-                      <td className="px-4 py-3 text-rose-200">{formatMoney(month.pendingAmount)}</td>
+                    <tr key={month.month} className="hover:bg-slate-50/80 transition">
+                      <td className="px-4 py-3 font-bold text-slate-900">{month.month}</td>
+                      <td className="px-4 py-3 font-semibold text-slate-900">{month.total}</td>
+                      <td className="px-4 py-3 text-amber-600 font-semibold">{month.pending}</td>
+                      <td className="px-4 py-3 text-emerald-600 font-semibold">{month.completed}</td>
+                      <td className="px-4 py-3 font-bold text-emerald-600">{formatMoney(month.totalCollected)}</td>
+                      <td className="px-4 py-3 font-bold text-rose-600">{formatMoney(month.pendingAmount)}</td>
                     </tr>
                   ))
                 )}
@@ -321,8 +324,8 @@ export default async function CyberAgentReportsPage({ searchParams }: AgentRepor
           </div>
         </section>
 
-        <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-          <h4 className="text-lg font-semibold text-white">Payment Status Breakdown</h4>
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h4 className="text-lg font-bold text-slate-900">Payment Status Breakdown</h4>
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <SummaryCard label="Pending" value={report.metrics.paymentPending} />
             <SummaryCard label="Paid" value={report.metrics.paymentPaid} />
@@ -331,38 +334,38 @@ export default async function CyberAgentReportsPage({ searchParams }: AgentRepor
           </div>
         </section>
 
-        <section className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
-          <div className="border-b border-white/10 px-5 py-4">
-            <h4 className="text-lg font-semibold text-white">Top Customers</h4>
-            <p className="mt-1 text-sm text-slate-400">Repeat customer activity based on applications linked to customer profiles.</p>
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="border-b border-slate-200 px-5 py-4 bg-slate-50/50">
+            <h4 className="text-lg font-bold text-slate-900">Top Customers</h4>
+            <p className="mt-0.5 text-sm text-slate-600">Repeat customer activity based on applications linked to customer profiles.</p>
           </div>
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-white/10 text-sm">
-              <thead>
-                <tr className="text-left text-xs uppercase tracking-[0.08em] text-slate-400">
+            <table className="min-w-full divide-y divide-slate-200 text-sm">
+              <thead className="bg-slate-50">
+                <tr className="text-left text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
                   <th className="px-4 py-3">Customer</th>
                   <th className="px-4 py-3">Applications</th>
                   <th className="px-4 py-3">Amount Paid</th>
                   <th className="px-4 py-3">Pending</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5 text-slate-200">
+              <tbody className="divide-y divide-slate-100 text-slate-800 bg-white">
                 {report.topCustomers.length === 0 ? (
                   <tr>
-                    <td colSpan={4} className="px-4 py-6 text-slate-400">
+                    <td colSpan={4} className="px-4 py-6 text-slate-500 text-center font-medium">
                       No customer-linked applications found in this report.
                     </td>
                   </tr>
                 ) : (
                   report.topCustomers.map((customer) => (
-                    <tr key={customer.id}>
+                    <tr key={customer.id} className="hover:bg-slate-50/80 transition">
                       <td className="px-4 py-3">
-                        <p className="font-medium text-slate-100">{customer.name}</p>
-                        <p className="text-xs text-slate-400">{customer.mobile}</p>
+                        <p className="font-bold text-slate-900">{customer.name}</p>
+                        <p className="text-xs text-slate-500 font-medium">{customer.mobile}</p>
                       </td>
-                      <td className="px-4 py-3">{customer.applications}</td>
-                      <td className="px-4 py-3">{formatMoney(customer.totalCollected)}</td>
-                      <td className="px-4 py-3">{formatMoney(customer.pendingAmount)}</td>
+                      <td className="px-4 py-3 font-semibold text-slate-900">{customer.applications}</td>
+                      <td className="px-4 py-3 font-bold text-emerald-600">{formatMoney(customer.totalCollected)}</td>
+                      <td className="px-4 py-3 font-bold text-rose-600">{formatMoney(customer.pendingAmount)}</td>
                     </tr>
                   ))
                 )}
@@ -372,14 +375,14 @@ export default async function CyberAgentReportsPage({ searchParams }: AgentRepor
         </section>
       </div>
 
-      <section className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
-        <div className="border-b border-white/10 px-5 py-4">
-          <h4 className="text-lg font-semibold text-white">Recent Applications In Report</h4>
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-200 px-5 py-4 bg-slate-50/50">
+          <h4 className="text-lg font-bold text-slate-900">Recent Applications In Report</h4>
         </div>
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-white/10 text-sm">
-            <thead>
-              <tr className="text-left text-xs uppercase tracking-[0.08em] text-slate-400">
+          <table className="min-w-full divide-y divide-slate-200 text-sm">
+            <thead className="bg-slate-50">
+              <tr className="text-left text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
                 <th className="px-4 py-3">Application</th>
                 <th className="px-4 py-3">Customer</th>
                 <th className="px-4 py-3">Service</th>
@@ -388,30 +391,30 @@ export default async function CyberAgentReportsPage({ searchParams }: AgentRepor
                 <th className="px-4 py-3">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5 text-slate-200">
+            <tbody className="divide-y divide-slate-100 text-slate-800 bg-white">
               {report.recentApplications.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-6 text-slate-400">
+                  <td colSpan={6} className="px-4 py-6 text-slate-500 text-center font-medium">
                     No applications found for current report filters.
                   </td>
                 </tr>
               ) : (
                 report.recentApplications.map((application) => (
-                  <tr key={application.id}>
-                    <td className="px-4 py-3 font-medium text-slate-100">{application.applicationNo}</td>
+                  <tr key={application.id} className="hover:bg-slate-50/80 transition">
+                    <td className="px-4 py-3 font-bold text-slate-900">{application.applicationNo}</td>
                     <td className="px-4 py-3">
-                      <p>{application.applicant.name}</p>
-                      <p className="text-xs text-slate-400">{application.applicant.phone ?? 'No mobile number'}</p>
+                      <p className="font-semibold text-slate-900">{application.applicant.name}</p>
+                      <p className="text-xs text-slate-500 font-medium">{application.applicant.phone ?? 'No mobile number'}</p>
                     </td>
-                    <td className="px-4 py-3">{application.service.name}</td>
-                    <td className="px-4 py-3 text-xs text-slate-400">{formatDateTime(application.createdAt)}</td>
+                    <td className="px-4 py-3 font-medium text-slate-800">{application.service.name}</td>
+                    <td className="px-4 py-3 text-xs font-medium text-slate-500">{formatDateTime(application.createdAt)}</td>
                     <td className="px-4 py-3">
                       <ApplicationPrimaryStateBadge status={application.currentStatus} hasActiveAssignment={application.assignments.length > 0} />
                     </td>
                     <td className="px-4 py-3">
                       <Link
                         href={`/dashboard/agent/applications/${application.applicationNo}`}
-                        className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:bg-white/10"
+                        className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 shadow-sm"
                       >
                         Open
                       </Link>

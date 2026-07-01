@@ -74,6 +74,11 @@ a {
   --gov-warning-700: #9a6518;
   color: var(--gov-ink);
   color-scheme: light;
+  --gov-success-700: #0d7a57;
+  --gov-danger-700: #b73352;
+  --gov-warning-700: #9a6518;
+  color: var(--gov-ink);
+  color-scheme: light;
   background:
     radial-gradient(circle at 2% 0%, rgba(234, 110, 46, 0.1) 0, transparent 30%),
     radial-gradient(circle at 100% 0%, rgba(44, 61, 131, 0.13) 0, transparent 34%),
@@ -107,27 +112,13 @@ a {
   border-color: var(--gov-border) !important;
 }
 
-.gov-dashboard .bg-white\/5,
-.gov-dashboard .bg-white\/10,
-.gov-dashboard .bg-white\/15,
-.gov-dashboard .bg-slate-900\/70,
-.gov-dashboard .bg-slate-900\/80,
-.gov-dashboard .bg-slate-900\/65,
-.gov-dashboard .bg-slate-950\/70,
-.gov-dashboard .bg-slate-950\/50 {
-  background: linear-gradient(180deg, #ffffff 0%, var(--gov-surface-soft) 100%) !important;
-  border-color: var(--gov-border) !important;
-  box-shadow: 0 8px 24px rgba(27, 66, 128, 0.08) !important;
-  backdrop-filter: saturate(120%) blur(2px) !important;
-}
-
 .gov-dashboard input,
 .gov-dashboard select,
 .gov-dashboard textarea {
   background: #ffffff !important;
-  color: var(--gov-ink) !important;
-  border-color: var(--gov-border) !important;
-  box-shadow: 0 1px 0 rgba(21, 46, 90, 0.02) !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05) !important;
 }
 
 .gov-dashboard input[type="date"] {
@@ -141,99 +132,150 @@ a {
 
 .gov-dashboard input::placeholder,
 .gov-dashboard textarea::placeholder {
-  color: #8294b3 !important;
+  color: #94a3b8 !important;
 }
 
 .gov-dashboard table thead tr {
-  background: #eaf1fd !important;
+  background: #f8fafc !important;
 }
 
 .gov-dashboard table th,
 .gov-dashboard table td {
-  padding-top: 0.7rem !important;
-  padding-bottom: 0.7rem !important;
-}
-
-.gov-dashboard .bg-sky-500 {
-  background: linear-gradient(135deg, var(--gov-brand-900), #6f4c70) !important;
-  color: #ffffff !important;
-}
-
-.gov-dashboard .gov-primary-action {
-  background: linear-gradient(135deg, var(--gov-brand-900), #6f4c70) !important;
-  color: #ffffff !important;
-}
-
-.gov-dashboard .gov-primary-action:hover {
-  background: linear-gradient(135deg, var(--gov-brand-800), #7a5143) !important;
-  color: #ffffff !important;
-}
-
-.gov-dashboard .hover\:bg-sky-400:hover,
-.gov-dashboard .hover\:bg-sky-500\/20:hover {
-  background: #7a5143 !important;
+  padding-top: 0.75rem !important;
+  padding-bottom: 0.75rem !important;
 }
 
 .gov-dashboard .dashboard-masthead {
-  background: linear-gradient(120deg, #1e2f75 0%, #2c3d83 60%, #354a98 100%) !important;
-  border-color: #2a3d86 !important;
-  color: #ffffff !important;
-  box-shadow: 0 16px 30px rgba(20, 33, 84, 0.24) !important;
+  background: var(--portal-theme-bg, #ffffff) !important;
+  border-bottom: 1px solid var(--portal-sidebar-border, #e2e8f0) !important;
+  color: var(--portal-text-color, #0f172a) !important;
+  box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.05) !important;
 }
 
 .gov-dashboard .dashboard-masthead .text-white {
-  color: #ffffff !important;
+  color: var(--portal-text-color, #0f172a) !important;
 }
 
 .gov-dashboard .dashboard-masthead .text-blue-100,
-.gov-dashboard .dashboard-masthead .text-blue-100\/90 {
-  color: var(--gov-brand-100) !important;
+.gov-dashboard .dashboard-masthead .text-blue-100\/90,
+.gov-dashboard .dashboard-masthead .text-blue-100\/70 {
+  color: var(--portal-text-color-muted, #64748b) !important;
 }
 
-.gov-dashboard .dashboard-masthead .text-blue-50 {
-  color: var(--gov-brand-50) !important;
+.gov-dashboard .dashboard-masthead .text-slate-600 {
+  color: var(--portal-text-color-muted, #475569) !important;
 }
 
-.gov-dashboard .dashboard-masthead .bg-white\/10,
-.gov-dashboard .dashboard-masthead .bg-white\/15 {
-  background: rgba(255, 255, 255, 0.12) !important;
+.gov-dashboard .dashboard-masthead .text-slate-900 {
+  color: var(--portal-text-color, #0f172a) !important;
 }
 
-.gov-dashboard .dashboard-masthead .border-white\/20,
-.gov-dashboard .dashboard-masthead .border-white\/15 {
-  border-color: rgba(255, 255, 255, 0.22) !important;
+.gov-dashboard .dashboard-masthead .text-slate-400 {
+  color: var(--portal-text-color-faint, #94a3b8) !important;
+}
+
+/* Reset theme text color variables inside absolute dropdowns to ensure legibility on white background */
+.gov-dashboard .dashboard-masthead .absolute.z-\[100\],
+.gov-dashboard .dashboard-masthead .absolute.z-50 {
+  --portal-text-color: #0f172a !important;
+  --portal-text-color-muted: #475569 !important;
+  --portal-text-color-faint: #94a3b8 !important;
 }
 
 .gov-dashboard .dashboard-sidebar {
-  background: linear-gradient(180deg, #1e2f75 0%, #2c3d83 52%, #273679 100%) !important;
-  border-color: #2a3d86 !important;
-  box-shadow: 0 14px 26px rgba(20, 33, 84, 0.2) !important;
+  background: var(--portal-theme-bg, #ffffff) !important;
+  border-radius: 0 !important;
+  border-right: 1px solid var(--portal-sidebar-border, #e2e8f0) !important;
+  box-shadow: none !important;
+  overflow-y: scroll !important;
+  scrollbar-width: none !important;
+}
+
+/* Sidebar collapse toggle button */
+.gov-dashboard .sidebar-collapse-btn {
+  border-color: var(--portal-sidebar-border, #e2e8f0) !important;
+  background: var(--portal-theme-bg, #ffffff) !important;
+  color: var(--portal-sidebar-muted, #64748b) !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1) !important;
+}
+.gov-dashboard .sidebar-collapse-btn:hover {
+  color: var(--portal-sidebar-text-hover, #0f172a) !important;
+}
+
+.gov-dashboard .dashboard-sidebar::-webkit-scrollbar {
+  display: none !important;
+}
+
+/* Explicit overrides for sidebar nav links */
+.gov-dashboard .dashboard-sidebar nav a {
+  background: var(--portal-sidebar-btn-inactive-bg, transparent) !important;
+  color: var(--portal-sidebar-text, #475569) !important;
+}
+
+.gov-dashboard .dashboard-sidebar nav a:hover {
+  background: var(--portal-sidebar-hover, rgba(0, 0, 0, 0.05)) !important;
+  color: var(--portal-sidebar-text-hover, #0f172a) !important;
+}
+
+/* Active sidebar item state */
+.gov-dashboard .dashboard-sidebar nav a[data-active="true"],
+.gov-dashboard .dashboard-sidebar nav a.bg-white,
+.gov-dashboard .dashboard-sidebar nav a.umang-active {
+  background: var(--portal-sidebar-btn-bg, rgba(26, 115, 232, 0.12)) !important;
+  color: var(--portal-sidebar-btn-text, #1a73e8) !important;
+  font-weight: 700 !important;
+  border-left: var(--portal-sidebar-btn-border, 4px solid #1a73e8) !important;
+  box-shadow: var(--portal-sidebar-btn-shadow, 0 1px 2px rgba(0, 0, 0, 0.05)) !important;
+  backdrop-filter: var(--portal-sidebar-btn-blur, none) !important;
+  -webkit-backdrop-filter: var(--portal-sidebar-btn-blur, none) !important;
+}
+
+.gov-dashboard .dashboard-sidebar nav a[data-active="true"] svg,
+.gov-dashboard .dashboard-sidebar nav a[data-active="true"] span,
+.gov-dashboard .dashboard-sidebar nav a.bg-white svg,
+.gov-dashboard .dashboard-sidebar nav a.bg-white span,
+.gov-dashboard .dashboard-sidebar nav a.umang-active svg,
+.gov-dashboard .dashboard-sidebar nav a.umang-active span {
+  color: var(--portal-sidebar-btn-text, #1a73e8) !important;
+}
+
+.gov-dashboard .dashboard-sidebar nav a svg {
+  color: var(--portal-sidebar-muted, #64748b) !important;
+}
+
+/* Sidebar section headers (e.g. APPLICATIONS, OFFICE DESK) */
+.gov-dashboard .dashboard-sidebar .text-slate-400 {
+  color: var(--portal-sidebar-muted, #94a3b8) !important;
 }
 
 .gov-dashboard .dashboard-sidebar .text-white,
 .gov-dashboard .dashboard-sidebar .text-blue-50 {
-  color: #ffffff !important;
+  color: var(--portal-sidebar-text-hover, #0f172a) !important;
 }
 
 .gov-dashboard .dashboard-sidebar .text-blue-100,
-.gov-dashboard .dashboard-sidebar .text-blue-100\/90 {
-  color: var(--gov-brand-100) !important;
+.gov-dashboard .dashboard-sidebar .text-blue-100\/90,
+.gov-dashboard .dashboard-sidebar .text-blue-100\/70 {
+  color: var(--portal-sidebar-muted, #64748b) !important;
+}
+
+.gov-dashboard .dashboard-sidebar .text-white\/55,
+.gov-dashboard .dashboard-sidebar .text-white\/50,
+.gov-dashboard .dashboard-sidebar .text-white\/40 {
+  color: var(--portal-sidebar-muted, #94a3b8) !important;
 }
 
 .gov-dashboard .dashboard-sidebar .border-white\/10,
 .gov-dashboard .dashboard-sidebar .border-white\/15,
 .gov-dashboard .dashboard-sidebar .border-white\/20 {
-  border-color: rgba(255, 255, 255, 0.16) !important;
+  border-color: var(--portal-sidebar-border, #f1f5f9) !important;
 }
 
 .gov-dashboard .dashboard-sidebar .bg-white\/10,
-.gov-dashboard .dashboard-sidebar .bg-white\/15 {
-  background: rgba(255, 255, 255, 0.14) !important;
-  color: #ffffff !important;
-}
-
-.gov-dashboard :is(.bg-white\/5, .bg-white\/10, .bg-white\/15, .bg-slate-900\/70, .bg-slate-900\/80, .bg-slate-900\/65, .bg-slate-950\/70, .bg-slate-950\/50) .text-white {
-  color: var(--gov-ink) !important;
+.gov-dashboard .dashboard-sidebar .bg-white\/15,
+.gov-dashboard .dashboard-sidebar .bg-white\/\[0\.06\] {
+  background: transparent !important;
+  border: none !important;
 }
 
 .gov-dashboard :is(.bg-white\/5, .bg-white\/10, .bg-white\/15, .bg-slate-900\/70, .bg-slate-900\/80, .bg-slate-900\/65, .bg-slate-950\/70, .bg-slate-950\/50) .text-slate-100,
@@ -263,7 +305,7 @@ a {
 }
 
 .gov-dashboard .dashboard-content {
-  background: linear-gradient(180deg, #ffffff 0%, #fafbfd 100%) !important;
+  background: var(--portal-body-bg, #f8fafc) !important;
   border-color: var(--gov-border) !important;
   box-shadow: 0 20px 38px rgba(30, 47, 117, 0.08) !important;
 }
@@ -320,69 +362,7 @@ a {
   color: var(--gov-warning-700) !important;
 }
 
-.gov-dashboard .bg-\[\#0b3b82\],
-.gov-dashboard .bg-sky-600,
-.gov-dashboard .bg-blue-700 {
-  background: linear-gradient(135deg, var(--gov-brand-900), #6f4c70) !important;
-  color: #fff !important;
-}
 
-.gov-dashboard .hover\:bg-\[\#0d4a9b\]:hover,
-.gov-dashboard .hover\:bg-sky-700:hover,
-.gov-dashboard .hover\:bg-blue-800:hover {
-  background: linear-gradient(135deg, var(--gov-brand-800), #7a5143) !important;
-}
-
-.gov-dashboard .dashboard-masthead,
-.gov-dashboard .dashboard-masthead.bg-\[\#0b3b82\] {
-  background:
-    linear-gradient(120deg, rgba(41, 54, 111, 0.96) 0%, rgba(70, 65, 126, 0.96) 58%, rgba(128, 76, 54, 0.92) 100%),
-    radial-gradient(circle at 12% 0%, rgba(244, 168, 112, 0.2), transparent 35%) !important;
-  border-color: #46518b !important;
-  box-shadow: 0 14px 28px rgba(35, 42, 94, 0.2) !important;
-}
-
-.gov-dashboard .dashboard-sidebar,
-.gov-dashboard .dashboard-sidebar.bg-\[\#0b3b82\] {
-  background:
-    linear-gradient(180deg, rgba(40, 53, 110, 0.98) 0%, rgba(61, 59, 120, 0.98) 56%, rgba(109, 71, 60, 0.96) 100%),
-    radial-gradient(circle at 0% 0%, rgba(244, 168, 112, 0.18), transparent 34%) !important;
-  border-color: #46518b !important;
-  box-shadow: 0 14px 26px rgba(35, 42, 94, 0.18) !important;
-}
-
-.gov-dashboard .bg-rose-700 {
-  background: linear-gradient(135deg, #a72849, #cd4460) !important;
-  color: #fff !important;
-}
-
-.gov-dashboard .hover\:bg-rose-800:hover {
-  background: linear-gradient(135deg, #952140, #b93556) !important;
-}
-
-.gov-dashboard .gov-action-solid {
-  background: linear-gradient(135deg, var(--gov-brand-900), #6f4c70) !important;
-  border-color: rgba(23, 37, 84, 0.18) !important;
-  color: #ffffff !important;
-  box-shadow: 0 10px 18px rgba(35, 42, 94, 0.12);
-}
-
-.gov-dashboard .gov-action-solid:hover {
-  background: linear-gradient(135deg, var(--gov-brand-800), #7a5143) !important;
-  color: #ffffff !important;
-}
-
-.gov-dashboard .gov-action-danger {
-  background: linear-gradient(135deg, #a72849, #cd4460) !important;
-  border-color: rgba(159, 18, 57, 0.18) !important;
-  color: #ffffff !important;
-  box-shadow: 0 10px 18px rgba(159, 18, 57, 0.12);
-}
-
-.gov-dashboard .gov-action-danger:hover {
-  background: linear-gradient(135deg, #952140, #b93556) !important;
-  color: #ffffff !important;
-}
 
 .gov-dashboard form[data-submitting="true"] button[type="submit"] {
   pointer-events: none;

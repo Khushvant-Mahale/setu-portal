@@ -20,13 +20,13 @@ export function ApplicationDetailsTabbedLayout({
   return (
     <div className="space-y-4">
       {/* Sleek Tab Navigation Bar */}
-      <nav className="flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-slate-900/80 p-2 shadow-lg backdrop-blur-md">
+      <nav className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
         <button
           onClick={() => setActiveTab('form')}
           className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition ${
             activeTab === 'form'
-              ? 'bg-sky-500 text-slate-950 shadow-md shadow-sky-500/20'
-              : 'text-slate-300 hover:bg-white/5 hover:text-white'
+              ? 'bg-[#0b3b82] text-white shadow-sm'
+              : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
           }`}
         >
           <span>📄</span> Form Details & Fields
@@ -36,8 +36,8 @@ export function ApplicationDetailsTabbedLayout({
           onClick={() => setActiveTab('documents')}
           className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition ${
             activeTab === 'documents'
-              ? 'bg-sky-500 text-slate-950 shadow-md shadow-sky-500/20'
-              : 'text-slate-300 hover:bg-white/5 hover:text-white'
+              ? 'bg-[#0b3b82] text-white shadow-sm'
+              : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
           }`}
         >
           <span>📁</span> Documents & Checklist
@@ -48,8 +48,8 @@ export function ApplicationDetailsTabbedLayout({
             onClick={() => setActiveTab('payment')}
             className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition ${
               activeTab === 'payment'
-                ? 'bg-sky-500 text-slate-950 shadow-md shadow-sky-500/20'
-                : 'text-slate-300 hover:bg-white/5 hover:text-white'
+                ? 'bg-[#0b3b82] text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
             }`}
           >
             <span>💳</span> Payment Tracking
@@ -60,8 +60,8 @@ export function ApplicationDetailsTabbedLayout({
           onClick={() => setActiveTab('timeline')}
           className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition ${
             activeTab === 'timeline'
-              ? 'bg-sky-500 text-slate-950 shadow-md shadow-sky-500/20'
-              : 'text-slate-300 hover:bg-white/5 hover:text-white'
+              ? 'bg-[#0b3b82] text-white shadow-sm'
+              : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
           }`}
         >
           <span>⏱️</span> Status Timeline

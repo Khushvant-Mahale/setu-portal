@@ -306,6 +306,18 @@ export async function getCyberAgentApplications(userId: string, filters: CyberAg
           },
           take: 1,
         },
+        documents: {
+          where: {
+            isFinalOutput: true,
+          },
+          select: {
+            id: true,
+            createdAt: true,
+          },
+          orderBy: {
+            createdAt: 'desc',
+          },
+        },
       },
       orderBy: {
         createdAt: 'desc',
@@ -556,6 +568,12 @@ export async function getAgentCustomerDetail(agentId: string, customerId: string
         },
         orderBy: { expiresAt: 'desc' },
         take: 25,
+      },
+      customerDocuments: {
+        include: {
+          uploadedBy: { select: { name: true } },
+        },
+        orderBy: { createdAt: 'desc' },
       },
     },
   });

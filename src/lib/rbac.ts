@@ -8,8 +8,8 @@ export const ROLE_HOME_PATH: Record<Role, string> = {
 };
 
 export const ROLE_DASHBOARD_PATHS: Record<Role, string[]> = {
-  USER: ['/dashboard', '/dashboard/user', '/dashboard/profile'],
-  CYBER_AGENT: ['/dashboard', '/dashboard/agent', '/dashboard/profile', '/dashboard/onboarding'],
-  PROCESSOR: ['/dashboard', '/dashboard/processor', '/dashboard/profile', '/dashboard/onboarding'],
-  ADMIN: ['/dashboard', '/dashboard/admin', '/dashboard/profile'],
+  USER: ['/dashboard', '/dashboard/user', '/dashboard/profile', '/dashboard/suggestions'],
+  CYBER_AGENT: ['/dashboard', '/dashboard/agent', '/dashboard/profile', '/dashboard/onboarding', '/dashboard/suggestions'],
+  PROCESSOR: ['/dashboard', '/dashboard/processor', '/dashboard/profile', '/dashboard/onboarding', '/dashboard/suggestions'],
+  ADMIN: ['/dashboard', '/dashboard/admin', '/dashboard/profile', '/dashboard/suggestions', '/dashboard/admin/suggestions', '/dashboard/admin/banners'],
 };

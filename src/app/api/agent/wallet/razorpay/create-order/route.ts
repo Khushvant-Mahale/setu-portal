@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { createRazorpayWalletOrder, getRazorpayWalletPublicKey, isRazorpayWalletConfigured, normalizeRechargeAmount } from '@/lib/agent-wallet';
+import { prisma } from '@/lib/prisma';
 
 export async function POST(request: Request) {
   const user = await getCurrentUser();
@@ -9,15 +10,45 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  if (!isRazorpayWalletConfigured()) {
-    return NextResponse.json({ error: 'Online wallet recharge is not configured yet.' }, { status: 503 });
-  }
-
   const body = (await request.json().catch(() => null)) as { amount?: number | string } | null;
   const amount = normalizeRechargeAmount(body?.amount);
 
   if (!amount) {
     return NextResponse.json({ error: 'Minimum wallet recharge amount is ₹100.' }, { status: 400 });
+  }
+
+  if (!isRazorpayWalletConfigured()) {
+    // Falls back to mock recharge for quick development/demo mode
+    const wallet = await prisma.agentWallet.upsert({
+      where: { agentId: user.id },
+      update: {},
+      create: { agentId: user.id },
+    });
+
+    await prisma.$transaction(async (tx) => {
+      await tx.walletTransaction.create({
+        data: {
+          walletId: wallet.id,
+          agentId: user.id,
+          type: 'CREDIT',
+          source: 'RAZORPAY_RECHARGE',
+          amount: amount,
+          status: 'SUCCESS',
+          description: 'Mock wallet recharge (Razorpay credentials not set).',
+          razorpayOrderId: `mock_order_${Date.now()}`,
+          razorpayPaymentId: `mock_pay_${Date.now()}`,
+        },
+      });
+
+      await tx.agentWallet.update({
+        where: { id: wallet.id },
+        data: {
+          balance: { increment: amount },
+        },
+      });
+    });
+
+    return NextResponse.json({ isMock: true });
   }
 
   const { order, transaction } = await createRazorpayWalletOrder(user.id, amount);

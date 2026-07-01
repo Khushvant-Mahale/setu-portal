@@ -44,11 +44,11 @@ export default async function AgentLoansPage({ searchParams }: LoanPageProps) {
 
   return (
     <section className="space-y-5">
-      <header className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-        <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0b3b82]">Loan Facility</p>
-        <h3 className="mt-2 text-2xl font-semibold text-slate-950">Loan Enquiry Tracking</h3>
-        <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-700">
-          Record customer loan enquiries and follow-ups. This is only enquiry tracking; approval depends on finance partner eligibility.
+      <header className="rounded-2xl border border-amber-200/80 bg-gradient-to-r from-amber-50/90 via-orange-50/50 to-white p-6 shadow-sm border-t-4 border-t-amber-600">
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-amber-800">Loan Facility Desk</p>
+        <h3 className="mt-2 text-2xl font-bold text-slate-950">Loan Enquiry & Assistance Tracking</h3>
+        <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-700 font-medium">
+          Record customer loan enquiries and follow-ups. Approval depends on partner finance eligibility.
         </p>
       </header>
 

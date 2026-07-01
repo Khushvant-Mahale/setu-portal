@@ -225,11 +225,11 @@ export function CertificateFollowUpList({ records, onRefresh, senderName }: Cert
 
   return (
     <div className="space-y-6">
-      {/* Active Follow-ups */}
+      {/* Active Expiries */}
       {activeFollowUps.length > 0 && (
         <section>
           <h3 className="mb-3 text-sm font-semibold text-slate-900">
-            Active Due Follow-ups ({activeFollowUps.length})
+            Active Due Reminders ({activeFollowUps.length})
           </h3>
           <div className="space-y-3">
             {activeFollowUps.map((record) => (
@@ -245,11 +245,11 @@ export function CertificateFollowUpList({ records, onRefresh, senderName }: Cert
         </section>
       )}
 
-      {/* Upcoming Certificates */}
+      {/* Upcoming Expiries */}
       {upcomingFollowUps.length > 0 && (
         <section>
           <h3 className="mb-3 text-sm font-semibold text-slate-900">
-            Upcoming Certificates ({upcomingFollowUps.length})
+            Upcoming Expiries ({upcomingFollowUps.length})
           </h3>
           <div className="space-y-3">
             {upcomingFollowUps.map((record) => (
@@ -287,7 +287,7 @@ export function CertificateFollowUpList({ records, onRefresh, senderName }: Cert
 
       {records.length === 0 && (
         <div className="rounded-xl border border-slate-200 bg-slate-50 p-8 text-center">
-          <p className="text-sm text-slate-600">No certificate follow-ups yet. Create your first follow-up above.</p>
+          <p className="text-sm text-slate-600">No expiry reminders yet. Create your first reminder above.</p>
         </div>
       )}
     </div>

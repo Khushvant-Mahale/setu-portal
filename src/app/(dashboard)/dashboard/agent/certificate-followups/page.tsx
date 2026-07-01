@@ -57,16 +57,16 @@ export default function CertificateFollowUpsPage() {
 
   return (
     <section className="space-y-5">
-      <header className="rounded-2xl border border-slate-200 bg-white p-5">
-        <p className="text-xs uppercase tracking-[0.16em] text-blue-600">Cyber Agent</p>
-        <h3 className="mt-2 text-2xl font-semibold text-slate-900">Certificate Follow-up</h3>
-        <p className="mt-2 text-sm text-slate-600">Track active due reminders, upcoming certificates, and reminder history without linking to a customer profile.</p>
+      <header className="rounded-2xl border border-purple-200/80 bg-gradient-to-r from-purple-50/90 via-indigo-50/50 to-white p-6 shadow-sm border-t-4 border-t-purple-600">
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-purple-800">Expiry Reminder Desk</p>
+        <h3 className="mt-2 text-2xl font-bold text-slate-950">Certificate Expiry Reminders</h3>
+        <p className="mt-2 text-sm text-slate-700 font-medium max-w-2xl">Track active due reminders, upcoming certificate renewals, and reminder history seamlessly.</p>
       </header>
 
       <CertificateFollowUpForm onSuccess={handleSuccess} />
 
       {isLoading ? (
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 text-center text-slate-600">Loading follow-ups...</div>
+        <div className="rounded-2xl border border-slate-200 bg-white p-5 text-center text-slate-600">Loading expiry reminders...</div>
       ) : (
         <div className="rounded-2xl border border-slate-200 bg-white p-5">
           <CertificateFollowUpList records={followUps} onRefresh={handleRefresh} senderName={senderName} />

@@ -42,23 +42,10 @@ export default async function AdminServicesPage({ searchParams }: AdminServicesP
 
   return (
     <section className="space-y-5">
-      <header className="rounded-2xl border border-white/10 bg-white/5 p-5">
-        <p className="text-xs uppercase tracking-[0.16em] text-sky-300">Service Administration</p>
-        <h3 className="mt-2 text-2xl font-semibold text-white">Portal Service Administration</h3>
-        <p className="mt-2 text-sm text-slate-300">
-          Manage installed portal services and update pricing without changing service schema from the admin panel.
-        </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Link href="/dashboard/admin" className="rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10">
-            Back to Admin Control Center
-          </Link>
-        </div>
-      </header>
-
       {hasMessage ? (
         <p
-          className={`rounded-xl border px-4 py-3 text-sm ${
-            isSuccess ? 'border-emerald-300/40 bg-emerald-500/10 text-emerald-200' : 'border-red-300/40 bg-red-500/10 text-red-200'
+          className={`rounded-xl border px-4 py-3 text-sm font-medium ${
+            isSuccess ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-red-300 bg-red-50 text-red-800'
           }`}
         >
           {resolvedSearchParams?.message}
@@ -74,109 +61,106 @@ export default async function AdminServicesPage({ searchParams }: AdminServicesP
         <SummaryCard label="Total Applications" value={summary.totalApplications} />
       </section>
 
-      <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-        <p className="text-xs uppercase tracking-[0.16em] text-sky-300">Service Utilities</p>
-        <h4 className="mt-2 text-xl font-semibold text-white">Provisioning Utilities</h4>
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+        <h4 className="text-xl font-bold text-slate-900">Provisioning Utilities</h4>
         <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-5">
-          <div className="rounded-xl border border-white/10 bg-white/5 p-4">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
             <div className="flex h-full flex-col gap-3">
               <div>
-                <p className="text-sm font-semibold text-slate-100">Install Default Income Certificate Service</p>
-                <p className="mt-1 text-sm text-slate-300">Use this only when provisioning a fresh environment.</p>
+                <p className="text-sm font-bold text-slate-900">Install Default Income Certificate Service</p>
+                <p className="mt-1 text-sm text-slate-600">Use this only when provisioning a fresh environment.</p>
               </div>
               <form action={installIncomeCertificateService} className="mt-auto">
                 <input type="hidden" name="redirectTo" value="/dashboard/admin/services" />
                 <SubmitButton
                   idleLabel="Install Income Certificate"
                   pendingLabel="Installing Service..."
-                  className="rounded-lg border border-emerald-300 bg-emerald-100 px-3 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50"
+                  className="rounded-lg border border-emerald-300 bg-emerald-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
                 />
               </form>
             </div>
           </div>
 
-          <div className="rounded-xl border border-white/10 bg-white/5 p-4">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
             <div className="flex h-full flex-col gap-3">
               <div>
-                <p className="text-sm font-semibold text-slate-100">Install Non-Creamy Layer Certificate Service</p>
-                <p className="mt-1 text-sm text-slate-300">Adds the reusable NCL metadata form, document rules, and active service listing.</p>
+                <p className="text-sm font-bold text-slate-900">Install Non-Creamy Layer Certificate Service</p>
+                <p className="mt-1 text-sm text-slate-600">Adds the reusable NCL metadata form, document rules, and active service listing.</p>
               </div>
               <form action={installNonCreamyLayerService} className="mt-auto">
                 <input type="hidden" name="redirectTo" value="/dashboard/admin/services" />
                 <SubmitButton
                   idleLabel="Install NCL Certificate"
                   pendingLabel="Installing Service..."
-                  className="rounded-lg border border-emerald-300 bg-emerald-100 px-3 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50"
+                  className="rounded-lg border border-emerald-300 bg-emerald-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
                 />
               </form>
             </div>
           </div>
 
-          <div className="rounded-xl border border-white/10 bg-white/5 p-4">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
             <div className="flex h-full flex-col gap-3">
               <div>
-                <p className="text-sm font-semibold text-slate-100">Install Domicile Certificate Service</p>
-                <p className="mt-1 text-sm text-slate-300">Adds the reusable Domicile metadata form, document rules, and active service listing.</p>
+                <p className="text-sm font-bold text-slate-900">Install Domicile Certificate Service</p>
+                <p className="mt-1 text-sm text-slate-600">Adds the reusable Domicile metadata form, document rules, and active service listing.</p>
               </div>
               <form action={installDomicileCertificateService} className="mt-auto">
                 <input type="hidden" name="redirectTo" value="/dashboard/admin/services" />
                 <SubmitButton
                   idleLabel="Install Domicile Certificate"
                   pendingLabel="Installing Service..."
-                  className="rounded-lg border border-emerald-300 bg-emerald-100 px-3 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50"
+                  className="rounded-lg border border-emerald-300 bg-emerald-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
                 />
               </form>
             </div>
           </div>
 
-          <div className="rounded-xl border border-white/10 bg-white/5 p-4">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
             <div className="flex h-full flex-col gap-3">
               <div>
-                <p className="text-sm font-semibold text-slate-100">Install Caste Certificate Service</p>
-                <p className="mt-1 text-sm text-slate-300">Adds the reusable Caste Certificate metadata form, document rules, and active service listing.</p>
+                <p className="text-sm font-bold text-slate-900">Install Caste Certificate Service</p>
+                <p className="mt-1 text-sm text-slate-600">Adds the reusable Caste Certificate metadata form, document rules, and active service listing.</p>
               </div>
               <form action={installCasteCertificateService} className="mt-auto">
                 <input type="hidden" name="redirectTo" value="/dashboard/admin/services" />
                 <SubmitButton
                   idleLabel="Install Caste Certificate"
                   pendingLabel="Installing Service..."
-                  className="rounded-lg border border-emerald-300 bg-emerald-100 px-3 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50"
+                  className="rounded-lg border border-emerald-300 bg-emerald-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
                 />
               </form>
             </div>
           </div>
 
-          <div className="rounded-xl border border-white/10 bg-white/5 p-4">
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
             <div className="flex h-full flex-col gap-3">
               <div>
-                <p className="text-sm font-semibold text-slate-100">Install Ration, Senior Citizen & Shop Act Forms</p>
-                <p className="mt-1 text-sm text-slate-300">Adds only implemented dynamic forms. Other expansion categories remain coming soon.</p>
+                <p className="text-sm font-bold text-slate-900">Install Ration, Senior Citizen & Shop Act Forms</p>
+                <p className="mt-1 text-sm text-slate-600">Adds only implemented dynamic forms. Other expansion categories remain coming soon.</p>
               </div>
               <form action={installExpandedDefaultServices} className="mt-auto">
                 <input type="hidden" name="redirectTo" value="/dashboard/admin/services" />
                 <SubmitButton
                   idleLabel="Install Service Forms"
                   pendingLabel="Installing Forms..."
-                  className="rounded-lg border border-sky-300 bg-sky-100 px-3 py-2 text-sm font-semibold text-sky-800 transition hover:bg-sky-50"
+                  className="rounded-lg border border-blue-300 bg-blue-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
                 />
               </form>
             </div>
           </div>
-
         </div>
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
-        <div className="border-b border-white/10 px-5 py-4">
-          <p className="text-xs uppercase tracking-[0.16em] text-sky-300">Service Inventory</p>
-          <h4 className="mt-2 text-xl font-semibold text-white">Configured Services</h4>
-          <p className="mt-2 text-sm text-slate-300">Review service status, metadata footprint, and application volume across the portal.</p>
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-200 px-5 py-4 bg-slate-50/50">
+          <h4 className="text-lg font-bold text-slate-900">Configured Services</h4>
+          <p className="mt-0.5 text-sm text-slate-600">Review service status, metadata footprint, and application volume across the portal.</p>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-white/10 text-sm">
-            <thead>
-              <tr className="text-left text-xs uppercase tracking-[0.08em] text-slate-400">
+          <table className="min-w-full divide-y divide-slate-200 text-sm">
+            <thead className="bg-slate-50">
+              <tr className="text-left text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
                 <th className="px-4 py-3">Service</th>
                 <th className="px-4 py-3">Code</th>
                 <th className="px-4 py-3">Status</th>
@@ -187,42 +171,42 @@ export default async function AdminServicesPage({ searchParams }: AdminServicesP
                 <th className="px-4 py-3">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5 text-slate-200">
+            <tbody className="divide-y divide-slate-100 text-slate-800 bg-white">
               {services.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-6 text-slate-400">
+                  <td colSpan={8} className="px-4 py-6 text-slate-500 text-center font-medium">
                     No services configured yet.
                   </td>
                 </tr>
               ) : (
                 services.map((service) => (
-                  <tr key={service.id}>
-                    <td className="px-4 py-3 font-medium text-slate-100">{service.name}</td>
-                    <td className="px-4 py-3">{service.code}</td>
+                  <tr key={service.id} className="hover:bg-slate-50/80 transition">
+                    <td className="px-4 py-3 font-bold text-slate-900">{service.name}</td>
+                    <td className="px-4 py-3 font-mono text-xs text-slate-700">{service.code}</td>
                     <td className="px-4 py-3">
                       <span
                         className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${
-                          service.isActive ? 'border-emerald-300 bg-emerald-100 text-emerald-700' : 'border-rose-300 bg-rose-100 text-rose-700'
+                          service.isActive ? 'border-emerald-300 bg-emerald-100 text-emerald-800' : 'border-rose-300 bg-rose-100 text-rose-800'
                         }`}
                       >
                         {service.isActive ? 'Active' : 'Inactive'}
                       </span>
                     </td>
-                    <td className="px-4 py-3">{service.fields.length}</td>
-                    <td className="px-4 py-3">{service.documents.length}</td>
-                    <td className="px-4 py-3">{service.applications.length}</td>
-                    <td className="px-4 py-3 text-xs text-slate-400">{formatDateTime(service.createdAt)}</td>
+                    <td className="px-4 py-3 font-semibold text-slate-900">{service.fields.length}</td>
+                    <td className="px-4 py-3 font-semibold text-slate-900">{service.documents.length}</td>
+                    <td className="px-4 py-3 font-semibold text-slate-900">{service.applications.length}</td>
+                    <td className="px-4 py-3 text-xs font-medium text-slate-500">{formatDateTime(service.createdAt)}</td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-2">
                         <Link
                           href={`/dashboard/admin/services/${service.id}`}
-                          className="rounded-lg border border-sky-300 bg-sky-100 px-3 py-1.5 text-xs font-semibold text-sky-800 transition hover:bg-sky-50"
+                          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 shadow-sm"
                         >
                           View
                         </Link>
                         <Link
                           href={`/dashboard/admin/services/${service.id}/edit`}
-                          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-50"
+                          className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 shadow-sm"
                         >
                           Edit Pricing
                         </Link>
@@ -233,10 +217,10 @@ export default async function AdminServicesPage({ searchParams }: AdminServicesP
                           <SubmitButton
                             idleLabel={service.isActive ? 'Deactivate' : 'Activate'}
                             pendingLabel="Updating..."
-                            className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                            className={`rounded-lg border px-3 py-1.5 text-xs font-semibold shadow-sm transition ${
                               service.isActive
-                                ? 'border-rose-300 bg-rose-100 text-rose-800 hover:bg-rose-50'
-                                : 'border-emerald-300 bg-emerald-100 text-emerald-800 hover:bg-emerald-50'
+                                ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                                : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
                             }`}
                           />
                         </form>

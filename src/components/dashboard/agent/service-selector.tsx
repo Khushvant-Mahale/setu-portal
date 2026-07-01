@@ -2,7 +2,12 @@
 
 import { useRouter } from 'next/navigation';
 import { useState, useMemo } from 'react';
-import { FileText, Shield, Award, Zap, CheckCircle, Lock, BarChart3, BriefcaseBusiness, Building2, Calculator, ClipboardList, Landmark, Layers, Wrench } from 'lucide-react';
+import type { CSSProperties } from 'react';
+import {
+  FileText, Shield, Award, Zap, BarChart3,
+  BriefcaseBusiness, Calculator, ClipboardList,
+  Landmark, Layers, Wrench, Sparkles, Search, UserCheck, UtensilsCrossed, FileBadge
+} from 'lucide-react';
 
 type Service = {
   id: string;
@@ -14,224 +19,238 @@ type ServiceSelectorProps = {
   services: Service[];
 };
 
-const ICON_MAP: Record<string, React.ReactNode> = {
-  'caste': <Shield className="h-8 w-8 text-blue-600" />,
-  'domicile': <Zap className="h-8 w-8 text-amber-600" />,
-  'income': <BarChart3 className="h-8 w-8 text-emerald-600" />,
-  'certificate': <FileText className="h-8 w-8 text-indigo-600" />,
-  'award': <Award className="h-8 w-8 text-purple-600" />,
-  'authentic': <CheckCircle className="h-8 w-8 text-green-600" />,
-  'verify': <Lock className="h-8 w-8 text-red-600" />,
+type CardTheme = {
+  gradient: string;
+  iconBg: string;
+  iconColor: string;
+  icon: React.ElementType;
 };
 
-const COMING_SOON_CATEGORIES = [
-  {
-    name: 'Revenue Department',
-    description: 'Civil registration and revenue certificate services planned for expansion.',
-    examples: ['Birth Certificate', 'Death Certificate', 'Marriage Certificate'],
-    icon: <Landmark className="h-7 w-7 text-slate-500" />,
-  },
-  {
-    name: 'Land Records',
-    description: 'Record extract and property document services will be added in later phases.',
-    examples: ['7/12 Extract', 'City Survey Extract', 'Property Card'],
-    icon: <Layers className="h-7 w-7 text-slate-500" />,
-  },
-  {
-    name: 'Tax Services',
-    description: 'Tax filing and identity-linked tax support services are planned.',
-    examples: ['Income Tax Filing', 'PAN Services'],
-    icon: <Calculator className="h-7 w-7 text-slate-500" />,
-  },
-  {
-    name: 'Job Forms',
-    description: 'Employment and verification form assistance will be available later.',
-    examples: ['Police Verification', 'Job Application Forms'],
-    icon: <BriefcaseBusiness className="h-7 w-7 text-slate-500" />,
-  },
-  {
-    name: 'Exam Forms',
-    description: 'Education and recruitment exam form support is planned for future rollout.',
-    examples: ['Entrance Exam Forms', 'Recruitment Forms'],
-    icon: <ClipboardList className="h-7 w-7 text-slate-500" />,
-  },
-  {
-    name: 'Utility Services',
-    description: 'Daily cyber cafe utility services will be expanded gradually.',
-    examples: ['Document Formatting', 'Online Utility Requests'],
-    icon: <Wrench className="h-7 w-7 text-slate-500" />,
-  },
-  {
-    name: 'Other Online Services',
-    description: 'Additional public-service workflows can be activated by administration later.',
-    examples: ['Department Forms', 'General Online Applications'],
-    icon: <Building2 className="h-7 w-7 text-slate-500" />,
-  },
+// All hex values hardcoded - no Tailwind dynamic classes
+const SERVICE_THEMES: Record<string, CardTheme> = {
+  caste:     { gradient: 'linear-gradient(135deg,#2563eb,#1d4ed8,#3730a3)', iconBg: 'rgba(255,255,255,0.22)', iconColor: '#ffffff', icon: Shield    },
+  domicile:  { gradient: 'linear-gradient(135deg,#f59e0b,#f97316,#d97706)', iconBg: 'rgba(255,255,255,0.22)', iconColor: '#ffffff', icon: Zap       },
+  income:    { gradient: 'linear-gradient(135deg,#059669,#0d9488,#047857)', iconBg: 'rgba(255,255,255,0.22)', iconColor: '#ffffff', icon: BarChart3  },
+  non_creamy:{ gradient: 'linear-gradient(135deg,#4f46e5,#7c3aed,#4338ca)', iconBg: 'rgba(255,255,255,0.22)', iconColor: '#ffffff', icon: FileBadge },
+  senior:    { gradient: 'linear-gradient(135deg,#0d9488,#0891b2,#0f766e)', iconBg: 'rgba(255,255,255,0.22)', iconColor: '#ffffff', icon: UserCheck  },
+  ration:    { gradient: 'linear-gradient(135deg,#e11d48,#db2777,#be123c)', iconBg: 'rgba(255,255,255,0.22)', iconColor: '#ffffff', icon: Layers     },
+  license:   { gradient: 'linear-gradient(135deg,#7c3aed,#6d28d9,#5b21b6)', iconBg: 'rgba(255,255,255,0.22)', iconColor: '#ffffff', icon: FileText   },
+  default:   { gradient: 'linear-gradient(135deg,#334155,#1e293b,#0f172a)', iconBg: 'rgba(255,255,255,0.22)', iconColor: '#ffffff', icon: FileText   },
+};
+
+function getThemeKey(name: string): string {
+  const n = name.toLowerCase();
+  if (n.includes('caste'))                            return 'caste';
+  if (n.includes('domicile'))                         return 'domicile';
+  if (n.includes('income'))                           return 'income';
+  if (n.includes('creamy'))                           return 'non_creamy';
+  if (n.includes('senior'))                           return 'senior';
+  if (n.includes('ration'))                           return 'ration';
+  if (n.includes('shop') || n.includes('license'))    return 'license';
+  return 'default';
+}
+
+function getServiceCategory(name: string) {
+  const n = name.toLowerCase();
+  if (n.includes('ration'))                          return 'Ration Cards';
+  if (n.includes('shop') || n.includes('license'))   return 'Licenses';
+  return 'Certificates';
+}
+
+const COMING_SOON = [
+  { name: 'Revenue Dept.',   hint: 'Birth / Death Cert.',    gradient: 'linear-gradient(135deg,#dbeafe,#ede9fe)', color: '#1d4ed8', icon: Landmark      },
+  { name: 'Land Records',    hint: '7/12 Extract',           gradient: 'linear-gradient(135deg,#d1fae5,#a7f3d0)', color: '#047857', icon: Layers         },
+  { name: 'Tax Services',    hint: 'Income Tax / PAN',       gradient: 'linear-gradient(135deg,#fef3c7,#fde68a)', color: '#b45309', icon: Calculator      },
+  { name: 'Job Forms',       hint: 'Police Verification',    gradient: 'linear-gradient(135deg,#e0e7ff,#c7d2fe)', color: '#3730a3', icon: BriefcaseBusiness},
+  { name: 'Exam Forms',      hint: 'Entrance Exam Forms',    gradient: 'linear-gradient(135deg,#f3e8ff,#ddd6fe)', color: '#6d28d9', icon: ClipboardList   },
+  { name: 'Utility Services',hint: 'Online Utility Req.',    gradient: 'linear-gradient(135deg,#ccfbf1,#99f6e4)', color: '#0f766e', icon: Wrench          },
 ];
 
-function getServiceIcon(serviceName: string) {
-  const normalized = serviceName.toLowerCase();
-  for (const [key, icon] of Object.entries(ICON_MAP)) {
-    if (normalized.includes(key)) {
-      return icon;
-    }
-  }
-  return <FileText className="h-8 w-8 text-slate-500" />;
-}
-
-function getServiceCategory(serviceName: string) {
-  const normalized = serviceName.toLowerCase();
-
-  if (normalized.includes('ration')) {
-    return 'Ration Card';
-  }
-
-  if (normalized.includes('shop') || normalized.includes('license')) {
-    return 'License';
-  }
-
-  if (normalized.includes('certificate') || normalized.includes('senior citizen')) {
-    return 'Certificate';
-  }
-
-  return 'Other Active Services';
-}
+const CATEGORY_FILTERS = [
+  { label: 'All',          icon: Sparkles        },
+  { label: 'Certificates', icon: FileText        },
+  { label: 'Ration Cards', icon: UtensilsCrossed },
+  { label: 'Licenses',     icon: Award           },
+];
 
 export function ServiceSelector({ services }: ServiceSelectorProps) {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
+  const [activeFilter, setActiveFilter] = useState('All');
 
-  const filteredServices = useMemo(
-    () =>
-      services.filter((service) =>
-        service.name.toLowerCase().includes(searchQuery.toLowerCase()),
-      ),
-    [services, searchQuery],
+  const filtered = useMemo(() =>
+    services.filter(s =>
+      s.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
+      (activeFilter === 'All' || getServiceCategory(s.name) === activeFilter)
+    ),
+    [services, searchQuery, activeFilter]
   );
 
-  const groupedServices = useMemo(() => {
-    const groups = new Map<string, Service[]>();
-
-    filteredServices.forEach((service) => {
-      const category = getServiceCategory(service.name);
-      groups.set(category, [...(groups.get(category) ?? []), service]);
+  const grouped = useMemo(() => {
+    const map = new Map<string, typeof services>();
+    filtered.forEach(s => {
+      const cat = getServiceCategory(s.name);
+      map.set(cat, [...(map.get(cat) ?? []), s]);
     });
+    return Array.from(map.entries());
+  }, [filtered]);
 
-    const categoryOrder = ['Certificate', 'Ration Card', 'License', 'Other Active Services'];
-    return Array.from(groups.entries()).sort(([left], [right]) => {
-      const leftIndex = categoryOrder.indexOf(left);
-      const rightIndex = categoryOrder.indexOf(right);
-      return (leftIndex === -1 ? 999 : leftIndex) - (rightIndex === -1 ? 999 : rightIndex);
-    });
-  }, [filteredServices]);
-
-  const handleSelectService = (serviceId: string) => {
+  const go = (id: string) => {
     const url = new URL(window.location.href);
-    url.searchParams.set('serviceId', serviceId);
+    url.searchParams.set('serviceId', id);
     router.push(url.toString().replace(url.origin, ''));
   };
 
+  // Inline styles for fixed elements (Tailwind safe)
+  const headerStyle: CSSProperties = {
+    background: 'linear-gradient(135deg,#eff6ff,#eef2ff,#ffffff)',
+    borderTop: '4px solid #2563eb',
+    borderRadius: '1rem',
+    padding: '1.5rem',
+    boxShadow: '0 1px 3px rgba(0,0,0,.06)',
+  };
+
   return (
-    <div className="space-y-6">
-      <section className="rounded-2xl border border-slate-200 bg-white p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+    <div style={{ display:'flex', flexDirection:'column', gap:'1.5rem' }}>
+
+      {/* Header */}
+      <header style={headerStyle}>
+        <div style={{ display:'flex', flexWrap:'wrap', gap:'1.25rem', alignItems:'center', justifyContent:'space-between' }}>
           <div>
-            <p className="text-xs uppercase tracking-[0.16em] text-blue-600">Available Services</p>
-            <h4 className="mt-2 text-xl font-semibold text-slate-900">Start a configured service application</h4>
-            <p className="mt-1 text-sm text-slate-600">Only active services installed by admin are available for application creation.</p>
+            <span style={{ fontSize:'10px', fontWeight:700, letterSpacing:'.15em', textTransform:'uppercase', color:'#2563eb' }}>
+              Setu e-Seva Desk
+            </span>
+            <h3 style={{ marginTop:4, fontSize:'1.5rem', fontWeight:800, color:'#020617', lineHeight:1.2 }}>
+              Apply For Government Services
+            </h3>
+            <p style={{ marginTop:4, fontSize:'12px', fontWeight:600, color:'#475569' }}>
+              Select a service below to begin a configured application.
+            </p>
           </div>
-          <label className="w-full text-sm font-semibold text-slate-900 lg:max-w-sm">
-            Search Services
+          <div style={{ position:'relative', minWidth:280, flex:1, maxWidth:420 }}>
+            <Search style={{ position:'absolute', left:12, top:'50%', transform:'translateY(-50%)', width:16, height:16, color:'#94a3b8' }} />
             <input
               type="text"
-              placeholder="Search by service name..."
+              placeholder="Type service name to filter..."
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="mt-2 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm text-slate-900 outline-none placeholder:text-slate-500 focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+              onChange={e => setSearchQuery(e.target.value)}
+              style={{
+                width:'100%', paddingLeft:40, paddingRight:16, paddingTop:10, paddingBottom:10,
+                borderRadius:12, border:'1.5px solid #e2e8f0', fontSize:13, fontWeight:500,
+                outline:'none', background:'#fff', color:'#0f172a',
+                boxShadow: searchQuery ? '0 0 0 3px rgba(37,99,235,.15)' : 'none',
+                transition:'box-shadow .2s,border-color .2s',
+              }}
             />
-          </label>
-        </div>
-
-        {filteredServices.length === 0 ? (
-          <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 px-6 py-10 text-center">
-            <p className="text-slate-600">No active services found matching &quot;{searchQuery}&quot;.</p>
           </div>
-        ) : (
-          <div className="mt-5 space-y-6">
-            {groupedServices.map(([category, categoryServices]) => (
-              <section key={category} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-                <div className="flex items-center justify-between gap-3">
-                  <h5 className="text-sm font-semibold uppercase tracking-[0.12em] text-slate-700">{category}</h5>
-                  <span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700">
-                    {categoryServices.length} active
-                  </span>
-                </div>
-                <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                  {categoryServices.map((service) => (
+        </div>
+      </header>
+
+      {/* Category Filters */}
+      <div style={{ background:'#fff', borderRadius:16, border:'1px solid #e2e8f0', padding:'1rem', display:'flex', gap:12, flexWrap:'wrap' }}>
+        {CATEGORY_FILTERS.map(({ label, icon: Icon }) => {
+          const selected = activeFilter === label;
+          return (
+            <button
+              key={label}
+              onClick={() => setActiveFilter(label)}
+              type="button"
+              style={{
+                display:'flex', alignItems:'center', gap:8,
+                padding:'8px 16px', borderRadius:12, fontSize:12, fontWeight:700, cursor:'pointer',
+                border: selected ? '1.5px solid #2563eb' : '1.5px solid #e2e8f0',
+                background: selected ? '#2563eb' : '#fff',
+                color: selected ? '#fff' : '#334155',
+                transition:'all .2s',
+              }}
+            >
+              <Icon style={{ width:15, height:15 }} />
+              {label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Service Cards */}
+      {filtered.length === 0 ? (
+        <div style={{ background:'#f8fafc', borderRadius:16, border:'1px solid #e2e8f0', padding:'3rem', textAlign:'center', color:'#64748b', fontSize:13, fontWeight:600 }}>
+          No services found matching &quot;{searchQuery}&quot;.
+        </div>
+      ) : (
+        <div style={{ display:'flex', flexDirection:'column', gap:'1.5rem' }}>
+          {grouped.map(([category, catServices]) => (
+            <section key={category}>
+              <h4 style={{ fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:'.12em', color:'#94a3b8', borderBottom:'1px solid #e2e8f0', paddingBottom:6, marginBottom:12 }}>
+                {category}
+              </h4>
+              <div style={{ display:'grid', gap:12, gridTemplateColumns:'repeat(auto-fill,minmax(200px,1fr))' }}>
+                {catServices.map(service => {
+                  const theme = SERVICE_THEMES[getThemeKey(service.name)];
+                  const IconComp = theme.icon;
+                  return (
                     <button
                       key={service.id}
-                      onClick={() => handleSelectService(service.id)}
+                      onClick={() => go(service.id)}
                       type="button"
-                      className="group rounded-xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:border-blue-300 hover:shadow-md"
+                      className="hover:scale-[1.03] hover:shadow-xl transition-all duration-200"
+                      style={{
+                        display:'flex', alignItems:'center', gap:12,
+                        padding:'14px 16px', borderRadius:14, border:'none', cursor:'pointer',
+                        background: theme.gradient,
+                        boxShadow:'0 2px 8px rgba(0,0,0,.12)',
+                        textAlign:'left', width:'100%',
+                      }}
                     >
-                      <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-slate-100 group-hover:bg-blue-50">
-                        {getServiceIcon(service.name)}
+                      {/* Icon badge */}
+                      <div style={{
+                        width:40, height:40, borderRadius:12, flexShrink:0,
+                        display:'flex', alignItems:'center', justifyContent:'center',
+                        background: theme.iconBg, border:'1px solid rgba(255,255,255,0.3)',
+                      }}>
+                        <IconComp style={{ width:20, height:20, color: theme.iconColor }} />
                       </div>
-                      <h4 className="font-semibold text-slate-900 group-hover:text-blue-600">
+                      {/* Label */}
+                      <span style={{ fontSize:13, fontWeight:700, color:'#ffffff', lineHeight:1.3 }}>
                         {service.name}
-                      </h4>
-                      {service.description && (
-                        <p className="mt-2 text-sm text-slate-600 group-hover:text-slate-700">
-                          {service.description}
-                        </p>
-                      )}
-                      <div className="mt-4 inline-flex rounded-lg border border-blue-300 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 group-hover:bg-blue-100">
-                        Start Application
-                      </div>
+                      </span>
                     </button>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-        )}
-      </section>
-
-      <section className="rounded-2xl border border-slate-200 bg-slate-50 p-5">
-        <p className="text-xs uppercase tracking-[0.16em] text-slate-500">More Service Categories</p>
-        <h4 className="mt-2 text-xl font-semibold text-slate-800">Coming Soon</h4>
-        <p className="mt-1 text-sm text-slate-600">
-          These are future expansion areas only. They are not active services and cannot be used to create applications yet.
-        </p>
-
-        <div className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {COMING_SOON_CATEGORIES.map((category) => (
-            <article key={category.name} className="rounded-xl border border-slate-200 bg-white/70 p-5 opacity-80 shadow-sm">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex h-12 w-12 items-center justify-center rounded-lg border border-slate-200 bg-slate-100">
-                  {category.icon}
-                </div>
-                <span className="rounded-full border border-slate-300 bg-slate-100 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-600">
-                  Coming Soon
-                </span>
+                  );
+                })}
               </div>
-              <h5 className="mt-4 font-semibold text-slate-800">{category.name}</h5>
-              <p className="mt-2 text-sm text-slate-600">{category.description}</p>
-              <div className="mt-3 text-xs text-slate-500">
-                <span className="font-semibold text-slate-600">Examples: </span>
-                {category.examples.join(', ')}
-              </div>
-              <button
-                type="button"
-                disabled
-                className="mt-4 rounded-lg border border-slate-300 bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-500"
-              >
-                Not Available Yet
-              </button>
-            </article>
+            </section>
           ))}
         </div>
-      </section>
+      )}
+
+      {/* Coming Soon */}
+      <div style={{ background:'rgba(248,250,252,.7)', borderRadius:16, border:'1px solid #e2e8f0', padding:'1.25rem' }}>
+        <p style={{ fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:'.16em', color:'#94a3b8', marginBottom:12 }}>
+          Future Service Rollouts
+        </p>
+        <div style={{ display:'grid', gap:10, gridTemplateColumns:'repeat(auto-fill,minmax(180px,1fr))' }}>
+          {COMING_SOON.map(cat => {
+            const IconComp = cat.icon;
+            return (
+              <div
+                key={cat.name}
+                style={{
+                  display:'flex', alignItems:'center', gap:10,
+                  padding:'12px 14px', borderRadius:12, opacity:.8,
+                  background: cat.gradient, border:'1px solid rgba(0,0,0,.06)',
+                }}
+              >
+                <div style={{ width:36, height:36, borderRadius:10, flexShrink:0, display:'flex', alignItems:'center', justifyContent:'center', background:'rgba(255,255,255,.6)' }}>
+                  <IconComp style={{ width:18, height:18, color: cat.color }} />
+                </div>
+                <div>
+                  <p style={{ fontSize:11, fontWeight:700, color: cat.color, lineHeight:1.2 }}>{cat.name}</p>
+                  <p style={{ fontSize:10, fontWeight:600, color:'#64748b', marginTop:2 }}>{cat.hint}</p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }

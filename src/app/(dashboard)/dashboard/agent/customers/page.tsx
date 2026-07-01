@@ -63,17 +63,15 @@ export default async function CyberAgentCustomersPage({ searchParams }: Customer
 
   return (
     <section className="space-y-5">
-      <header className="rounded-2xl border border-white/10 bg-white/5 p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="text-xs uppercase tracking-[0.16em] text-sky-300">Customer Registry</p>
-            <h3 className="mt-2 text-2xl font-semibold text-white">Cyber Agent Customer Management</h3>
-            <p className="mt-2 text-sm text-slate-300">Manage repeat customers, application history, and simple payment collection records.</p>
-          </div>
-          <Link href="/dashboard/agent/customers/new" className="gov-action-solid rounded-lg px-4 py-2 text-sm font-semibold transition">
-            Add Customer
-          </Link>
+      <header className="rounded-2xl border border-blue-200/80 bg-gradient-to-r from-blue-50/90 via-indigo-50/50 to-white p-6 shadow-sm border-t-4 border-t-blue-600 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-blue-700">Customer Relationship Desk</p>
+          <h3 className="mt-1 text-2xl font-bold text-slate-950">Customer Profiles & Ledgers</h3>
+          <p className="mt-1 text-sm text-slate-700 font-medium">Manage citizen contacts, track repeat applications, and monitor payment ledger statuses.</p>
         </div>
+        <Link href="/dashboard/agent/customers/new" className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white shadow-md transition hover:bg-blue-700 shrink-0 w-fit">
+          + Add Customer Profile
+        </Link>
       </header>
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
@@ -88,63 +86,63 @@ export default async function CyberAgentCustomersPage({ searchParams }: Customer
         <MoneySummaryCard label="Pending amount" value={formatMoney(data.metrics.pendingAmount)} tone={data.metrics.pendingAmount > 0 ? 'pending' : 'paid'} />
       </div>
 
-      <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <form method="get" className="grid gap-3 lg:grid-cols-[1.4fr_0.8fr_0.8fr_0.8fr_auto]">
-          <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-300">
+          <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
             Search
             <input
               name="search"
               defaultValue={search}
               placeholder="Name, mobile, email, Aadhaar last 4"
-              className="mt-1.5 w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none focus:border-sky-300"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:bg-white transition"
             />
           </label>
 
-          <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-300">
+          <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
             Status
-            <select name="status" defaultValue={status} className="mt-1.5 w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none focus:border-sky-300">
+            <select name="status" defaultValue={status} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:bg-white transition">
               <option value="">All</option>
               <option value="active">Active</option>
               <option value="inactive">Inactive</option>
             </select>
           </label>
 
-          <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-300">
+          <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
             Payment
-            <select name="payment" defaultValue={payment} className="mt-1.5 w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none focus:border-sky-300">
+            <select name="payment" defaultValue={payment} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:bg-white transition">
               <option value="">All</option>
               <option value="pending">Pending payment</option>
             </select>
           </label>
 
-          <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-300">
+          <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
             Customer type
-            <select name="repeat" defaultValue={repeat} className="mt-1.5 w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none focus:border-sky-300">
+            <select name="repeat" defaultValue={repeat} className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:bg-white transition">
               <option value="">All</option>
               <option value="true">Repeat customers</option>
             </select>
           </label>
 
           <div className="flex items-end gap-2">
-            <button type="submit" className="gov-action-solid rounded-xl px-4 py-2.5 text-sm font-semibold transition">
+            <button type="submit" className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700">
               Apply
             </button>
-            <Link href="/dashboard/agent/customers" className="rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+            <Link href="/dashboard/agent/customers" className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">
               Reset
             </Link>
           </div>
         </form>
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
-        <div className="border-b border-white/10 px-5 py-4">
-          <h4 className="text-lg font-semibold text-white">Customer Registry</h4>
-          <p className="mt-1 text-sm text-slate-400">Customers are private to your cyber agent account.</p>
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="border-b border-slate-200 px-5 py-4 bg-slate-50/50">
+          <h4 className="text-lg font-bold text-slate-900">Customer Registry</h4>
+          <p className="mt-0.5 text-sm text-slate-600">Customers are private to your cyber agent account.</p>
         </div>
         <div className="overflow-x-auto">
-          <table className="min-w-full divide-y divide-white/10 text-sm">
-            <thead>
-              <tr className="text-left text-xs uppercase tracking-[0.08em] text-slate-400">
+          <table className="min-w-full divide-y divide-slate-200 text-sm">
+            <thead className="bg-slate-50">
+              <tr className="text-left text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
                 <th className="px-4 py-3">Customer</th>
                 <th className="px-4 py-3">Location</th>
                 <th className="px-4 py-3">Applications</th>
@@ -154,40 +152,40 @@ export default async function CyberAgentCustomersPage({ searchParams }: Customer
                 <th className="px-4 py-3">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5 text-slate-200">
+            <tbody className="divide-y divide-slate-100 text-slate-800 bg-white">
               {data.customers.length === 0 ? (
                 <tr>
-                  <td colSpan={7} className="px-4 py-6 text-slate-400">
+                  <td colSpan={7} className="px-4 py-6 text-slate-500 text-center font-medium">
                     No customers found. Add a customer or adjust filters.
                   </td>
                 </tr>
               ) : (
                 data.customers.map((customer) => (
-                  <tr key={customer.id}>
+                  <tr key={customer.id} className="hover:bg-slate-50/80 transition">
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-slate-100">{customer.name}</p>
-                      <p className="text-xs text-slate-400">{customer.mobile}</p>
+                      <p className="font-bold text-slate-900">{customer.name}</p>
+                      <p className="text-xs text-slate-500 font-medium">{customer.mobile}</p>
                       {!customer.isActive ? <span className="mt-1 inline-flex rounded-full border border-slate-300 bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-700">Inactive</span> : null}
                     </td>
-                    <td className="px-4 py-3 text-slate-300">
+                    <td className="px-4 py-3 text-slate-700 font-medium">
                       {[customer.villageTown, customer.taluka, customer.district].filter(Boolean).join(', ') || 'Not recorded'}
                     </td>
                     <td className="px-4 py-3">
-                      <p>{customer.totalApplications} total</p>
-                      <p className="text-xs text-slate-400">{customer.pendingApplications} active</p>
+                      <p className="font-semibold text-slate-900">{customer.totalApplications} total</p>
+                      <p className="text-xs text-slate-500 font-medium">{customer.pendingApplications} active</p>
                     </td>
-                    <td className="px-4 py-3 font-semibold text-emerald-700">{formatMoney(customer.totalCollected)}</td>
-                    <td className={`px-4 py-3 font-semibold ${customer.pendingAmount > 0 ? 'text-rose-700' : 'text-emerald-700'}`}>{formatMoney(customer.pendingAmount)}</td>
-                    <td className="px-4 py-3 text-xs text-slate-400">{formatDate(customer.lastApplicationAt)}</td>
+                    <td className="px-4 py-3 font-bold text-emerald-600">{formatMoney(customer.totalCollected)}</td>
+                    <td className={`px-4 py-3 font-bold ${customer.pendingAmount > 0 ? 'text-rose-600' : 'text-emerald-600'}`}>{formatMoney(customer.pendingAmount)}</td>
+                    <td className="px-4 py-3 text-xs font-medium text-slate-500">{formatDate(customer.lastApplicationAt)}</td>
                     <td className="px-4 py-3">
                       <div className="flex flex-wrap gap-2">
-                        <Link href={`/dashboard/agent/customers/${customer.id}`} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">
+                        <Link href={`/dashboard/agent/customers/${customer.id}`} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 shadow-sm">
                           View
                         </Link>
-                        <Link href={`/dashboard/agent/customers/${customer.id}/edit`} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50">
+                        <Link href={`/dashboard/agent/customers/${customer.id}/edit`} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 shadow-sm">
                           Edit
                         </Link>
-                        <Link href={`/dashboard/agent/new?customerId=${customer.id}`} className="gov-action-solid rounded-lg px-3 py-1.5 text-xs font-semibold transition">
+                        <Link href={`/dashboard/agent/new?customerId=${customer.id}`} className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-blue-700 shadow-sm">
                           New Application
                         </Link>
                       </div>

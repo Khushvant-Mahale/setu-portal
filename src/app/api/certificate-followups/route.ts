@@ -10,7 +10,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { certificateType, customerName, customerMobile, expiryDate, reminderDaysBefore, note } = body;
+    const { certificateType, customerName, customerMobile, expiryDate, reminderDaysBefore, note, customerProfileId } = body;
 
     if (!certificateType || !customerName || !customerMobile || !expiryDate) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
@@ -27,6 +27,7 @@ export async function POST(request: NextRequest) {
         note: note || null,
         reminderStatus: 'PENDING',
         serviceName: certificateType,
+        customerProfileId: customerProfileId || null,
       },
     });
 

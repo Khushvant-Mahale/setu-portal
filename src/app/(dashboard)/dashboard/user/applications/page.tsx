@@ -84,22 +84,14 @@ export default async function UserApplicationsPage({ searchParams }: UserApplica
 
   return (
     <section className="space-y-5">
-      <header className="rounded-2xl border border-white/10 bg-white/5 p-5">
-        <p className="text-xs uppercase tracking-[0.16em] text-emerald-300">My Applications</p>
-        <h3 className="mt-2 text-2xl font-semibold text-white">Application tracking</h3>
-        <p className="mt-2 text-sm text-slate-300">
-          Review your service requests, filter by status or service, and continue drafts or corrections when needed.
-        </p>
-      </header>
-
-      <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
+      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
         <form method="get" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-          <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-300">
+          <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
             Status
             <select
               name="status"
               defaultValue={selectedStatus ?? ''}
-              className="mt-1.5 w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-300"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:bg-white transition"
             >
               <option value="">All statuses</option>
               {STATUS_OPTIONS.map((option) => (
@@ -110,12 +102,12 @@ export default async function UserApplicationsPage({ searchParams }: UserApplica
             </select>
           </label>
 
-          <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-300">
+          <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
             Service
             <select
               name="serviceId"
               defaultValue={selectedServiceId ?? ''}
-              className="mt-1.5 w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-300"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:bg-white transition"
             >
               <option value="">All services</option>
               {services.map((service) => (
@@ -126,52 +118,52 @@ export default async function UserApplicationsPage({ searchParams }: UserApplica
             </select>
           </label>
 
-          <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-300">
+          <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
             Application ID
             <input
               name="applicationId"
               defaultValue={selectedApplicationId ?? ''}
               placeholder="SETU-..."
-              className="mt-1.5 w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none placeholder:text-slate-500 focus:border-emerald-300"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:bg-white transition"
             />
           </label>
 
-          <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-300">
+          <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
             Date from
             <input
               type="date"
               name="dateFrom"
               defaultValue={selectedDateFrom ?? ''}
-              className="mt-1.5 w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-300"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:bg-white transition"
             />
           </label>
 
-          <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-300">
+          <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
             Date to
             <input
               type="date"
               name="dateTo"
               defaultValue={selectedDateTo ?? ''}
-              className="mt-1.5 w-full rounded-xl border border-white/15 bg-slate-900/65 px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-300"
+              className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:bg-white transition"
             />
           </label>
 
-          <div className="flex flex-wrap gap-2 sm:col-span-2 xl:col-span-3">
+          <div className="flex flex-wrap gap-2 sm:col-span-2 xl:col-span-3 pt-1">
             <button
               type="submit"
-              className="rounded-xl bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300"
+              className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
             >
               Apply filters
             </button>
             <Link
               href="/dashboard/user/applications"
-              className="rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10"
+              className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
             >
               Reset
             </Link>
             <Link
               href="/dashboard/user/new"
-              className="rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10"
+              className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
             >
               Start New Application
             </Link>
@@ -180,8 +172,8 @@ export default async function UserApplicationsPage({ searchParams }: UserApplica
       </section>
 
       {applications.length === 0 ? (
-        <section className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
-          <div className="px-4 py-6 text-sm text-slate-400">No applications found for the selected filters.</div>
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <div className="text-sm text-slate-500 text-center font-medium">No applications found for the selected filters.</div>
         </section>
       ) : (
         <UserApplicationsView

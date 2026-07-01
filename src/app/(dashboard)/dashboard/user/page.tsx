@@ -2,8 +2,10 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { ApplicationPrimaryStateBadge } from '@/components/dashboard/agent/application-state-badges';
 import { SummaryCard } from '@/components/dashboard/agent/summary-card';
+import { PortalBanner } from '@/components/dashboard/portal-banner';
 import { getCurrentUser } from '@/lib/auth';
 import { getUserSummary } from '@/lib/user';
+import { getActiveBannersForRole } from '@/lib/banner';
 
 export default async function UserDashboardPage() {
   const user = await getCurrentUser();
@@ -12,18 +14,14 @@ export default async function UserDashboardPage() {
     redirect('/login');
   }
 
-  const data = await getUserSummary(user.id);
+  const [data, customSlides] = await Promise.all([
+    getUserSummary(user.id),
+    getActiveBannersForRole(user.role),
+  ]);
 
   return (
     <section className="space-y-6">
-      <header className="rounded-2xl border border-white/10 bg-white/5 p-5">
-        <p className="text-xs uppercase tracking-[0.16em] text-emerald-300">Citizen Dashboard</p>
-        <h3 className="mt-2 text-2xl font-semibold text-white">Service Application Tracking</h3>
-        <p className="mt-2 text-sm text-slate-300">
-          Submit new service requests, continue pending drafts, and track the status of citizen applications through the portal.
-        </p>
-      </header>
-
+      <PortalBanner variant="user" customSlides={customSlides} />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <SummaryCard label="Total applications" value={data.metrics.total} />
         <SummaryCard label="Drafts" value={data.metrics.draft} />
@@ -34,36 +32,36 @@ export default async function UserDashboardPage() {
       </div>
 
       <div className="grid gap-4 xl:grid-cols-[1.2fr_0.8fr]">
-        <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-          <div className="mb-4 flex items-center justify-between gap-3">
-            <h4 className="text-lg font-semibold text-white">Recent applications</h4>
-            <Link href="/dashboard/user/applications" className="text-sm font-semibold text-emerald-300 hover:text-emerald-200">
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+          <div className="mb-4 flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
+            <h4 className="text-lg font-bold text-slate-900">Recent applications</h4>
+            <Link href="/dashboard/user/applications" className="text-sm font-semibold text-blue-600 hover:text-blue-700">
               View all
             </Link>
           </div>
 
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-white/10 text-sm">
-              <thead>
-                <tr className="text-left text-xs uppercase tracking-[0.08em] text-slate-400">
-                  <th className="py-2 pr-3">Application ID</th>
-                  <th className="py-2 pr-3">Service</th>
-                  <th className="py-2 pr-3">Status</th>
+            <table className="min-w-full divide-y divide-slate-200 text-sm">
+              <thead className="bg-slate-50">
+                <tr className="text-left text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
+                  <th className="py-2.5 px-3">Application ID</th>
+                  <th className="py-2.5 px-3">Service</th>
+                  <th className="py-2.5 px-3">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5">
+              <tbody className="divide-y divide-slate-100 text-slate-800 bg-white">
                 {data.recentApplications.length === 0 ? (
                   <tr>
-                    <td className="py-4 text-slate-400" colSpan={3}>
+                    <td className="py-6 px-3 text-slate-500 text-center font-medium" colSpan={3}>
                       No applications yet. Start your first service request.
                     </td>
                   </tr>
                 ) : (
                   data.recentApplications.map((application) => (
-                    <tr key={application.id}>
-                      <td className="py-3 pr-3 font-medium text-slate-100">{application.applicationNo}</td>
-                      <td className="py-3 pr-3 text-slate-300">{application.service.name}</td>
-                      <td className="py-3 pr-3">
+                    <tr key={application.id} className="hover:bg-slate-50/80 transition">
+                      <td className="py-3 px-3 font-bold text-slate-900">{application.applicationNo}</td>
+                      <td className="py-3 px-3 font-medium text-slate-800">{application.service.name}</td>
+                      <td className="py-3 px-3">
                         <ApplicationPrimaryStateBadge status={application.currentStatus} hasActiveAssignment={application.assignments.length > 0} />
                       </td>
                     </tr>
@@ -75,34 +73,34 @@ export default async function UserDashboardPage() {
         </section>
 
         <aside className="space-y-4">
-          <section className="rounded-2xl border border-white/10 bg-white/5 p-5">
-            <h4 className="text-lg font-semibold text-white">Quick actions</h4>
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h4 className="text-lg font-bold text-slate-900">Quick actions</h4>
             <div className="mt-4 flex flex-col gap-2">
-              <Link href="/dashboard/user/new" className="rounded-xl bg-emerald-400 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-emerald-300">
+              <Link href="/dashboard/user/new" className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 text-center">
                 Start New Application
               </Link>
-              <Link href="/dashboard/user/service-directory" className="rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10">
+              <Link href="/dashboard/user/service-directory" className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 text-center">
                 Service Directory
               </Link>
-              <Link href="/dashboard/user/fees" className="rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10">
+              <Link href="/dashboard/user/fees" className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 text-center">
                 View Service Fees
               </Link>
-              <Link href="/dashboard/user/applications?status=DRAFT" className="rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10">
+              <Link href="/dashboard/user/applications?status=DRAFT" className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 text-center">
                 Resume Draft Applications
               </Link>
-              <Link href="/dashboard/user/applications?status=NEED_CORRECTION" className="rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10">
+              <Link href="/dashboard/user/applications?status=NEED_CORRECTION" className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100 text-center">
                 Respond to Corrections
               </Link>
             </div>
           </section>
 
-          <section className="rounded-2xl border border-white/10 bg-white/5 p-5">
-            <h4 className="text-lg font-semibold text-white">Today</h4>
-            <ul className="mt-3 space-y-2 text-sm text-slate-200">
-              <li className="rounded-xl border border-emerald-300/30 bg-emerald-500/10 px-3 py-2">
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h4 className="text-lg font-bold text-slate-900">Today</h4>
+            <ul className="mt-3 space-y-2 text-sm text-slate-800">
+              <li className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 font-medium text-emerald-900">
                 {data.metrics.todaysSubmissions} application(s) created today.
               </li>
-              <li className="rounded-xl border border-amber-300/30 bg-amber-500/10 px-3 py-2">
+              <li className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 font-medium text-amber-900">
                 {data.metrics.needCorrection > 0 ? `${data.metrics.needCorrection} application(s) need your response.` : 'No correction requests pending.'}
               </li>
             </ul>

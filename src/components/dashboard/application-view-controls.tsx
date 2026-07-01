@@ -19,20 +19,20 @@ export function ApplicationViewControls({
   onDensityChange,
 }: ApplicationViewControlsProps) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3.5 rounded-2xl border border-white/10 bg-slate-900/80 p-3.5 shadow-sm">
+    <div className="flex flex-wrap items-center justify-between gap-3.5 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-sm">
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-          <SlidersHorizontal className="h-3.5 w-3.5 text-sky-400" />
+        <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-600">
+          <SlidersHorizontal className="h-3.5 w-3.5 text-blue-600" />
           <span>Layout Mode:</span>
         </div>
-        <div className="inline-flex rounded-xl border border-white/15 bg-slate-950/70 p-1 shadow-inner">
+        <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
           <button
             type="button"
             onClick={() => onViewModeChange('list')}
             className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
               viewMode === 'list'
-                ? 'bg-sky-500 text-slate-950 shadow-md font-bold'
-                : 'text-slate-300 hover:text-white hover:bg-white/5'
+                ? 'bg-blue-600 text-white shadow-sm font-bold'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
             }`}
           >
             <List className="h-3.5 w-3.5" />
@@ -43,8 +43,8 @@ export function ApplicationViewControls({
             onClick={() => onViewModeChange('columns')}
             className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
               viewMode === 'columns'
-                ? 'bg-sky-500 text-slate-950 shadow-md font-bold'
-                : 'text-slate-300 hover:text-white hover:bg-white/5'
+                ? 'bg-blue-600 text-white shadow-sm font-bold'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
             }`}
           >
             <LayoutGrid className="h-3.5 w-3.5" />
@@ -54,8 +54,8 @@ export function ApplicationViewControls({
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
-        <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">Size / Density:</span>
-        <div className="inline-flex rounded-xl border border-white/15 bg-slate-950/70 p-1 shadow-inner">
+        <span className="text-xs font-bold uppercase tracking-wider text-slate-600">Size / Density:</span>
+        <div className="inline-flex rounded-xl border border-slate-200 bg-slate-50 p-1">
           {(['compact', 'normal', 'comfortable'] as const).map((size) => (
             <button
               key={size}
@@ -63,8 +63,8 @@ export function ApplicationViewControls({
               onClick={() => onDensityChange(size)}
               className={`capitalize rounded-lg px-3 py-1 text-xs font-semibold transition-all ${
                 density === size
-                  ? 'bg-white/20 text-white shadow-sm font-bold'
-                  : 'text-slate-400 hover:text-slate-200 hover:bg-white/5'
+                  ? 'bg-white text-slate-900 shadow-sm font-bold border border-slate-200'
+                  : 'text-slate-500 hover:text-slate-800 hover:bg-slate-200/50'
               }`}
             >
               {size}

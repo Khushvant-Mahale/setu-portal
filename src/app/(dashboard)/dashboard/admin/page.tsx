@@ -4,9 +4,11 @@ import { installIncomeCertificateService, installNonCreamyLayerService } from '@
 import { AdminDashboardTabbedView } from '@/components/dashboard/admin/admin-dashboard-tabbed-view';
 import { ApplicationPrimaryStateBadge } from '@/components/dashboard/agent/application-state-badges';
 import { SummaryCard } from '@/components/dashboard/agent/summary-card';
+import { PortalBanner } from '@/components/dashboard/portal-banner';
 import { SubmitButton } from '@/components/dashboard/submit-button';
 import { getCurrentUser } from '@/lib/auth';
 import { getAdminDashboardSummary, getAdminRecentApplications, getAdminStatusDistribution } from '@/lib/admin';
+import { getActiveBannersForRole } from '@/lib/banner';
 
 type AdminPageProps = {
   searchParams?: Promise<{
@@ -40,10 +42,11 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
   }
 
   const resolvedSearchParams = await searchParams;
-  const [summary, statusDistribution, recentApplications] = await Promise.all([
+  const [summary, statusDistribution, recentApplications, customSlides] = await Promise.all([
     getAdminDashboardSummary(),
     getAdminStatusDistribution(),
     getAdminRecentApplications(),
+    getActiveBannersForRole(user.role),
   ]);
 
   const isSuccess = resolvedSearchParams?.status === 'success';
@@ -52,18 +55,12 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
 
   return (
     <section className="space-y-5">
-      <header className="rounded-2xl border border-white/10 bg-white/5 p-5">
-        <p className="text-xs uppercase tracking-[0.16em] text-sky-300">Admin Control Center</p>
-        <h3 className="mt-2 text-2xl font-semibold text-white">Portal Administrative Dashboard</h3>
-        <p className="mt-2 text-sm text-slate-300">
-          Monitor services, users, applications, and system readiness from one administrative dashboard.
-        </p>
-      </header>
+      <PortalBanner variant="admin" customSlides={customSlides} />
 
       {hasMessage ? (
         <p
-          className={`rounded-xl border px-4 py-3 text-sm ${
-            isSuccess ? 'border-emerald-300/40 bg-emerald-500/10 text-emerald-200' : 'border-red-300/40 bg-red-500/10 text-red-200'
+          className={`rounded-xl border px-4 py-3 text-sm font-medium ${
+            isSuccess ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-red-300 bg-red-50 text-red-800'
           }`}
         >
           {resolvedSearchParams?.message}
@@ -86,69 +83,68 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
               <SummaryCard label="Processors" value={summary.processors} />
             </section>
 
-            <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.16em] text-sky-300">Quick Actions</p>
-                  <h4 className="mt-2 text-xl font-semibold text-white">Administrative Shortcuts</h4>
-                  <p className="mt-2 text-sm text-slate-300">Access the most important administrative modules from one place.</p>
+                  <h4 className="text-xl font-bold text-slate-900">Administrative Shortcuts</h4>
+                  <p className="mt-1 text-sm text-slate-600">Access the most important administrative modules from one place.</p>
                 </div>
               </div>
 
               <div className="mt-4 grid gap-3 md:grid-cols-2">
-                <article className="rounded-xl border border-white/10 bg-white/5 p-4">
-                  <p className="text-sm font-semibold text-slate-100">Manage Services</p>
-                  <p className="mt-1 text-sm text-slate-300">Create, review, activate, and maintain portal services.</p>
+                <article className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <p className="text-sm font-bold text-slate-900">Manage Services</p>
+                  <p className="mt-1 text-sm text-slate-600">Create, review, activate, and maintain portal services.</p>
                   <div className="mt-3">
-                    <Link href="/dashboard/admin/services" className="inline-flex rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-slate-100 transition hover:bg-white/10">
+                    <Link href="/dashboard/admin/services" className="inline-flex rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 transition hover:bg-slate-100 shadow-sm">
                       Open Service Administration
                     </Link>
                   </div>
                 </article>
 
-                <article className="rounded-xl border border-white/10 bg-white/5 p-4">
-                  <p className="text-sm font-semibold text-slate-100">Manage Internal Users</p>
-                  <p className="mt-1 text-sm text-slate-300">Create and monitor Admin, Processor, and Cyber Agent accounts.</p>
+                <article className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <p className="text-sm font-bold text-slate-900">Manage Internal Users</p>
+                  <p className="mt-1 text-sm text-slate-600">Create and monitor Admin, Processor, and Cyber Agent accounts.</p>
                   <div className="mt-3">
-                    <Link href="/dashboard/admin/users" className="inline-flex rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-slate-100 transition hover:bg-white/10">
+                    <Link href="/dashboard/admin/users" className="inline-flex rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 transition hover:bg-slate-100 shadow-sm">
                       Open Internal Users
                     </Link>
                   </div>
                 </article>
 
-                <article className="rounded-xl border border-white/10 bg-white/5 p-4">
-                  <p className="text-sm font-semibold text-slate-100">View Applications</p>
-                  <p className="mt-1 text-sm text-slate-300">Portal-wide application visibility is available in the applications module.</p>
+                <article className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <p className="text-sm font-bold text-slate-900">View Applications</p>
+                  <p className="mt-1 text-sm text-slate-600">Portal-wide application visibility is available in the applications module.</p>
                   <div className="mt-3">
-                    <Link href="/dashboard/admin/applications" className="inline-flex rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-slate-100 transition hover:bg-white/10">
+                    <Link href="/dashboard/admin/applications" className="inline-flex rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 transition hover:bg-slate-100 shadow-sm">
                       Open Applications
                     </Link>
                   </div>
                 </article>
 
-                <article className="rounded-xl border border-white/10 bg-white/5 p-4">
-                  <p className="text-sm font-semibold text-slate-100">Review Reports</p>
-                  <p className="mt-1 text-sm text-slate-300">Review service volume, completion outcomes, and export operational records.</p>
+                <article className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                  <p className="text-sm font-bold text-slate-900">Review Reports</p>
+                  <p className="mt-1 text-sm text-slate-600">Review service volume, completion outcomes, and export operational records.</p>
                   <div className="mt-3">
-                    <Link href="/dashboard/admin/reports" className="inline-flex rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-slate-100 transition hover:bg-white/10">
+                    <Link href="/dashboard/admin/reports" className="inline-flex rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 transition hover:bg-slate-100 shadow-sm">
                       Open Reports
                     </Link>
                   </div>
                 </article>
               </div>
 
-              <div className="mt-4 rounded-xl border border-white/10 bg-white/5 p-4">
+              <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
                 <div className="grid gap-3 md:grid-cols-2">
                   <div>
-                    <p className="text-sm font-semibold text-slate-100">System Utility</p>
-                    <p className="mt-1 text-sm text-slate-300">Install default service definitions when provisioning a fresh environment.</p>
+                    <p className="text-sm font-bold text-slate-900">System Utility</p>
+                    <p className="mt-1 text-sm text-slate-600">Install default service definitions when provisioning a fresh environment.</p>
                   </div>
                   <form action={installIncomeCertificateService}>
                     <input type="hidden" name="redirectTo" value="/dashboard/admin" />
                     <SubmitButton
                       idleLabel="Install Income Certificate"
                       pendingLabel="Installing Service..."
-                      className="rounded-lg border border-emerald-300 bg-emerald-100 px-3 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50"
+                      className="rounded-lg border border-emerald-300 bg-emerald-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
                     />
                   </form>
                   <form action={installNonCreamyLayerService} className="md:col-start-2">
@@ -156,7 +152,7 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
                     <SubmitButton
                       idleLabel="Install NCL Certificate"
                       pendingLabel="Installing Service..."
-                      className="rounded-lg border border-emerald-300 bg-emerald-100 px-3 py-2 text-sm font-semibold text-emerald-700 transition hover:bg-emerald-50"
+                      className="rounded-lg border border-emerald-300 bg-emerald-600 px-3 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700"
                     />
                   </form>
                 </div>
@@ -166,22 +162,21 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
         }
         activityTab={
           <div className="space-y-5">
-            <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="text-xs uppercase tracking-[0.16em] text-sky-300">Recent Activity</p>
-                  <h4 className="mt-2 text-xl font-semibold text-white">Latest Applications</h4>
-                  <p className="mt-2 text-sm text-slate-300">Most recent applications entering the portal workflow.</p>
+                  <h4 className="text-xl font-bold text-slate-900">Latest Applications</h4>
+                  <p className="mt-1 text-sm text-slate-600">Most recent applications entering the portal workflow.</p>
                 </div>
-                <Link href="/dashboard/admin/applications" className="rounded-lg border border-white/15 px-3 py-2 text-sm font-semibold text-slate-100 transition hover:bg-white/10">
+                <Link href="/dashboard/admin/applications" className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-800 transition hover:bg-slate-100 shadow-sm">
                   View All Applications
                 </Link>
               </div>
 
-              <div className="mt-4 overflow-x-auto rounded-xl border border-white/10">
-                <table className="min-w-full divide-y divide-white/10 text-sm">
-                  <thead>
-                    <tr className="text-left text-xs uppercase tracking-[0.08em] text-slate-400">
+              <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
+                <table className="min-w-full divide-y divide-slate-200 text-sm">
+                  <thead className="bg-slate-50">
+                    <tr className="text-left text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
                       <th className="px-4 py-3">Application</th>
                       <th className="px-4 py-3">Applicant</th>
                       <th className="px-4 py-3">Service</th>
@@ -189,10 +184,10 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
                       <th className="px-4 py-3">Created</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-white/5 text-slate-200">
+                  <tbody className="divide-y divide-slate-100 text-slate-800 bg-white">
                     {recentApplications.length === 0 ? (
                       <tr>
-                        <td colSpan={5} className="px-4 py-6 text-slate-400">
+                        <td colSpan={5} className="px-4 py-6 text-slate-500 text-center font-medium">
                           No recent applications found.
                         </td>
                       </tr>
@@ -201,23 +196,23 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
                         const hasActiveAssignment = application.assignments.length > 0;
 
                         return (
-                          <tr key={application.id}>
-                            <td className="px-4 py-3 font-medium text-slate-100">
-                              <Link href={`/dashboard/admin/applications/${application.applicationNo}`} className="hover:underline">
+                          <tr key={application.id} className="hover:bg-slate-50/80 transition">
+                            <td className="px-4 py-3 font-bold text-slate-900">
+                              <Link href={`/dashboard/admin/applications/${application.applicationNo}`} className="hover:underline text-blue-600">
                                 {application.applicationNo}
                               </Link>
                             </td>
                             <td className="px-4 py-3">
-                              <div>{application.applicant.name}</div>
-                              <div className="text-xs text-slate-400">
+                              <div className="font-semibold text-slate-900">{application.applicant.name}</div>
+                              <div className="text-xs text-slate-500 font-medium">
                                 Submitted by {application.submittedBy?.name ?? application.applicant.name}
                               </div>
                             </td>
-                            <td className="px-4 py-3">{application.service.name}</td>
+                            <td className="px-4 py-3 font-medium text-slate-800">{application.service.name}</td>
                             <td className="px-4 py-3">
                               <ApplicationPrimaryStateBadge status={application.currentStatus} hasActiveAssignment={hasActiveAssignment} />
                             </td>
-                            <td className="px-4 py-3 text-xs text-slate-400">{formatDateTime(application.createdAt)}</td>
+                            <td className="px-4 py-3 text-xs font-medium text-slate-500">{formatDateTime(application.createdAt)}</td>
                           </tr>
                         );
                       })
@@ -227,16 +222,15 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
               </div>
             </section>
 
-            <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-              <p className="text-xs uppercase tracking-[0.16em] text-sky-300">Workflow Status Distribution</p>
-              <h4 className="mt-2 text-xl font-semibold text-white">Application Status Snapshot</h4>
-              <p className="mt-2 text-sm text-slate-300">Current application volume grouped by workflow state.</p>
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+              <h4 className="text-xl font-bold text-slate-900">Workflow Status Snapshot</h4>
+              <p className="mt-1 text-sm text-slate-600">Current application volume grouped by workflow state.</p>
 
               <div className="mt-4 grid gap-3 md:grid-cols-2">
                 {statusDistribution.map((statusItem) => (
-                  <article key={statusItem.status} className="rounded-xl border border-white/10 bg-white/5 p-4">
-                    <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">{statusItem.label}</p>
-                    <p className="mt-2 text-3xl font-semibold text-slate-100">{statusItem.count}</p>
+                  <article key={statusItem.status} className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+                    <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500">{statusItem.label}</p>
+                    <p className="mt-2 text-3xl font-extrabold text-slate-900">{statusItem.count}</p>
                   </article>
                 ))}
               </div>
@@ -244,10 +238,9 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
           </div>
         }
         readinessTab={
-          <section className="rounded-2xl border border-white/10 bg-slate-900/70 p-5">
-            <p className="text-xs uppercase tracking-[0.16em] text-sky-300">System Readiness</p>
-            <h4 className="mt-2 text-xl font-semibold text-white">Platform Readiness Status</h4>
-            <p className="mt-2 text-sm text-slate-300">Operational capabilities currently enabled for this environment.</p>
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h4 className="text-xl font-bold text-slate-900">Platform Readiness Status</h4>
+            <p className="mt-1 text-sm text-slate-600">Operational capabilities currently enabled for this environment.</p>
 
             <div className="mt-4 space-y-3">
               {[
@@ -256,16 +249,16 @@ export default async function AdminDashboardPage({ searchParams }: AdminPageProp
                 { label: 'Dynamic Services', value: 'Enabled' as const },
                 { label: 'Environment', value: environmentLabel as 'Staging' | 'Development' },
               ].map((item) => (
-                <div key={item.label} className="flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3">
-                  <span className="text-sm font-medium text-slate-100">{item.label}</span>
+                <div key={item.label} className="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                  <span className="text-sm font-semibold text-slate-900">{item.label}</span>
                   <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${readinessBadge(item.value)}`}>{item.value}</span>
                 </div>
               ))}
             </div>
 
-            <div className="mt-4 rounded-xl border border-white/10 bg-white/5 px-4 py-3">
-              <p className="text-sm font-medium text-slate-100">Service Administration Note</p>
-              <p className="mt-1 text-sm text-slate-300">
+            <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+              <p className="text-sm font-bold text-slate-900">Service Administration Note</p>
+              <p className="mt-1 text-sm text-slate-600">
                 Service creation and maintenance are available from the Service Administration module.
               </p>
             </div>

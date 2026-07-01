@@ -74,7 +74,12 @@ export async function uploadCustomerFolderDocument(formData: FormData) {
     },
   });
 
+  const redirectTab = String(formData.get('redirectTab') ?? '').trim();
+
   revalidatePath('/dashboard/agent/digilocker');
   revalidatePath(`/dashboard/agent/customers/${customer.id}`);
+  if (redirectTab) {
+    redirect(`/dashboard/agent/customers/${customer.id}?tab=${redirectTab}`);
+  }
   redirect(`/dashboard/agent/digilocker?customerId=${customer.id}`);
 }

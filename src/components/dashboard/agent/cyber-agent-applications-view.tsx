@@ -1,6 +1,7 @@
 'use client';
 
 import { ApplicationStatus } from '@prisma/client';
+import { Download } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ApplicationPrimaryStateBadge } from '@/components/dashboard/agent/application-state-badges';
@@ -23,6 +24,10 @@ export type SerializedApplication = {
   };
   assignments: Array<{
     id: string;
+  }>;
+  documents?: Array<{
+    id: string;
+    createdAt: string;
   }>;
 };
 
@@ -80,9 +85,9 @@ export function CyberAgentApplicationsView({
 
   const renderApplicationTable = (items: SerializedApplication[], isInactive: boolean) => (
     <div className="overflow-x-auto">
-      <table className="min-w-full divide-y divide-white/10 text-left">
-        <thead>
-          <tr className="text-xs uppercase tracking-[0.08em] text-slate-400">
+      <table className="min-w-full divide-y divide-slate-200 text-left">
+        <thead className="bg-slate-50">
+          <tr className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
             <th className={tableCellPadding}>Application ID</th>
             <th className={tableCellPadding}>Customer</th>
             <th className={tableCellPadding}>Service</th>
@@ -91,10 +96,10 @@ export function CyberAgentApplicationsView({
             <th className={tableCellPadding}>Actions</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-white/5 text-slate-200">
+        <tbody className="divide-y divide-slate-100 bg-white text-slate-800">
           {items.map((application) => (
-            <tr key={application.id} className="transition hover:bg-white/[0.02]">
-              <td className={`${tableCellPadding} font-semibold text-slate-100`}>
+            <tr key={application.id} className="transition hover:bg-slate-50/80">
+              <td className={`${tableCellPadding} font-semibold text-slate-900`}>
                 <div>{application.applicationNo}</div>
                 {application.officialApplicationId ? (
                   <div className="mt-1">
@@ -103,11 +108,11 @@ export function CyberAgentApplicationsView({
                 ) : null}
               </td>
               <td className={tableCellPadding}>
-                <p className="font-medium text-slate-200">{application.applicant.name}</p>
-                {application.applicant.phone && <p className="text-xs text-slate-400">{application.applicant.phone}</p>}
+                <p className="font-semibold text-slate-900">{application.applicant.name}</p>
+                {application.applicant.phone && <p className="text-xs text-slate-500">{application.applicant.phone}</p>}
               </td>
-              <td className={`${tableCellPadding} text-slate-300`}>{application.service.name}</td>
-              <td className={`${tableCellPadding} text-slate-400 text-xs`}>{formatDateTime(application.createdAt)}</td>
+              <td className={`${tableCellPadding} text-slate-700 font-medium`}>{application.service.name}</td>
+              <td className={`${tableCellPadding} text-slate-500 text-xs font-medium`}>{formatDateTime(application.createdAt)}</td>
               <td className={tableCellPadding}>
                 <ApplicationPrimaryStateBadge status={application.currentStatus} hasActiveAssignment={application.assignments.length > 0} />
               </td>
@@ -115,12 +120,23 @@ export function CyberAgentApplicationsView({
                 <div className="flex flex-wrap gap-2">
                   <Link
                     href={`/dashboard/agent/applications/${application.applicationNo}`}
-                    className="rounded-lg border border-white/15 px-2.5 py-1 text-xs font-semibold text-slate-300 transition hover:border-sky-300/50 hover:bg-white/5"
+                    className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 shadow-sm"
                   >
                     Open
                   </Link>
+                  {application.currentStatus === 'COMPLETED' && application.documents && application.documents.length > 0 && (
+                    <a
+                      href={`/api/documents/${application.documents[0].id}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-emerald-700 shadow-sm inline-flex items-center gap-1"
+                    >
+                      <Download className="h-3 w-3" />
+                      Download
+                    </a>
+                  )}
                   {!isInactive && (
-                    <span className="rounded-lg border border-white/15 px-2.5 py-1 text-xs font-semibold text-slate-400">
+                    <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600">
                       {application.currentStatus === 'DRAFT'
                         ? 'Review Draft'
                         : application.currentStatus === 'NEED_CORRECTION'
@@ -131,7 +147,7 @@ export function CyberAgentApplicationsView({
                   {!isInactive && (application.currentStatus === 'DRAFT' || application.currentStatus === 'NEED_CORRECTION') && (
                     <Link
                       href={`/dashboard/agent/new?applicationNo=${application.applicationNo}`}
-                      className="rounded-lg bg-sky-500/20 px-2.5 py-1 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/30"
+                      className="rounded-lg bg-blue-600 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-blue-700 shadow-sm"
                     >
                       {application.currentStatus === 'NEED_CORRECTION' ? 'Correct' : 'Continue'}
                     </Link>
@@ -150,13 +166,13 @@ export function CyberAgentApplicationsView({
       {items.map((application) => (
         <article
           key={application.id}
-          className={`group rounded-xl border border-white/10 bg-slate-900/70 ${cardPadding} transition hover:border-sky-300/50 hover:bg-slate-900 flex flex-col justify-between`}
+          className={`group rounded-xl border border-slate-200 bg-white shadow-sm ${cardPadding} transition hover:border-blue-300 hover:shadow-md flex flex-col justify-between`}
         >
           <div>
             <div className="mb-3 flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-400">App ID</p>
-                <p className="mt-1 truncate font-semibold text-slate-100">{application.applicationNo}</p>
+                <p className="text-xs font-bold uppercase tracking-[0.08em] text-slate-500">App ID</p>
+                <p className="mt-1 truncate font-bold text-slate-900">{application.applicationNo}</p>
               </div>
               <ApplicationPrimaryStateBadge status={application.currentStatus} hasActiveAssignment={application.assignments.length > 0} />
             </div>
@@ -167,34 +183,45 @@ export function CyberAgentApplicationsView({
               </div>
             ) : null}
 
-            <div className="space-y-2 border-t border-white/10 pt-3">
+            <div className="space-y-2 border-t border-slate-100 pt-3">
               <div>
-                <p className="text-xs text-slate-400">Customer</p>
-                <p className="text-sm font-medium text-slate-200">{application.applicant.name}</p>
+                <p className="text-xs font-semibold text-slate-400">Customer</p>
+                <p className="text-sm font-semibold text-slate-900">{application.applicant.name}</p>
                 {application.applicant.phone && <p className="text-xs text-slate-500">{application.applicant.phone}</p>}
               </div>
 
               <div>
-                <p className="text-xs text-slate-400">Service</p>
-                <p className="text-sm font-medium text-slate-200">{application.service.name}</p>
+                <p className="text-xs font-semibold text-slate-400">Service</p>
+                <p className="text-sm font-medium text-slate-800">{application.service.name}</p>
               </div>
 
-              <div className="flex items-center justify-between text-xs text-slate-400">
+              <div className="flex items-center justify-between text-xs text-slate-500 font-medium">
                 <span>Submitted: {formatDateTime(application.createdAt)}</span>
               </div>
             </div>
           </div>
 
-          <div className="mt-4 flex flex-wrap gap-2 border-t border-white/10 pt-3">
+          <div className="mt-4 flex flex-wrap gap-2 border-t border-slate-100 pt-3">
             <Link
               href={`/dashboard/agent/applications/${application.applicationNo}`}
-              className="rounded-lg border border-white/15 px-2.5 py-1 text-xs font-semibold text-slate-300 transition hover:border-sky-300/50 hover:bg-white/5"
+              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 shadow-sm"
             >
               Open
             </Link>
+            {application.currentStatus === 'COMPLETED' && application.documents && application.documents.length > 0 && (
+              <a
+                href={`/api/documents/${application.documents[0].id}`}
+                target="_blank"
+                rel="noreferrer"
+                className="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-emerald-700 shadow-sm inline-flex items-center gap-1"
+              >
+                <Download className="h-3 w-3" />
+                Download
+              </a>
+            )}
             {!isInactive ? (
               <>
-                <span className="rounded-lg border border-white/15 px-2.5 py-1 text-xs font-semibold text-slate-300 group-hover:border-sky-300/50">
+                <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600">
                   {application.currentStatus === 'DRAFT'
                     ? 'Review Draft'
                     : application.currentStatus === 'NEED_CORRECTION'
@@ -204,14 +231,14 @@ export function CyberAgentApplicationsView({
                 {(application.currentStatus === 'DRAFT' || application.currentStatus === 'NEED_CORRECTION') && (
                   <Link
                     href={`/dashboard/agent/new?applicationNo=${application.applicationNo}`}
-                    className="rounded-lg bg-sky-500/20 px-2.5 py-1 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/30"
+                    className="rounded-lg bg-blue-600 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-blue-700 shadow-sm"
                   >
                     {application.currentStatus === 'NEED_CORRECTION' ? 'Correct' : 'Continue'}
                   </Link>
                 )}
               </>
             ) : (
-              <span className="rounded-lg border border-white/15 px-2.5 py-1 text-xs font-semibold text-slate-300 group-hover:border-slate-300/50">
+              <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-600">
                 View Details
               </span>
             )}
@@ -233,13 +260,13 @@ export function CyberAgentApplicationsView({
       {activeApplications.length > 0 && (
         <section className="space-y-3">
           <div>
-            <h4 className="text-lg font-semibold text-white">Active Applications</h4>
-            <p className="mt-1 text-sm text-slate-400">
+            <h4 className="text-lg font-bold text-slate-900">Active Applications</h4>
+            <p className="mt-0.5 text-sm text-slate-600">
               Draft, assigned/unassigned submissions, and applications still moving through workflow.
             </p>
           </div>
           {viewMode === 'list' ? (
-            <div className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               {renderApplicationTable(activeApplications, false)}
             </div>
           ) : (
@@ -251,11 +278,11 @@ export function CyberAgentApplicationsView({
       {inactiveApplications.length > 0 && (
         <section className="space-y-3">
           <div>
-            <h4 className="text-lg font-semibold text-white">Completed & Archived</h4>
-            <p className="mt-1 text-sm text-slate-400">Completed and rejected applications for reference.</p>
+            <h4 className="text-lg font-bold text-slate-900">Completed & Archived</h4>
+            <p className="mt-0.5 text-sm text-slate-600">Completed and rejected applications for reference.</p>
           </div>
           {viewMode === 'list' ? (
-            <div className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
+            <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               {renderApplicationTable(inactiveApplications, true)}
             </div>
           ) : (

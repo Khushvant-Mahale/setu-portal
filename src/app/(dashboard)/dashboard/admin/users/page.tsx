@@ -80,23 +80,10 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
 
   return (
     <section className="space-y-5">
-      <header className="rounded-2xl border border-white/10 bg-white/5 p-5">
-        <p className="text-xs uppercase tracking-[0.16em] text-sky-300">Internal User Management</p>
-        <h3 className="mt-2 text-2xl font-semibold text-white">Portal Internal User Administration</h3>
-        <p className="mt-2 text-sm text-slate-300">
-          Public registration is limited to Citizen and Cyber Agent. Processor/Admin accounts are created here.
-        </p>
-        <div className="mt-4 flex flex-wrap gap-2">
-          <Link href="/dashboard/admin" className="rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-slate-100 transition hover:bg-white/10">
-            Back to Admin Control Center
-          </Link>
-        </div>
-      </header>
-
       {hasMessage ? (
         <p
-          className={`rounded-xl border px-4 py-3 text-sm ${
-            isSuccess ? 'border-emerald-300/40 bg-emerald-500/10 text-emerald-200' : 'border-red-300/40 bg-red-500/10 text-red-200'
+          className={`rounded-xl border px-4 py-3 text-sm font-medium ${
+            isSuccess ? 'border-emerald-300 bg-emerald-50 text-emerald-800' : 'border-red-300 bg-red-50 text-red-800'
           }`}
         >
           {resolvedSearchParams?.message}
@@ -113,39 +100,38 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
       </section>
 
       <section className="space-y-5">
-        <form action={createInternalUser} className="space-y-4 rounded-2xl border border-white/10 bg-slate-900/70 p-5">
+        <form action={createInternalUser} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div>
-            <p className="text-xs uppercase tracking-[0.16em] text-sky-300">Create Internal User</p>
-            <h4 className="mt-2 text-xl font-semibold text-white">Register Admin, Processor, or Cyber Agent</h4>
-            <p className="mt-2 text-sm text-slate-300">Create operational accounts here instead of exposing internal roles through public sign-up.</p>
+            <h4 className="text-xl font-bold text-slate-900">Register Admin, Processor, or Cyber Agent</h4>
+            <p className="mt-1 text-sm text-slate-600">Create operational accounts here instead of exposing internal roles through public sign-up.</p>
           </div>
 
           <div className="grid gap-3 md:grid-cols-2">
-            <label className="text-xs text-slate-300">
-              <span className="mb-1 block uppercase tracking-[0.08em]">Name</span>
+            <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
+              <span className="mb-1 block">Name</span>
               <input
                 name="name"
                 required
                 placeholder="Enter full name"
-                className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-white outline-none focus:border-sky-300"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:bg-white transition"
               />
             </label>
 
-            <label className="text-xs text-slate-300">
-              <span className="mb-1 block uppercase tracking-[0.08em]">Mobile number</span>
+            <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
+              <span className="mb-1 block">Mobile number</span>
               <input
                 name="phone"
                 required
                 inputMode="numeric"
                 maxLength={10}
                 placeholder="9876543210"
-                className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-white outline-none focus:border-sky-300"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:bg-white transition"
               />
             </label>
 
-            <label className="text-xs text-slate-300">
-              <span className="mb-1 block uppercase tracking-[0.08em]">Role</span>
-              <select name="role" required className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-white outline-none focus:border-sky-300">
+            <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
+              <span className="mb-1 block">Role</span>
+              <select name="role" required className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:bg-white transition">
                 {INTERNAL_ROLES.map((role) => (
                   <option key={role.value} value={role.value}>
                     {role.label}
@@ -154,25 +140,25 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
               </select>
             </label>
 
-            <label className="text-xs text-slate-300">
-              <span className="mb-1 block uppercase tracking-[0.08em]">Active status</span>
-              <select name="isActive" defaultValue="true" className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-white outline-none focus:border-sky-300">
+            <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
+              <span className="mb-1 block">Active status</span>
+              <select name="isActive" defaultValue="true" className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none focus:border-blue-500 focus:bg-white transition">
                 <option value="true">Active</option>
                 <option value="false">Inactive</option>
               </select>
             </label>
 
-            <label className="text-xs text-slate-300 md:col-span-2">
-              <span className="mb-1 block uppercase tracking-[0.08em]">Password</span>
+            <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600 md:col-span-2">
+              <span className="mb-1 block">Password</span>
               <input
                 name="password"
                 type="password"
                 required
                 minLength={8}
                 placeholder="Set a strong temporary password"
-                className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-white outline-none focus:border-sky-300"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:bg-white transition"
               />
-              <span className="mt-1 block text-[11px] text-slate-400">
+              <span className="mt-1 block text-[11px] font-medium text-slate-500 capitalize">
                 Use at least 8 characters with uppercase, lowercase, number, and special character.
               </span>
             </label>
@@ -181,32 +167,31 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
           <SubmitButton
             idleLabel="Create Internal User"
             pendingLabel="Creating User..."
-            className="rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-sky-400"
+            className="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
           />
         </form>
 
-        <section className="overflow-hidden rounded-2xl border border-white/10 bg-slate-900/70">
-          <div className="border-b border-white/10 px-5 py-4">
-            <p className="text-xs uppercase tracking-[0.16em] text-sky-300">User Registry</p>
-            <h4 className="mt-2 text-xl font-semibold text-white">Internal Account Directory</h4>
-            <p className="mt-2 text-sm text-slate-300">Operational users created here can access workflow dashboards according to role permissions.</p>
+        <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+          <div className="border-b border-slate-200 px-5 py-4 bg-slate-50/50">
+            <h4 className="text-lg font-bold text-slate-900">Internal Account Directory</h4>
+            <p className="mt-0.5 text-sm text-slate-600">Operational users created here can access workflow dashboards according to role permissions.</p>
           </div>
 
-          <div className="border-b border-white/10 px-5 py-4">
+          <div className="border-b border-slate-200 px-5 py-4">
             <form className="grid gap-3 md:grid-cols-2 xl:grid-cols-[1.4fr_0.9fr_0.9fr_auto_auto]">
-              <label className="text-xs text-slate-300">
-                <span className="mb-1 block uppercase tracking-[0.08em]">Search</span>
+              <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
+                <span className="mb-1 block">Search</span>
                 <input
                   name="query"
                   defaultValue={query}
                   placeholder="Search name, mobile, or email"
-                  className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-white outline-none focus:border-sky-300"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-blue-500 focus:bg-white transition"
                 />
               </label>
 
-              <label className="text-xs text-slate-300">
-                <span className="mb-1 block uppercase tracking-[0.08em]">Role</span>
-                <select name="role" defaultValue={selectedRole} className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-white outline-none focus:border-sky-300">
+              <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
+                <span className="mb-1 block">Role</span>
+                <select name="role" defaultValue={selectedRole} className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:bg-white transition">
                   <option value="">All roles</option>
                   {INTERNAL_ROLES.map((role) => (
                     <option key={role.value} value={role.value}>
@@ -216,9 +201,9 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
                 </select>
               </label>
 
-              <label className="text-xs text-slate-300">
-                <span className="mb-1 block uppercase tracking-[0.08em]">Status</span>
-                <select name="accountStatus" defaultValue={accountStatus} className="w-full rounded-lg border border-white/15 bg-slate-950/70 px-3 py-2 text-sm text-white outline-none focus:border-sky-300">
+              <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
+                <span className="mb-1 block">Status</span>
+                <select name="accountStatus" defaultValue={accountStatus} className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500 focus:bg-white transition">
                   <option value="">All</option>
                   <option value="ACTIVE">Active</option>
                   <option value="INACTIVE">Inactive</option>
@@ -227,14 +212,14 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
 
               <button
                 type="submit"
-                className="self-end rounded-xl bg-sky-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-sky-400"
+                className="self-end rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
               >
                 Apply Filters
               </button>
 
               <Link
                 href="/dashboard/admin/users"
-                className="self-end rounded-xl border border-white/15 px-4 py-2.5 text-center text-sm font-semibold text-slate-100 transition hover:bg-white/10"
+                className="self-end rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-center text-sm font-semibold text-slate-700 transition hover:bg-slate-100"
               >
                 Clear
               </Link>
@@ -242,9 +227,9 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
           </div>
 
           <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-white/10 text-sm">
-              <thead>
-                <tr className="text-left text-xs uppercase tracking-[0.08em] text-slate-400">
+            <table className="min-w-full divide-y divide-slate-200 text-sm">
+              <thead className="bg-slate-50">
+                <tr className="text-left text-xs font-bold uppercase tracking-[0.08em] text-slate-600">
                   <th className="px-4 py-3">Name</th>
                   <th className="px-4 py-3">Mobile</th>
                   <th className="px-4 py-3">Email</th>
@@ -254,21 +239,21 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
                   <th className="px-4 py-3">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/5 text-slate-200">
+              <tbody className="divide-y divide-slate-100 text-slate-800 bg-white">
                 {users.length === 0 ? (
                   <tr>
-                    <td className="px-4 py-6 text-slate-400" colSpan={7}>
+                    <td className="px-4 py-6 text-slate-500 text-center font-medium" colSpan={7}>
                       No internal users found for the current filters.
                     </td>
                   </tr>
                 ) : (
                   users.map((internalUser) => (
-                    <tr key={internalUser.id}>
+                    <tr key={internalUser.id} className="hover:bg-slate-50/80 transition">
                       <td className="px-4 py-3">
-                        <div className="font-medium text-slate-100">{internalUser.name}</div>
+                        <div className="font-bold text-slate-900">{internalUser.name}</div>
                       </td>
-                      <td className="px-4 py-3">{internalUser.phone ?? 'N/A'}</td>
-                      <td className="px-4 py-3 text-xs text-slate-400">{internalUser.email}</td>
+                      <td className="px-4 py-3 font-semibold text-slate-900">{internalUser.phone ?? 'N/A'}</td>
+                      <td className="px-4 py-3 text-xs text-slate-500 font-medium">{internalUser.email}</td>
                       <td className="px-4 py-3">
                         <span className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${roleBadgeClass(internalUser.role)}`}>
                           {internalUser.role.replace(/_/g, ' ')}
@@ -277,18 +262,18 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
                       <td className="px-4 py-3">
                         <span
                           className={`inline-flex rounded-full border px-2.5 py-1 text-xs font-semibold ${
-                            internalUser.isActive ? 'border-emerald-300 bg-emerald-100 text-emerald-700' : 'border-rose-300 bg-rose-100 text-rose-700'
+                            internalUser.isActive ? 'border-emerald-300 bg-emerald-100 text-emerald-800' : 'border-rose-300 bg-rose-100 text-rose-800'
                           }`}
                         >
                           {internalUser.isActive ? 'Active' : 'Inactive'}
                         </span>
                       </td>
-                      <td className="px-4 py-3 text-xs text-slate-400">{formatDateTime(internalUser.createdAt)}</td>
+                      <td className="px-4 py-3 text-xs font-medium text-slate-500">{formatDateTime(internalUser.createdAt)}</td>
                       <td className="px-4 py-3">
                         <div className="flex flex-wrap gap-2">
                           <Link
                             href={`/dashboard/admin/users/${internalUser.id}/edit`}
-                            className="rounded-lg border border-sky-300 bg-sky-100 px-3 py-1.5 text-xs font-semibold text-sky-700 transition hover:bg-sky-50"
+                            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 shadow-sm"
                           >
                             Edit
                           </Link>
@@ -297,7 +282,7 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
                             <button
                               type="button"
                               disabled
-                              className="rounded-lg border border-slate-300 bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-500"
+                              className="rounded-lg border border-slate-200 bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-400"
                             >
                               Current Admin
                             </button>
@@ -309,10 +294,10 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
                               <SubmitButton
                                 idleLabel={internalUser.isActive ? 'Deactivate' : 'Activate'}
                                 pendingLabel={internalUser.isActive ? 'Deactivating...' : 'Activating...'}
-                                className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                                className={`rounded-lg px-3 py-1.5 text-xs font-semibold shadow-sm transition ${
                                   internalUser.isActive
-                                    ? 'border border-rose-300 bg-rose-100 text-rose-700 hover:bg-rose-50'
-                                    : 'border border-emerald-300 bg-emerald-100 text-emerald-700 hover:bg-emerald-50'
+                                    ? 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
+                                    : 'border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
                                 }`}
                               />
                             </form>
@@ -320,7 +305,7 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
 
                           <Link
                             href={`/dashboard/admin/users/${internalUser.id}/edit#reset-password`}
-                            className="rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-slate-100 transition hover:bg-white/10"
+                            className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100 shadow-sm"
                           >
                             Reset Password
                           </Link>
