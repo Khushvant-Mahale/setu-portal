@@ -193,28 +193,21 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
         </p>
 
         <form action={applyUserProfileThemeAction} className="mt-6">
-          <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+          <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
             {/* System Default Option */}
-            <label className="relative rounded-xl border border-slate-200 bg-slate-50 p-4 hover:border-slate-300 transition cursor-pointer flex flex-col justify-between space-y-4">
-              <div>
-                <div className="flex items-start justify-between">
-                  <span className="font-semibold text-sm text-slate-800">System Default</span>
-                  <input
-                    type="radio"
-                    name="themeId"
-                    value="system-default"
-                    defaultChecked={!user.selectedThemeId}
-                    className="mt-0.5 h-4 w-4 border-slate-300 text-blue-600 focus:ring-blue-500"
-                  />
-                </div>
-                <p className="text-[10px] text-slate-500 mt-1 leading-normal font-medium">
-                  Automatically syncs with the default portal theme set by the administrator.
-                </p>
+            <label className="relative flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 p-2 px-3 hover:border-slate-300 transition cursor-pointer">
+              <div className="flex items-center gap-2">
+                <input
+                  type="radio"
+                  name="themeId"
+                  value="system-default"
+                  defaultChecked={!user.selectedThemeId}
+                  className="h-4 w-4 border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                />
+                <span className="font-semibold text-xs text-slate-800">System Default</span>
               </div>
-              <div className="flex gap-1.5 mt-2">
-                <div className="h-5 w-10 rounded border border-dashed border-slate-300 bg-white flex items-center justify-center text-[9px] text-slate-400 font-bold shrink-0">
-                  Auto
-                </div>
+              <div className="h-4.5 w-9 rounded border border-dashed border-slate-300 bg-white flex items-center justify-center text-[8px] text-slate-400 font-bold shrink-0">
+                Auto
               </div>
             </label>
 
@@ -222,24 +215,20 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
             {presets.map((p) => {
               const isUserTheme = user.selectedThemeId === p.id;
               return (
-                <label key={p.id} className={`relative rounded-xl border p-4 hover:border-slate-300 transition cursor-pointer flex flex-col justify-between space-y-4 ${isUserTheme ? 'border-blue-500 bg-blue-50/10' : 'border-slate-200 bg-white'}`}>
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <span className="font-semibold text-sm text-slate-800 truncate" title={p.name}>{p.name}</span>
-                      <input
-                        type="radio"
-                        name="themeId"
-                        value={p.id}
-                        defaultChecked={isUserTheme}
-                        className="mt-0.5 h-4 w-4 border-slate-300 text-blue-600 focus:ring-blue-500"
-                      />
-                    </div>
+                <label key={p.id} className={`relative flex items-center justify-between gap-3 rounded-lg border p-2 px-3 hover:border-slate-300 transition cursor-pointer ${isUserTheme ? 'border-blue-500 bg-blue-50/10' : 'border-slate-200 bg-white'}`}>
+                  <div className="flex items-center gap-2 truncate">
+                    <input
+                      type="radio"
+                      name="themeId"
+                      value={p.id}
+                      defaultChecked={isUserTheme}
+                      className="h-4 w-4 border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
+                    />
+                    <span className="font-semibold text-xs text-slate-800 truncate" title={p.name}>{p.name}</span>
                   </div>
-                  <div>
-                    <div className="flex gap-1.5 mt-2">
-                      <div className="h-5 w-10 rounded border border-slate-200 shrink-0" style={{ background: p.headerSidebarBg }} />
-                      <div className="h-5 w-10 rounded border border-slate-200 shrink-0" style={{ background: p.bodyBg }} />
-                    </div>
+                  <div className="flex gap-1 shrink-0">
+                    <div className="h-4 w-6 rounded border border-slate-200" style={{ background: p.headerSidebarBg }} />
+                    <div className="h-4 w-6 rounded border border-slate-200" style={{ background: p.bodyBg }} />
                   </div>
                 </label>
               );

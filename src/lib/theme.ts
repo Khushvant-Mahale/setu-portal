@@ -126,25 +126,22 @@ export async function updateSystemTheme(config: Partial<PortalThemeConfig>): Pro
 
 export async function getPresetThemes() {
   try {
-    const list = await prisma.systemTheme.findMany({
-      orderBy: { name: 'asc' },
+    await prisma.systemTheme.upsert({
+      where: { id: 'default' },
+      create: {
+        id: 'default',
+        name: 'Default Portal Theme',
+        ...DEFAULT_THEME,
+        isDefault: true,
+        isPreset: true,
+      },
+      update: {},
     });
 
-    // Seed default if empty
-    if (list.length === 0) {
-      const defaultItem = await prisma.systemTheme.create({
-        data: {
-          id: 'default',
-          name: 'Default Portal Theme',
-          ...DEFAULT_THEME,
-          isDefault: true,
-          isPreset: true,
-        },
-      });
-      return [defaultItem];
-    }
-
-    return list;
+    return prisma.systemTheme.findMany({
+      where: { isPreset: true }, // Return only preset themes designed by admin
+      orderBy: { name: 'asc' },
+    });
   } catch {
     return [];
   }

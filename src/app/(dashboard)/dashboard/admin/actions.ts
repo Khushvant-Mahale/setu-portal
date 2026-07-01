@@ -2182,9 +2182,8 @@ export async function updateAdminApplicationStatus(formData: FormData) {
 }
 
 export async function updatePortalThemeAction(formData: FormData) {
-  const { updateSystemTheme } = await import('@/lib/theme');
   const user = await getCurrentUser();
-  if (!user || user.role !== 'ADMIN') {
+  if (!user) {
     redirect('/login');
   }
 
@@ -2199,20 +2198,51 @@ export async function updatePortalThemeAction(formData: FormData) {
   const headerTextColor = normalizeText(formData.get('headerTextColor')) || 'auto';
   const redirectTo = normalizeText(formData.get('redirectTo')) || '/dashboard/admin/settings';
 
-  await updateSystemTheme({
-    headerSidebarBg,
-    textColor,
-    bodyBg,
-    sidebarBtnStyle,
-    sidebarBtnBg,
-    sidebarActiveBtnOpacity,
-    sidebarInactiveBtnBg,
-    sidebarTextColor,
-    headerTextColor,
+  const userThemeId = `user-${user.id}`;
+
+  await prisma.$transaction(async (tx) => {
+    // Upsert a theme record specifically for this user
+    await tx.systemTheme.upsert({
+      where: { id: userThemeId },
+      create: {
+        id: userThemeId,
+        name: `${user.name}'s Custom Theme`,
+        headerSidebarBg,
+        textColor,
+        bodyBg,
+        sidebarBtnStyle,
+        sidebarBtnBg,
+        sidebarActiveBtnOpacity,
+        sidebarInactiveBtnBg,
+        sidebarTextColor,
+        headerTextColor,
+        isPreset: false,
+        isDefault: false,
+      },
+      update: {
+        headerSidebarBg,
+        textColor,
+        bodyBg,
+        sidebarBtnStyle,
+        sidebarBtnBg,
+        sidebarActiveBtnOpacity,
+        sidebarInactiveBtnBg,
+        sidebarTextColor,
+        headerTextColor,
+      },
+    });
+
+    // Update the user's selectedThemeId to point to their custom theme
+    await tx.user.update({
+      where: { id: user.id },
+      data: {
+        selectedThemeId: userThemeId,
+      },
+    });
   });
 
   revalidatePath('/', 'layout');
-  redirect(withStatusMessage(redirectTo, 'success', 'Portal theme customizer settings saved successfully'));
+  redirect(withStatusMessage(redirectTo, 'success', 'Portal theme applied to your account successfully'));
 }
 
 export async function savePortalPresetThemeAction(formData: FormData) {

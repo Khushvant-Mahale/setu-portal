@@ -180,49 +180,51 @@ export default async function AdminSettingsPage() {
           <h4 className="mt-2 text-lg font-semibold text-slate-950">Uploaded Preset Themes</h4>
           <p className="mt-2 text-xs text-slate-600">These presets are available for all users to select and apply from their account settings.</p>
 
-          <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 shadow-sm bg-slate-50 p-2">
+          <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 shadow-sm bg-white">
             {presets.length === 0 ? (
               <p className="text-sm text-slate-500 p-4">No preset themes configured yet.</p>
             ) : (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="divide-y divide-slate-100">
                 {presets.map((p) => (
-                  <div key={p.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex flex-col justify-between space-y-4">
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-sm text-slate-900 truncate" title={p.name}>{p.name}</span>
-                        {p.isDefault ? (
-                          <span className="rounded-full bg-emerald-100 border border-emerald-300 px-2 py-0.5 text-[10px] font-bold text-emerald-800 shrink-0">
-                            Default
-                          </span>
-                        ) : null}
-                      </div>
-
-                      {/* Swatch Previews */}
-                      <div className="mt-2 flex gap-1.5">
-                        <div className="h-6 w-12 rounded border border-slate-200 shrink-0" style={{ background: p.headerSidebarBg }} title="Header/Sidebar" />
-                        <div className="h-6 w-12 rounded border border-slate-200 shrink-0" style={{ background: p.bodyBg }} title="Body" />
-                        <span className="text-[10px] text-slate-500 self-center font-mono shrink-0">
-                          Text: {p.textColor}
+                  <div key={p.id} className="flex flex-wrap items-center justify-between gap-3 p-3 px-4 hover:bg-slate-50 transition">
+                    {/* Left: Info */}
+                    <div className="flex items-center gap-3">
+                      <span className="font-semibold text-sm text-slate-900">{p.name}</span>
+                      {p.isDefault ? (
+                        <span className="rounded-full bg-emerald-100 border border-emerald-300 px-2 py-0.5 text-[9px] font-bold text-emerald-800 shrink-0">
+                          Default
                         </span>
-                      </div>
+                      ) : null}
                     </div>
 
-                    <div className="flex items-center gap-2 border-t border-slate-100 pt-3">
+                    {/* Middle: Colors */}
+                    <div className="flex items-center gap-3">
+                      <div className="flex gap-1 shrink-0">
+                        <div className="h-4.5 w-9 rounded border border-slate-200" style={{ background: p.headerSidebarBg }} title="Header/Sidebar" />
+                        <div className="h-4.5 w-9 rounded border border-slate-200" style={{ background: p.bodyBg }} title="Body" />
+                      </div>
+                      <span className="text-[10px] text-slate-500 font-mono shrink-0">
+                        Text: {p.textColor}
+                      </span>
+                    </div>
+
+                    {/* Right: Actions */}
+                    <div className="flex items-center gap-2">
                       {!p.isDefault ? (
                         <form action={setPortalDefaultThemeAction}>
                           <input type="hidden" name="themeId" value={p.id} />
-                          <button type="submit" className="rounded-lg bg-blue-50 border border-blue-200 px-3 py-1.5 text-xs font-bold text-blue-700 transition hover:bg-blue-100 cursor-pointer">
+                          <button type="submit" className="rounded-lg bg-blue-50 border border-blue-200 px-2.5 py-1 text-xs font-bold text-blue-700 transition hover:bg-blue-100 cursor-pointer">
                             Make Default
                           </button>
                         </form>
                       ) : (
-                        <span className="text-xs text-slate-500 font-medium">Active Default</span>
+                        <span className="text-xs text-slate-400 font-medium">Active Default</span>
                       )}
 
                       {p.id !== 'default' ? (
-                        <form action={deletePortalPresetThemeAction}>
+                        <form action={deletePortalPresetThemeAction} onSubmit={(e) => { if (!confirm('Are you sure you want to delete this preset theme?')) e.preventDefault(); }}>
                           <input type="hidden" name="themeId" value={p.id} />
-                          <button type="submit" className="rounded-lg bg-rose-50 border border-rose-200 px-3 py-1.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100 cursor-pointer">
+                          <button type="submit" className="rounded-lg bg-rose-50 border border-rose-200 px-2.5 py-1 text-xs font-bold text-rose-700 transition hover:bg-rose-100 cursor-pointer">
                             Delete
                           </button>
                         </form>

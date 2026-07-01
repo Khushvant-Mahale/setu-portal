@@ -176,10 +176,10 @@ export function ThemeCustomizerForm({ currentTheme }: ThemeCustomizerFormProps) 
   };
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr] items-start">
+    <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr] items-start lg:h-[calc(100vh-13rem)] lg:overflow-hidden">
       
       {/* Settings Panel */}
-      <form action={updatePortalThemeAction} className="space-y-5 rounded-2xl border border-slate-200 bg-slate-50 p-5 shadow-sm">
+      <form action={updatePortalThemeAction} className="space-y-5 rounded-2xl border border-slate-200 bg-slate-50 p-5 shadow-sm lg:h-full lg:overflow-y-auto">
         <input type="hidden" name="redirectTo" value="/dashboard/admin/settings" />
         <input type="hidden" name="headerSidebarBg" value={headerSidebarBg} />
         <input type="hidden" name="sidebarBtnStyle" value={sidebarBtnStyle} />
@@ -194,7 +194,7 @@ export function ThemeCustomizerForm({ currentTheme }: ThemeCustomizerFormProps) 
           <span className="text-xs font-bold uppercase tracking-[0.1em] text-slate-500 block mb-3">
             Select a Preset Brand Theme
           </span>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             {PRESET_GRADIENTS.map((p) => {
               const isActive = headerSidebarBg === p.bg && sidebarBtnStyle === p.sidebarBtnStyle && sidebarBtnBg === p.sidebarBtnBg;
               return (
@@ -202,14 +202,14 @@ export function ThemeCustomizerForm({ currentTheme }: ThemeCustomizerFormProps) 
                   type="button"
                   key={p.name}
                   onClick={() => applyPreset(p)}
-                  className={`flex flex-col items-center p-2.5 rounded-xl border bg-white text-center transition cursor-pointer ${
+                  className={`flex items-center gap-2 p-1.5 px-2.5 rounded-lg border bg-white text-left transition cursor-pointer ${
                     isActive 
                       ? 'border-blue-600 ring-2 ring-blue-100 shadow-sm' 
                       : 'border-slate-200 hover:border-slate-300'
                   }`}
                 >
-                  <div className={`h-8 w-full rounded-lg bg-gradient-to-r ${p.preview}`} />
-                  <span className="mt-1.5 text-[11px] font-bold text-slate-800 truncate w-full">
+                  <div className={`h-4 w-7 rounded border border-slate-200 shrink-0 bg-gradient-to-r ${p.preview}`} />
+                  <span className="text-[10px] font-bold text-slate-800 truncate">
                     {p.name}
                   </span>
                 </button>
@@ -675,14 +675,14 @@ export function ThemeCustomizerForm({ currentTheme }: ThemeCustomizerFormProps) 
               type="submit"
               className="rounded-xl bg-[#0b3b82] hover:bg-opacity-90 px-6 py-2.5 text-sm font-semibold text-white transition shadow-sm cursor-pointer"
             >
-              Apply Theme directly to Portal
+              Apply Theme to My Account
             </button>
           </div>
         </div>
       </form>
 
       {/* Live Preview Display (WOW design) */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+      <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4 lg:h-full lg:overflow-y-auto">
         <h4 className="font-semibold text-slate-900 text-sm">
           Live Portal Branding Preview
         </h4>
