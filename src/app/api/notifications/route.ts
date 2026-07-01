@@ -1,7 +1,63 @@
 import { NextResponse } from 'next/server';
+import type { Prisma } from '@prisma/client';
 import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { getDueCertificateReminders, calculateCertificateReminderState } from '@/lib/cyber-agent';
+import {
+  calculateCertificateReminderState,
+  getDueCertificateReminderCount,
+  getDueCertificateReminders,
+} from '@/lib/cyber-agent';
+
+type TabKey = 'all' | 'unread' | 'applications' | 'expiry' | 'followups' | 'system';
+
+type UnifiedNotification = {
+  id: string;
+  title: string;
+  message: string;
+  href: string | null;
+  isRead: boolean;
+  createdAt: Date;
+  type: string;
+};
+
+function buildNotificationWhere(userId: string, tab: TabKey): Prisma.NotificationWhereInput {
+  const baseWhere: Prisma.NotificationWhereInput = { userId };
+
+  switch (tab) {
+    case 'unread':
+      return { ...baseWhere, isRead: false };
+    case 'applications':
+      return { ...baseWhere, type: { startsWith: 'application' } };
+    case 'expiry':
+      return { ...baseWhere, type: 'certificate_reminder' };
+    case 'followups':
+      return { ...baseWhere, type: 'agent_reminder' };
+    case 'system':
+      return { ...baseWhere, type: 'system' };
+    default:
+      return baseWhere;
+  }
+}
+
+function filterVirtualNotifications(notifications: UnifiedNotification[], tab: TabKey) {
+  switch (tab) {
+    case 'unread':
+      return notifications.filter((notification) => !notification.isRead);
+    case 'applications':
+      return notifications.filter(
+        (notification) =>
+          notification.type.includes('application') || notification.type.includes('correction') || notification.type.includes('draft'),
+      );
+    case 'expiry':
+      return notifications.filter((notification) => notification.type === 'certificate_reminder');
+    case 'followups':
+      return notifications.filter((notification) => notification.type === 'agent_reminder');
+    case 'system':
+      return notifications.filter((notification) => notification.type === 'system');
+    default:
+      return notifications;
+  }
+}
 
 export async function GET(request: Request) {
   try {
@@ -12,188 +68,203 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const tab = searchParams.get('tab') || 'all';
-    const page = parseInt(searchParams.get('page') || '1', 10);
-    const limit = parseInt(searchParams.get('limit') || '10', 10);
+    const tab = (searchParams.get('tab') || 'all') as TabKey;
+    const limit = Math.max(parseInt(searchParams.get('limit') || '10', 10), 1);
+    const cursor = searchParams.get('cursor');
+    const isFirstPage = !cursor;
 
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
     const endOfToday = new Date(startOfToday);
     endOfToday.setHours(23, 59, 59, 999);
 
-    // Fetch DB notifications (limit to 200 for merging/filtering)
-    const [dbNotifications, dbUnreadCount] = await Promise.all([
+    const notificationWhere = buildNotificationWhere(user.id, tab);
+
+    const [dbNotificationsRaw, dbUnreadCount, dbTotalCount] = await Promise.all([
       prisma.notification.findMany({
-        where: { userId: user.id },
-        orderBy: { createdAt: 'desc' },
-        take: 200,
+        where: notificationWhere,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        take: limit + 1,
+        ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       }),
       prisma.notification.count({
         where: { userId: user.id, isRead: false },
       }),
+      prisma.notification.count({
+        where: notificationWhere,
+      }),
     ]);
 
-    // Map DB notifications to a uniform type
-    type UnifiedNotification = {
-      id: string;
-      title: string;
-      message: string;
-      href: string | null;
-      isRead: boolean;
-      createdAt: Date;
-      type: string; // 'application_status', 'certificate_reminder', 'agent_reminder', 'system', etc.
-    };
+    const hasMore = dbNotificationsRaw.length > limit;
+    const dbNotifications = hasMore ? dbNotificationsRaw.slice(0, limit) : dbNotificationsRaw;
+    const nextCursor = hasMore && dbNotifications.length > 0 ? dbNotifications[dbNotifications.length - 1]?.id ?? null : null;
 
-    let notificationsList: UnifiedNotification[] = dbNotifications.map((n) => ({
-      id: n.id,
-      title: n.title,
-      message: n.message,
-      href: n.href,
-      isRead: n.isRead,
-      createdAt: n.createdAt,
-      type: n.type || 'system',
-    }));
-
+    let virtualNotifications: UnifiedNotification[] = [];
+    let virtualCountForTab = 0;
     let virtualUnreadCount = 0;
 
-    // Generate virtual notifications for Cyber Agents
     if (user.role === 'CYBER_AGENT') {
-      const [dueCertReminders, pendingFollowups, correctionApps, draftApps] = await Promise.all([
-        // 1. Expiry Reminders
-        getDueCertificateReminders(user.id),
-        // 2. Pending Follow-ups due today or overdue
-        prisma.agentReminder.findMany({
-          where: {
-            agentId: user.id,
-            status: 'PENDING',
-            reminderAt: { lte: endOfToday },
-          },
-          include: {
-            customerProfile: { select: { name: true } },
-          },
-        }),
-        // 3. Applications needing correction
-        prisma.application.findMany({
-          where: {
-            submittedById: user.id,
-            currentStatus: 'NEED_CORRECTION',
-          },
-          include: {
-            service: { select: { name: true } },
-          },
-        }),
-        // 4. Applications in draft
-        prisma.application.findMany({
-          where: {
-            submittedById: user.id,
-            currentStatus: 'DRAFT',
-          },
-          include: {
-            service: { select: { name: true } },
-          },
-        }),
-      ]);
+      if (isFirstPage) {
+        const [dueCertReminders, pendingFollowups, correctionApps, draftApps] = await Promise.all([
+          getDueCertificateReminders(user.id),
+          prisma.agentReminder.findMany({
+            where: {
+              agentId: user.id,
+              status: 'PENDING',
+              reminderAt: { lte: endOfToday },
+            },
+            select: {
+              id: true,
+              title: true,
+              notes: true,
+              reminderAt: true,
+              customerName: true,
+            },
+          }),
+          prisma.application.findMany({
+            where: {
+              submittedById: user.id,
+              currentStatus: 'NEED_CORRECTION',
+            },
+            select: {
+              id: true,
+              applicationNo: true,
+              correctionRemark: true,
+              correctionRequestedAt: true,
+              updatedAt: true,
+              service: { select: { name: true } },
+            },
+          }),
+          prisma.application.findMany({
+            where: {
+              submittedById: user.id,
+              currentStatus: 'DRAFT',
+            },
+            select: {
+              id: true,
+              applicationNo: true,
+              updatedAt: true,
+              service: { select: { name: true } },
+            },
+          }),
+        ]);
 
-      // Map Expiry Reminders
-      const certRemindersMapped = dueCertReminders.map((rec) => {
-        const state = calculateCertificateReminderState(rec.expiresAt, rec.reminderDaysBefore);
-        const daysText = state.isExpired ? 'expired' : `${state.daysRemaining} day(s) left`;
-        return {
-          id: `reminder-${rec.id}`,
-          title: `Certificate expiry: ${rec.customerName}`,
-          message: `${rec.certificateType} for ${rec.customerName} - ${daysText}. Click to view options.`,
-          href: `/dashboard/agent/certificate-followups`,
+        const certRemindersMapped = dueCertReminders.map((record) => {
+          const state = calculateCertificateReminderState(record.expiresAt, record.reminderDaysBefore);
+          const daysText = state.isExpired ? 'expired' : `${state.daysRemaining} day(s) left`;
+
+          return {
+            id: `reminder-${record.id}`,
+            title: `Certificate expiry: ${record.customerName}`,
+            message: `${record.certificateType} for ${record.customerName} - ${daysText}. Click to view options.`,
+            href: '/dashboard/agent/certificate-followups',
+            isRead: false,
+            createdAt: record.expiresAt,
+            type: 'certificate_reminder',
+          };
+        });
+
+        const followupsMapped = pendingFollowups.map((reminder) => {
+          const isOverdue = reminder.reminderAt < startOfToday;
+          const timingText = isOverdue ? 'Overdue!' : 'Due today';
+          const contactInfo = reminder.customerName ? ` (${reminder.customerName})` : '';
+
+          return {
+            id: `agent-reminder-${reminder.id}`,
+            title: `Follow-up reminder: ${reminder.title}`,
+            message: `${timingText}: ${reminder.notes || reminder.title}${contactInfo}. Click to view details.`,
+            href: '/dashboard/agent/followups',
+            isRead: false,
+            createdAt: reminder.reminderAt,
+            type: 'agent_reminder',
+          };
+        });
+
+        const correctionsMapped = correctionApps.map((application) => ({
+          id: `correction-${application.id}`,
+          title: `Correction Required: ${application.applicationNo}`,
+          message: `Application for ${application.service.name} needs corrections. Reason: ${application.correctionRemark || 'Not specified'}.`,
+          href: `/dashboard/agent/applications/${application.applicationNo}`,
           isRead: false,
-          createdAt: rec.expiresAt, // Sort by expiry date
-          type: 'certificate_reminder',
-        };
-      });
+          createdAt: application.correctionRequestedAt || application.updatedAt,
+          type: 'application_correction',
+        }));
 
-      // Map Follow-ups
-      const followupsMapped = pendingFollowups.map((rem) => {
-        const isOverdue = rem.reminderAt < startOfToday;
-        const timingText = isOverdue ? 'Overdue!' : 'Due today';
-        const contactInfo = rem.customerName ? ` (${rem.customerName})` : '';
-        return {
-          id: `agent-reminder-${rem.id}`,
-          title: `Follow-up reminder: ${rem.title}`,
-          message: `${timingText}: ${rem.notes || rem.title}${contactInfo}. Click to view details.`,
-          href: `/dashboard/agent/followups`,
+        const draftsMapped = draftApps.map((application) => ({
+          id: `draft-${application.id}`,
+          title: `Draft Application: ${application.applicationNo}`,
+          message: `You have an unsubmitted draft for ${application.service.name}. Click to complete and submit.`,
+          href: `/dashboard/agent/applications/${application.applicationNo}`,
           isRead: false,
-          createdAt: rem.reminderAt,
-          type: 'agent_reminder',
-        };
-      });
+          createdAt: application.updatedAt,
+          type: 'application_draft',
+        }));
 
-      // Map Corrections
-      const correctionsMapped = correctionApps.map((app) => ({
-        id: `correction-${app.id}`,
-        title: `Correction Required: ${app.applicationNo}`,
-        message: `Application for ${app.service.name} needs corrections. Reason: ${app.correctionRemark || 'Not specified'}.`,
-        href: `/dashboard/agent/applications/${app.applicationNo}`,
-        isRead: false,
-        createdAt: app.correctionRequestedAt || app.updatedAt,
-        type: 'application_correction',
-      }));
+        virtualNotifications = [...certRemindersMapped, ...followupsMapped, ...correctionsMapped, ...draftsMapped];
+        virtualCountForTab = filterVirtualNotifications(virtualNotifications, tab).length;
+        virtualUnreadCount = virtualNotifications.length;
+      } else {
+        const [dueCertReminderCount, pendingFollowupCount, correctionCount, draftCount] = await Promise.all([
+          getDueCertificateReminderCount(user.id),
+          prisma.agentReminder.count({
+            where: {
+              agentId: user.id,
+              status: 'PENDING',
+              reminderAt: { lte: endOfToday },
+            },
+          }),
+          prisma.application.count({
+            where: {
+              submittedById: user.id,
+              currentStatus: 'NEED_CORRECTION',
+            },
+          }),
+          prisma.application.count({
+            where: {
+              submittedById: user.id,
+              currentStatus: 'DRAFT',
+            },
+          }),
+        ]);
 
-      // Map Drafts
-      const draftsMapped = draftApps.map((app) => ({
-        id: `draft-${app.id}`,
-        title: `Draft Application: ${app.applicationNo}`,
-        message: `You have an unsubmitted draft for ${app.service.name}. Click to complete and submit.`,
-        href: `/dashboard/agent/applications/${app.applicationNo}`,
-        isRead: false,
-        createdAt: app.updatedAt,
-        type: 'application_draft',
-      }));
-
-      // Merge virtual ones into list
-      notificationsList = [
-        ...notificationsList,
-        ...certRemindersMapped,
-        ...followupsMapped,
-        ...correctionsMapped,
-        ...draftsMapped,
-      ];
-
-      virtualUnreadCount = certRemindersMapped.length + followupsMapped.length + correctionsMapped.length + draftsMapped.length;
+        virtualCountForTab =
+          tab === 'applications'
+            ? correctionCount + draftCount
+            : tab === 'expiry'
+              ? dueCertReminderCount
+              : tab === 'followups'
+                ? pendingFollowupCount
+                : tab === 'system'
+                  ? 0
+                  : dueCertReminderCount + pendingFollowupCount + correctionCount + draftCount;
+        virtualUnreadCount = dueCertReminderCount + pendingFollowupCount + correctionCount + draftCount;
+      }
     }
 
-    // Sort by createdAt descending
-    notificationsList.sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-
-    // Apply filtering based on tabs
-    let filteredList = notificationsList;
-    if (tab === 'unread') {
-      filteredList = notificationsList.filter((n) => !n.isRead);
-    } else if (tab === 'applications') {
-      filteredList = notificationsList.filter(
-        (n) => n.type.startsWith('application') || n.type.includes('correction') || n.type.includes('draft')
-      );
-    } else if (tab === 'expiry') {
-      filteredList = notificationsList.filter((n) => n.type === 'certificate_reminder');
-    } else if (tab === 'followups') {
-      filteredList = notificationsList.filter((n) => n.type === 'agent_reminder');
-    } else if (tab === 'system') {
-      filteredList = notificationsList.filter((n) => n.type === 'system');
-    }
-
-    // Paginate in-memory
-    const totalItems = filteredList.length;
-    const startIndex = (page - 1) * limit;
-    const paginatedList = filteredList.slice(startIndex, startIndex + limit);
+    const notificationsList: UnifiedNotification[] = [
+      ...filterVirtualNotifications(virtualNotifications, tab),
+      ...dbNotifications.map((notification) => ({
+        id: notification.id,
+        title: notification.title,
+        message: notification.message,
+        href: notification.href,
+        isRead: notification.isRead,
+        createdAt: notification.createdAt,
+        type: notification.type || 'system',
+      })),
+    ].sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime() || b.id.localeCompare(a.id));
 
     return NextResponse.json({
       success: true,
-      notifications: paginatedList.map((n) => ({
-        ...n,
-        createdAt: n.createdAt.toISOString(),
+      notifications: notificationsList.map((notification) => ({
+        ...notification,
+        createdAt: notification.createdAt.toISOString(),
       })),
       pagination: {
-        total: totalItems,
-        page,
+        total: dbTotalCount + virtualCountForTab,
         limit,
-        totalPages: Math.ceil(totalItems / limit),
+        hasMore,
+        nextCursor,
       },
       unreadCount: dbUnreadCount + virtualUnreadCount,
     });

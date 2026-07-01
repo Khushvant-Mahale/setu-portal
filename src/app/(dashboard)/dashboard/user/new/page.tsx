@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { redirect } from 'next/navigation';
 import { ApplicationFormShell } from '@/components/dashboard/application-form-shell';
 import { ApplicationSubmitControls } from '@/components/dashboard/application-submit-controls';
@@ -70,6 +71,7 @@ export default async function NewUserApplicationPage({ searchParams }: NewPagePr
       .map((document) => document.serviceDocumentRuleId)
       .filter((documentRuleId): documentRuleId is string => Boolean(documentRuleId)),
   );
+  const draftApplicationNo = editingApplicationNo ?? `SETU-${Date.now()}-${randomUUID().slice(0, 8).toUpperCase()}`;
 
   if (!selectedService && !editingApplicationNo) {
     return (
@@ -135,7 +137,7 @@ export default async function NewUserApplicationPage({ searchParams }: NewPagePr
       {selectedService && (!editingApplicationNo || isEditableApplication) ? (
         <ApplicationFormShell action={createUserApplication} className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <input type="hidden" name="serviceId" value={selectedService.id} />
-          {isEditableApplication ? <input type="hidden" name="applicationNo" value={editingApplicationNo} /> : null}
+          <input type="hidden" name="applicationNo" value={draftApplicationNo} />
 
           <section className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
             <p className="text-sm font-semibold text-slate-900">Applicant Details & District Routing</p>

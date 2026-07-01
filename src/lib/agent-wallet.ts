@@ -231,6 +231,21 @@ export async function createRazorpayWalletOrder(agentId: string, amount: number)
 }
 
 export async function markWalletRechargeSuccess(orderId: string, paymentId: string, signature?: string) {
+  if (paymentId) {
+    const existingByPaymentId = await prisma.walletTransaction.findFirst({
+      where: {
+        razorpayPaymentId: paymentId,
+      },
+      include: {
+        wallet: true,
+      },
+    });
+
+    if (existingByPaymentId?.status === 'SUCCESS') {
+      return existingByPaymentId;
+    }
+  }
+
   const transaction = await prisma.walletTransaction.findUnique({
     where: {
       razorpayOrderId: orderId,

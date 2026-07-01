@@ -3,6 +3,7 @@ import { jwtVerify, SignJWT } from 'jose';
 const SESSION_ALGORITHM = 'HS256';
 export const SESSION_DURATION_SECONDS = 60 * 60 * 24 * 7;
 export const AUTH_COOKIE_NAME = 'setu_session';
+const DEV_SESSION_SECRET_FALLBACK = 'setu-dev-secret-change-me';
 
 export type SessionRole = 'USER' | 'CYBER_AGENT' | 'PROCESSOR' | 'ADMIN';
 
@@ -14,8 +15,23 @@ export type SessionClaims = {
   onboarded?: boolean;
 };
 
+function failFastMissingSessionSecret() {
+  const secret = process.env.SESSION_SECRET?.trim();
+
+  if (!secret || secret === DEV_SESSION_SECRET_FALLBACK) {
+    console.error('SESSION_SECRET must be configured in production and cannot use a fallback value.');
+    process.exit(1);
+  }
+
+  return secret;
+}
+
 function getSessionSecret() {
-  return process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET ?? 'setu-dev-secret-change-me';
+  if (process.env.NODE_ENV === 'production') {
+    return failFastMissingSessionSecret();
+  }
+
+  return process.env.SESSION_SECRET?.trim() ?? process.env.AUTH_SECRET?.trim() ?? process.env.NEXTAUTH_SECRET?.trim() ?? DEV_SESSION_SECRET_FALLBACK;
 }
 
 function getSessionSecretKey() {

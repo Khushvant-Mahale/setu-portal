@@ -622,24 +622,54 @@ export function calculateCertificateReminderState(expiresAt: Date, reminderDaysB
 }
 
 export async function getDueCertificateReminders(agentId: string) {
-  // Fetch only PENDING reminders
   const reminders = await prisma.certificateRecord.findMany({
     where: {
       agentId,
       reminderStatus: 'PENDING',
     },
-    include: {
-      customerProfile: { select: { id: true, name: true, mobile: true } },
-      application: { select: { applicationNo: true, service: { select: { name: true } } } },
+    select: {
+      id: true,
+      customerName: true,
+      certificateType: true,
+      customerMobile: true,
+      serviceName: true,
+      customerProfile: {
+        select: {
+          id: true,
+          name: true,
+          mobile: true,
+        },
+      },
+      application: {
+        select: {
+          applicationNo: true,
+        },
+      },
+      expiresAt: true,
+      reminderDaysBefore: true,
     },
     orderBy: { expiresAt: 'asc' },
   });
 
-  // Filter to only expired or due (within reminderDaysBefore)
   return reminders.filter((rec) => {
     const state = calculateCertificateReminderState(rec.expiresAt, rec.reminderDaysBefore);
     return state.isExpired || state.isDue;
   });
+}
+
+export async function getDueCertificateReminderCount(agentId: string) {
+  const rows = await prisma.$queryRaw<Array<{ count: bigint }>>`
+    SELECT COUNT(*)::bigint AS count
+    FROM "CertificateRecord"
+    WHERE "agentId" = ${agentId}
+      AND "reminderStatus" = 'PENDING'
+      AND (
+        "expiresAt" <= NOW()
+        OR "expiresAt" <= NOW() + ("reminderDaysBefore" || ' days')::interval
+      )
+  `;
+
+  return Number(rows[0]?.count ?? 0);
 }
 
 export async function getCyberAgentReports(userId: string, filters: CyberAgentReportFilters) {

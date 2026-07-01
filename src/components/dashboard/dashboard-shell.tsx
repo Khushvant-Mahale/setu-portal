@@ -31,7 +31,7 @@ export async function DashboardShell({ user, children }: DashboardShellProps) {
   const [notifications, unreadCount, theme] = await Promise.all([
     getUserNotifications(user.id),
     getUnreadNotificationCount(user.id),
-    getSystemTheme(),
+    getSystemTheme(user.id),
   ]);
 
   const btnRgbs: Record<string, { rgb: string; text: string; border: string }> = {

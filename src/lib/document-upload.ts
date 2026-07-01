@@ -35,6 +35,10 @@ function sanitizeFileName(value: string) {
   return value.replace(/[^a-zA-Z0-9._-]/g, '_');
 }
 
+function normalizeUploadPath(fileUrl: string) {
+  return fileUrl.replace(/^\/+/, '').replace(/\\/g, '/');
+}
+
 function getPublicUploadPath(applicationNo: string, fileName: string) {
   const safeApplicationNo = sanitizeFileName(applicationNo);
   const safeFileName = sanitizeFileName(fileName);
@@ -46,12 +50,71 @@ function getPublicUploadPath(applicationNo: string, fileName: string) {
   };
 }
 
+async function sniffFileMimeType(file: File) {
+  const header = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+
+  if (header.length >= 5 && String.fromCharCode(...header.slice(0, 5)) === '%PDF-') {
+    return 'application/pdf';
+  }
+
+  if (
+    header.length >= 8 &&
+    header[0] === 0x89 &&
+    header[1] === 0x50 &&
+    header[2] === 0x4e &&
+    header[3] === 0x47 &&
+    header[4] === 0x0d &&
+    header[5] === 0x0a &&
+    header[6] === 0x1a &&
+    header[7] === 0x0a
+  ) {
+    return 'image/png';
+  }
+
+  if (header.length >= 3 && header[0] === 0xff && header[1] === 0xd8 && header[2] === 0xff) {
+    return 'image/jpeg';
+  }
+
+  if (
+    header.length >= 12 &&
+    String.fromCharCode(...header.slice(0, 4)) === 'RIFF' &&
+    String.fromCharCode(...header.slice(8, 12)) === 'WEBP'
+  ) {
+    return 'image/webp';
+  }
+
+  return null;
+}
+
+export async function assertUploadedFileMatchesAcceptedTypes(
+  rule: DocumentRuleLike,
+  file: File,
+  onError: (message: string) => never,
+) {
+  if (rule.acceptedTypes.length > 0 && !rule.acceptedTypes.includes(file.type)) {
+    onError(`Invalid+file+type+for:+${encodeURIComponent(rule.name)}`);
+  }
+
+  if (file.size > MAX_UPLOAD_SIZE_BYTES) {
+    onError(getErrorMessageForOversizedFile(rule.name, file));
+  }
+
+  const detectedType = await sniffFileMimeType(file);
+  if (!detectedType) {
+    onError(`Unable+to+verify+file+contents+for:+${encodeURIComponent(rule.name)}`);
+  }
+
+  if (rule.acceptedTypes.length > 0 && !rule.acceptedTypes.includes(detectedType)) {
+    onError(`File+contents+do+not+match+the+allowed+type+for:+${encodeURIComponent(rule.name)}`);
+  }
+}
+
 export function getErrorMessageForOversizedFile(ruleName: string, file: File) {
   const fileSizeMB = (file.size / (1024 * 1024)).toFixed(2);
   return `File+too+large+for+${encodeURIComponent(ruleName)}:+${encodeURIComponent(file.name)}+(${fileSizeMB}MB,+max+${MAX_UPLOAD_SIZE_MB}MB)`;
 }
 
-export function validateDocumentFiles(rule: DocumentRuleLike, files: File[], onError: (message: string) => never) {
+export async function validateDocumentFiles(rule: DocumentRuleLike, files: File[], onError: (message: string) => never) {
   if (!rule.allowMultiple && files.length > 1) {
     onError(`Only+one+file+allowed+for:+${encodeURIComponent(rule.name)}`);
   }
@@ -61,13 +124,7 @@ export function validateDocumentFiles(rule: DocumentRuleLike, files: File[], onE
   }
 
   for (const file of files) {
-    if (rule.acceptedTypes.length > 0 && !rule.acceptedTypes.includes(file.type)) {
-      onError(`Invalid+file+type+for:+${encodeURIComponent(rule.name)}`);
-    }
-
-    if (file.size > MAX_UPLOAD_SIZE_BYTES) {
-      onError(getErrorMessageForOversizedFile(rule.name, file));
-    }
+    await assertUploadedFileMatchesAcceptedTypes(rule, file, onError);
   }
 }
 
@@ -86,11 +143,15 @@ export async function persistUploadFile(applicationNo: string, file: File) {
 }
 
 export function resolveDocumentAbsolutePath(fileUrl: string) {
-  if (fileUrl.startsWith('/uploads/')) {
-    return path.join(process.cwd(), 'public', fileUrl.replace(/^\//, ''));
+  const normalizedFileUrl = normalizeUploadPath(fileUrl);
+  const storageRoot = path.resolve(process.cwd(), 'storage');
+  const absolutePath = path.resolve(storageRoot, normalizedFileUrl);
+
+  if (!absolutePath.startsWith(storageRoot)) {
+    throw new Error('Invalid document path.');
   }
 
-  return path.join(process.cwd(), 'storage', fileUrl);
+  return absolutePath;
 }
 
 export async function persistAvatarFile(userId: string, file: File) {

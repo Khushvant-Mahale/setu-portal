@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import type { PortalThemeConfig } from '@/lib/theme';
-import { updatePortalThemeAction } from '@/app/(dashboard)/dashboard/admin/actions';
+import { updatePortalThemeAction, savePortalPresetThemeAction } from '@/app/(dashboard)/dashboard/admin/actions';
 
 type ThemeCustomizerFormProps = {
   currentTheme: PortalThemeConfig;
@@ -650,10 +650,34 @@ export function ThemeCustomizerForm({ currentTheme }: ThemeCustomizerFormProps) 
           <strong>Computed Background String:</strong> {headerSidebarBg}
         </div>
 
-        <div className="flex justify-end pt-2">
-          <button type="submit" className="rounded-xl bg-blue-600 hover:bg-blue-700 px-6 py-2.5 text-sm font-semibold text-white transition shadow-sm cursor-pointer">
-            Save Theme Customization
-          </button>
+        <div className="flex flex-col gap-4 border-t border-slate-200 pt-4">
+          <div className="flex flex-col sm:flex-row gap-2 items-end justify-between">
+            <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-700 w-full sm:max-w-xs">
+              <span className="mb-1 block">Theme Preset Name</span>
+              <input
+                name="name"
+                type="text"
+                placeholder="e.g. Ocean Blue, Sunset..."
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-500"
+              />
+            </label>
+            <button
+              type="submit"
+              formAction={savePortalPresetThemeAction}
+              className="rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white transition shadow-sm cursor-pointer whitespace-nowrap"
+            >
+              Save & Upload as Preset Theme
+            </button>
+          </div>
+
+          <div className="flex justify-end pt-2 border-t border-slate-100">
+            <button
+              type="submit"
+              className="rounded-xl bg-[#0b3b82] hover:bg-opacity-90 px-6 py-2.5 text-sm font-semibold text-white transition shadow-sm cursor-pointer"
+            >
+              Apply Theme directly to Portal
+            </button>
+          </div>
         </div>
       </form>
 

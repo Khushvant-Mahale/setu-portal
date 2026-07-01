@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import { createApplicationNotification } from '@/lib/notifications';
 import { prisma } from '@/lib/prisma';
+import { persistApplicationWithStatusLog } from '@/lib/services/application-workflow';
 
 function normalizeReason(value: FormDataEntryValue | null) {
   const reason = String(value ?? '').trim();
@@ -72,23 +73,21 @@ export async function withdrawCyberAgentApplication(formData: FormData) {
   }
 
   await prisma.$transaction(async (tx) => {
-    await tx.application.update({
-      where: {
-        id: application.id,
-      },
-      data: {
-        currentStatus: 'WITHDRAWN',
+    await persistApplicationWithStatusLog(tx, {
+      applicationId: application.id,
+      fromStatus: application.currentStatus,
+      toStatus: 'WITHDRAWN',
+      changedById: user.id,
+      note: `Withdrawn by cyber agent. Reason: ${reason}`,
+      createData: {
+        applicationNo: application.applicationNo,
+        serviceId: application.serviceId,
+        applicantId: application.applicantId,
+        submittedById: user.id,
         remarks: `Withdrawn by Cyber Agent ${user.name}. Reason: ${reason}`,
       },
-    });
-
-    await tx.applicationStatusLog.create({
-      data: {
-        applicationId: application.id,
-        fromStatus: application.currentStatus,
-        toStatus: 'WITHDRAWN',
-        changedById: user.id,
-        note: `Withdrawn by cyber agent. Reason: ${reason}`,
+      updateData: {
+        remarks: `Withdrawn by Cyber Agent ${user.name}. Reason: ${reason}`,
       },
     });
   });
@@ -147,10 +146,21 @@ export async function approveAndReleaseFunds(formData: FormData) {
   const processorId = application.assignments[0]?.processorId;
 
   await prisma.$transaction(async (tx) => {
-    await tx.application.update({
-      where: { id: application.id },
-      data: {
-        currentStatus: 'COMPLETED',
+    await persistApplicationWithStatusLog(tx, {
+      applicationId: application.id,
+      fromStatus: application.currentStatus,
+      toStatus: 'COMPLETED',
+      changedById: user.id,
+      note: 'Application delivery approved by agent. Escrow funds released to processor.',
+      createData: {
+        applicationNo: application.applicationNo,
+        serviceId: application.serviceId,
+        applicantId: application.applicantId,
+        submittedById: application.submittedById ?? user.id,
+        completedAt: new Date(),
+        remarks: `Approved and funds released by ${user.name}`,
+      },
+      updateData: {
         completedAt: new Date(),
         remarks: `Approved and funds released by ${user.name}`,
       },
@@ -178,15 +188,6 @@ export async function approveAndReleaseFunds(formData: FormData) {
       },
     });
 
-    await tx.applicationStatusLog.create({
-      data: {
-        applicationId: application.id,
-        fromStatus: 'DELIVERED_PENDING_REVIEW',
-        toStatus: 'COMPLETED',
-        changedById: user.id,
-        note: 'Application delivery approved by agent. Escrow funds released to processor.',
-      },
-    });
   });
 
   if (processorId) {
@@ -251,23 +252,25 @@ export async function requestApplicationRevision(formData: FormData) {
   const processorId = application.assignments[0]?.processorId;
 
   await prisma.$transaction(async (tx) => {
-    await tx.application.update({
-      where: { id: application.id },
-      data: {
-        currentStatus: 'NEED_CORRECTION',
+    await persistApplicationWithStatusLog(tx, {
+      applicationId: application.id,
+      fromStatus: application.currentStatus,
+      toStatus: 'NEED_CORRECTION',
+      changedById: user.id,
+      note: `Revision requested by agent. Notes: ${reason}`,
+      createData: {
+        applicationNo: application.applicationNo,
+        serviceId: application.serviceId,
+        applicantId: application.applicantId,
+        submittedById: application.submittedById ?? user.id,
         correctionRemark: reason,
         correctionRequestedAt: new Date(),
         correctionRespondedAt: null,
       },
-    });
-
-    await tx.applicationStatusLog.create({
-      data: {
-        applicationId: application.id,
-        fromStatus: 'DELIVERED_PENDING_REVIEW',
-        toStatus: 'NEED_CORRECTION',
-        changedById: user.id,
-        note: `Revision requested by agent. Notes: ${reason}`,
+      updateData: {
+        correctionRemark: reason,
+        correctionRequestedAt: new Date(),
+        correctionRespondedAt: null,
       },
     });
   });
@@ -331,21 +334,21 @@ export async function fileApplicationIssue(formData: FormData) {
   const processorId = application.assignments[0]?.processorId;
 
   await prisma.$transaction(async (tx) => {
-    await tx.application.update({
-      where: { id: application.id },
-      data: {
-        currentStatus: 'DISPUTED',
+    await persistApplicationWithStatusLog(tx, {
+      applicationId: application.id,
+      fromStatus: application.currentStatus,
+      toStatus: 'DISPUTED',
+      changedById: user.id,
+      note: `Issue filed for Admin arbitration. Category: ${category}. Notes: ${details}`,
+      createData: {
+        applicationNo: application.applicationNo,
+        serviceId: application.serviceId,
+        applicantId: application.applicantId,
+        submittedById: application.submittedById ?? user.id,
         remarks: `[FILE ISSUE - ADMIN DISPUTE] Category: ${category}. Notes: ${details}`,
       },
-    });
-
-    await tx.applicationStatusLog.create({
-      data: {
-        applicationId: application.id,
-        fromStatus: application.currentStatus,
-        toStatus: 'DISPUTED',
-        changedById: user.id,
-        note: `Issue filed for Admin arbitration. Category: ${category}. Notes: ${details}`,
+      updateData: {
+        remarks: `[FILE ISSUE - ADMIN DISPUTE] Category: ${category}. Notes: ${details}`,
       },
     });
   });

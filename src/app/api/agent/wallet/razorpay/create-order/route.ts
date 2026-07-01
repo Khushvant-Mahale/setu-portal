@@ -17,8 +17,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Minimum wallet recharge amount is ₹100.' }, { status: 400 });
   }
 
-  if (!isRazorpayWalletConfigured()) {
-    // Falls back to mock recharge for quick development/demo mode
+  if (process.env.NODE_ENV === 'development' && !isRazorpayWalletConfigured()) {
     const wallet = await prisma.agentWallet.upsert({
       where: { agentId: user.id },
       update: {},
@@ -51,18 +50,30 @@ export async function POST(request: Request) {
     return NextResponse.json({ isMock: true });
   }
 
-  const { order, transaction } = await createRazorpayWalletOrder(user.id, amount);
+  if (!isRazorpayWalletConfigured()) {
+    return NextResponse.json(
+      { error: 'Razorpay wallet recharge is not configured for this environment.' },
+      { status: 500 },
+    );
+  }
 
-  return NextResponse.json({
-    orderId: order.id,
-    amount: order.amount,
-    currency: order.currency,
-    transactionId: transaction.id,
-    keyId: getRazorpayWalletPublicKey(),
-    prefill: {
-      name: user.name,
-      email: user.email,
-      contact: user.phone,
-    },
-  });
+  try {
+    const { order, transaction } = await createRazorpayWalletOrder(user.id, amount);
+
+    return NextResponse.json({
+      orderId: order.id,
+      amount: order.amount,
+      currency: order.currency,
+      transactionId: transaction.id,
+      keyId: getRazorpayWalletPublicKey(),
+      prefill: {
+        name: user.name,
+        email: user.email,
+        contact: user.phone,
+      },
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Unable to create Razorpay order.';
+    return NextResponse.json({ error: message }, { status: 502 });
+  }
 }

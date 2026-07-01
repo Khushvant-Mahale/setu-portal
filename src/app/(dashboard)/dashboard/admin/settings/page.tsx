@@ -4,8 +4,9 @@ import { updateGlobalSettlementSplit } from '@/app/(dashboard)/dashboard/admin/a
 import { getAdminSystemReadiness } from '@/lib/admin';
 import { getGlobalFeeSplitPercentages } from '@/lib/agent-wallet';
 import { getCurrentUser } from '@/lib/auth';
-import { getSystemTheme } from '@/lib/theme';
+import { getSystemTheme, getPresetThemes } from '@/lib/theme';
 import { ThemeCustomizerForm } from '@/components/dashboard/admin/theme-customizer-form';
+import { setPortalDefaultThemeAction, deletePortalPresetThemeAction } from '@/app/(dashboard)/dashboard/admin/actions';
 
 function readinessClass(isReady: boolean) {
   return isReady
@@ -34,10 +35,11 @@ export default async function AdminSettingsPage() {
     redirect('/login');
   }
 
-  const [readiness, globalSplit, currentTheme] = await Promise.all([
+  const [readiness, globalSplit, currentTheme, presets] = await Promise.all([
     getAdminSystemReadiness(),
     getGlobalFeeSplitPercentages(),
     getSystemTheme(),
+    getPresetThemes(),
   ]);
 
   return (
@@ -170,6 +172,67 @@ export default async function AdminSettingsPage() {
 
         <div className="mt-4">
           <ThemeCustomizerForm currentTheme={currentTheme} />
+        </div>
+
+        {/* Uploaded Preset Themes Manager */}
+        <div className="mt-8 border-t border-slate-200 pt-6">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0b3b82]">Preset Theme Manager</p>
+          <h4 className="mt-2 text-lg font-semibold text-slate-950">Uploaded Preset Themes</h4>
+          <p className="mt-2 text-xs text-slate-600">These presets are available for all users to select and apply from their account settings.</p>
+
+          <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 shadow-sm bg-slate-50 p-2">
+            {presets.length === 0 ? (
+              <p className="text-sm text-slate-500 p-4">No preset themes configured yet.</p>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {presets.map((p) => (
+                  <div key={p.id} className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm flex flex-col justify-between space-y-4">
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-sm text-slate-900 truncate" title={p.name}>{p.name}</span>
+                        {p.isDefault ? (
+                          <span className="rounded-full bg-emerald-100 border border-emerald-300 px-2 py-0.5 text-[10px] font-bold text-emerald-800 shrink-0">
+                            Default
+                          </span>
+                        ) : null}
+                      </div>
+
+                      {/* Swatch Previews */}
+                      <div className="mt-2 flex gap-1.5">
+                        <div className="h-6 w-12 rounded border border-slate-200 shrink-0" style={{ background: p.headerSidebarBg }} title="Header/Sidebar" />
+                        <div className="h-6 w-12 rounded border border-slate-200 shrink-0" style={{ background: p.bodyBg }} title="Body" />
+                        <span className="text-[10px] text-slate-500 self-center font-mono shrink-0">
+                          Text: {p.textColor}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-2 border-t border-slate-100 pt-3">
+                      {!p.isDefault ? (
+                        <form action={setPortalDefaultThemeAction}>
+                          <input type="hidden" name="themeId" value={p.id} />
+                          <button type="submit" className="rounded-lg bg-blue-50 border border-blue-200 px-3 py-1.5 text-xs font-bold text-blue-700 transition hover:bg-blue-100 cursor-pointer">
+                            Make Default
+                          </button>
+                        </form>
+                      ) : (
+                        <span className="text-xs text-slate-500 font-medium">Active Default</span>
+                      )}
+
+                      {p.id !== 'default' ? (
+                        <form action={deletePortalPresetThemeAction}>
+                          <input type="hidden" name="themeId" value={p.id} />
+                          <button type="submit" className="rounded-lg bg-rose-50 border border-rose-200 px-3 py-1.5 text-xs font-bold text-rose-700 transition hover:bg-rose-100 cursor-pointer">
+                            Delete
+                          </button>
+                        </form>
+                      ) : null}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </section>
 

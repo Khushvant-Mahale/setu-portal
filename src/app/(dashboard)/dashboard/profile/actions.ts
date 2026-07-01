@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser, getSessionCookieConfig } from '@/lib/auth';
 import { encodeAuthToken, type SessionClaims } from '@/lib/session';
-import { isUploadedFile, persistAvatarFile } from '@/lib/document-upload';
+import { isUploadedFile, persistAvatarFile, validateDocumentFiles } from '@/lib/document-upload';
 
 export async function updateProfile(formData: FormData) {
   const user = await getCurrentUser();
@@ -39,12 +39,17 @@ export async function updateProfile(formData: FormData) {
   let avatarUrl = user.avatarUrl ?? null;
 
   if (avatarFile && isUploadedFile(avatarFile)) {
-    if (!avatarFile.type.startsWith('image/')) {
-      redirect('/dashboard/profile?status=error&message=Profile+image+must+be+a+valid+image+file');
-    }
-    if (avatarFile.size > 5 * 1024 * 1024) {
-      redirect('/dashboard/profile?status=error&message=Profile+image+must+be+under+5MB');
-    }
+    await validateDocumentFiles(
+      {
+        id: 'avatar_upload',
+        name: 'Profile image',
+        allowMultiple: false,
+        acceptedTypes: ['image/jpeg', 'image/png', 'image/webp'],
+        maxFiles: 1,
+      },
+      [avatarFile],
+      (message) => redirect(`/dashboard/profile?status=error&message=${encodeURIComponent(message.replace(/\+/g, ' '))}`),
+    );
     try {
       avatarUrl = await persistAvatarFile(user.id, avatarFile);
     } catch (error) {
@@ -83,3 +88,25 @@ export async function updateProfile(formData: FormData) {
 
   redirect('/dashboard/profile?status=success&message=Profile+updated+successfully');
 }
+
+export async function applyUserProfileThemeAction(formData: FormData) {
+  const { applyUserTheme } = await import('@/lib/theme');
+  const user = await getCurrentUser();
+
+  if (!user) {
+    redirect('/login');
+  }
+
+  const themeId = formData.get('themeId') ? String(formData.get('themeId')).trim() : null;
+  const targetThemeId = themeId === 'system-default' || !themeId ? null : themeId;
+
+  try {
+    await applyUserTheme(user.id, targetThemeId);
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : 'Unable to apply theme';
+    redirect(`/dashboard/profile?status=error&message=${encodeURIComponent(msg)}`);
+  }
+
+  redirect('/dashboard/profile?status=success&message=Portal+theme+applied+successfully');
+}
+

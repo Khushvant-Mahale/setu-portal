@@ -5,7 +5,7 @@ import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { getCurrentUser, getSessionCookieConfig } from '@/lib/auth';
 import { encodeAuthToken, type SessionClaims } from '@/lib/session';
-import { isUploadedFile, persistAvatarFile } from '@/lib/document-upload';
+import { isUploadedFile, persistAvatarFile, validateDocumentFiles } from '@/lib/document-upload';
 import { ROLE_HOME_PATH } from '@/lib/rbac';
 
 export async function submitOnboarding(formData: FormData) {
@@ -61,15 +61,17 @@ export async function submitOnboarding(formData: FormData) {
     redirect('/dashboard/onboarding?error=Profile+image+is+required');
   }
 
-  // Validate avatar file is an image
-  if (!avatarFile.type.startsWith('image/')) {
-    redirect('/dashboard/onboarding?error=Profile+image+must+be+a+valid+image+file');
-  }
-
-  // Max 5MB for avatar
-  if (avatarFile.size > 5 * 1024 * 1024) {
-    redirect('/dashboard/onboarding?error=Profile+image+must+be+under+5MB');
-  }
+  await validateDocumentFiles(
+    {
+      id: 'avatar_upload',
+      name: 'Profile image',
+      allowMultiple: false,
+      acceptedTypes: ['image/jpeg', 'image/png', 'image/webp'],
+      maxFiles: 1,
+    },
+    [avatarFile],
+    (message) => redirect(`/dashboard/onboarding?error=${encodeURIComponent(message.replace(/\+/g, ' '))}`),
+  );
 
   try {
     // 1. Persist the avatar file

@@ -24,7 +24,12 @@ export async function GET(_request: Request, context: RouteContext) {
     return NextResponse.json({ error: 'Document not found' }, { status: 404 });
   }
 
-  const absolutePath = resolveDocumentAbsolutePath(document.fileUrl);
+  let absolutePath: string;
+  try {
+    absolutePath = resolveDocumentAbsolutePath(document.fileUrl);
+  } catch {
+    return NextResponse.json({ error: 'Stored document file not found' }, { status: 404 });
+  }
   try {
     await access(absolutePath, fsConstants.R_OK);
   } catch {

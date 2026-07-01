@@ -24,6 +24,7 @@ export type AppUser = {
   district?: string | null;
   avatarUrl?: string | null;
   termsAccepted: boolean;
+  selectedThemeId?: string | null;
 };
 
 export type RegisterPayload = {
@@ -112,6 +113,7 @@ function mapToAppUser(user: {
   district?: string | null;
   avatarUrl?: string | null;
   termsAccepted: boolean;
+  selectedThemeId?: string | null;
 }): AppUser {
   return {
     id: user.id,
@@ -124,6 +126,7 @@ function mapToAppUser(user: {
     district: user.district,
     avatarUrl: user.avatarUrl,
     termsAccepted: user.termsAccepted,
+    selectedThemeId: user.selectedThemeId,
   };
 }
 
@@ -303,6 +306,7 @@ export async function registerUser(payload: RegisterPayload): Promise<AuthResult
       district: true,
       avatarUrl: true,
       termsAccepted: true,
+      selectedThemeId: true,
     },
   });
 
@@ -340,6 +344,7 @@ export async function loginUser(payload: LoginPayload): Promise<AuthResult<Login
       district: true,
       avatarUrl: true,
       termsAccepted: true,
+      selectedThemeId: true,
     },
   });
 
@@ -395,6 +400,7 @@ export async function getCurrentUser() {
       district: true,
       avatarUrl: true,
       termsAccepted: true,
+      selectedThemeId: true,
     },
   });
 

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
-import { getDueCertificateReminders } from '@/lib/cyber-agent';
+import { getDueCertificateReminderCount } from '@/lib/cyber-agent';
 import { getUnreadNotificationCount } from '@/lib/notifications';
 
 export async function GET() {
@@ -123,7 +123,7 @@ export async function GET() {
         totalPendingReminders,
         todayOrOverdueReminders,
         dbUnreadNotifications,
-        dueCertReminders,
+        dueCertReminderCount,
       ] = await Promise.all([
         prisma.application.count({
           where: {
@@ -153,17 +153,17 @@ export async function GET() {
           },
         }),
         getUnreadNotificationCount(user.id),
-        getDueCertificateReminders(user.id),
+        getDueCertificateReminderCount(user.id),
       ]);
 
-      const totalUnreadNotifications = dbUnreadNotifications + dueCertReminders.length;
+      const totalUnreadNotifications = dbUnreadNotifications + dueCertReminderCount;
 
       return NextResponse.json({
         success: true,
         data: {
           drafts: draftCount,
           corrections: correctionCount,
-          expiry: dueCertReminders.length,
+          expiry: dueCertReminderCount,
           followups: totalPendingReminders,
           calendar: todayOrOverdueReminders,
           unreadNotifications: totalUnreadNotifications,

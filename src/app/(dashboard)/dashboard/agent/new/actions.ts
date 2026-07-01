@@ -10,6 +10,7 @@ import { calculateAgeFromDate, calculateMappedValue, parseFieldValidation, toNum
 import { decimalToNumber, getApplicationPaymentState, parsePaymentMode, parsePaymentStatus } from '@/lib/cyber-agent';
 import { createApplicationNotification, createNotification, getProcessorUnassignedHref } from '@/lib/notifications';
 import { prisma } from '@/lib/prisma';
+import { persistApplicationWithStatusLog } from '@/lib/services/application-workflow';
 import { assertWalletCanPay, calculateServiceFeeSplit, debitWalletForApplication, getDistrictAwareServiceFee } from '@/lib/agent-wallet';
 
 function normalizePhone(value: string) {
@@ -403,7 +404,7 @@ export async function createCyberAgentApplication(formData: FormData) {
       }
     }
 
-    validateDocumentFiles(documentRule, files, buildErrorRedirect);
+    await validateDocumentFiles(documentRule, files, buildErrorRedirect);
   }
 
   const customer = await getOrCreateCustomer(customerName, customerPhone);
@@ -449,52 +450,62 @@ export async function createCyberAgentApplication(formData: FormData) {
 
   const persistedApplication = await prisma.$transaction(async (tx) => {
     const effectiveDistrict = processingDistrict || user.district || selectedCustomerProfile?.district || null;
-    const savedApplication = targetApplication
-      ? await tx.application.update({
-          where: {
-            id: targetApplication.id,
-          },
-          data: {
-            applicantId: customer.id,
-            customerProfileId: selectedCustomerProfile?.id ?? targetApplication.customerProfileId,
-            district: effectiveDistrict,
-            currentStatus: toStatus,
-            amountCharged: amountCharged === null ? null : new Prisma.Decimal(amountCharged),
-            amountPaid: new Prisma.Decimal(nextAmountPaid),
-            paymentStatus: effectivePaymentStatus,
-            paymentMode: paymentMode ?? null,
-            paymentNotes: paymentNotes || null,
-            paidAt: nextAmountPaid > 0 ? targetApplication.paidAt ?? new Date() : null,
-            remarks:
-              toStatus === 'CORRECTED'
-                ? `Correction resubmitted by Cyber Agent ${user.name}`
-                : toStatus === 'SUBMITTED'
-                  ? isSubmittedEdit
-                    ? `Submitted application updated by Cyber Agent ${user.name}`
-                    : `Submitted by Cyber Agent ${user.name}`
-                  : `Draft updated by Cyber Agent ${user.name}`,
-            correctionRespondedAt: toStatus === 'CORRECTED' ? new Date() : targetApplication.correctionRespondedAt,
-          },
-        })
-      : await tx.application.create({
-          data: {
-            applicationNo: effectiveApplicationNo,
-            serviceId: service.id,
-            applicantId: customer.id,
-            submittedById: user.id,
-            customerProfileId: selectedCustomerProfile?.id ?? null,
-            district: effectiveDistrict,
-            currentStatus: toStatus,
-            amountCharged: amountCharged === null ? null : new Prisma.Decimal(amountCharged),
-            amountPaid: new Prisma.Decimal(nextAmountPaid),
-            paymentStatus: effectivePaymentStatus,
-            paymentMode: paymentMode ?? null,
-            paymentNotes: paymentNotes || null,
-            paidAt: nextAmountPaid > 0 ? new Date() : null,
-            remarks: `Created by Cyber Agent ${user.name}`,
-            correctionRespondedAt: toStatus === 'CORRECTED' ? new Date() : null,
-          },
-        });
+    const savedApplication = await persistApplicationWithStatusLog(tx, {
+      applicationId: targetApplication?.id ?? null,
+      fromStatus: targetApplication?.currentStatus ?? null,
+      toStatus,
+      changedById: user.id,
+      note:
+        submitMode === 'SUBMIT'
+          ? targetApplication
+            ? targetApplication.currentStatus === 'NEED_CORRECTION'
+              ? 'Correction updated and resubmitted by cyber agent on the same application.'
+              : targetApplication.currentStatus === 'SUBMITTED'
+                ? 'Submitted application edited by cyber agent before processor assignment.'
+                : 'Draft updated and submitted by cyber agent.'
+            : 'Submitted by cyber agent.'
+          : targetApplication
+            ? targetApplication.currentStatus === 'NEED_CORRECTION'
+              ? 'Correction details updated by cyber agent.'
+              : 'Draft updated by cyber agent.'
+            : 'Saved as draft by cyber agent.',
+      createData: {
+        applicationNo: effectiveApplicationNo,
+        serviceId: service.id,
+        applicantId: customer.id,
+        submittedById: user.id,
+        customerProfileId: selectedCustomerProfile?.id ?? null,
+        district: effectiveDistrict,
+        amountCharged: amountCharged === null ? null : new Prisma.Decimal(amountCharged),
+        amountPaid: new Prisma.Decimal(nextAmountPaid),
+        paymentStatus: effectivePaymentStatus,
+        paymentMode: paymentMode ?? null,
+        paymentNotes: paymentNotes || null,
+        paidAt: nextAmountPaid > 0 ? new Date() : null,
+        remarks: `Created by Cyber Agent ${user.name}`,
+        correctionRespondedAt: toStatus === 'CORRECTED' ? new Date() : null,
+      },
+      updateData: {
+        applicantId: customer.id,
+        customerProfileId: selectedCustomerProfile?.id ?? targetApplication?.customerProfileId ?? null,
+        district: effectiveDistrict,
+        amountCharged: amountCharged === null ? null : new Prisma.Decimal(amountCharged),
+        amountPaid: new Prisma.Decimal(nextAmountPaid),
+        paymentStatus: effectivePaymentStatus,
+        paymentMode: paymentMode ?? null,
+        paymentNotes: paymentNotes || null,
+        paidAt: nextAmountPaid > 0 ? targetApplication?.paidAt ?? new Date() : null,
+        remarks:
+          toStatus === 'CORRECTED'
+            ? `Correction resubmitted by Cyber Agent ${user.name}`
+            : toStatus === 'SUBMITTED'
+              ? isSubmittedEdit
+                ? `Submitted application updated by Cyber Agent ${user.name}`
+                : `Submitted by Cyber Agent ${user.name}`
+              : `Draft updated by Cyber Agent ${user.name}`,
+        correctionRespondedAt: toStatus === 'CORRECTED' ? new Date() : targetApplication?.correctionRespondedAt,
+      },
+    });
 
     if (shouldDebitWallet) {
       const existingDebit = await tx.walletTransaction.findFirst({
@@ -625,29 +636,6 @@ export async function createCyberAgentApplication(formData: FormData) {
       data: uploadedDocumentsPayload,
     });
   }
-
-  await prisma.applicationStatusLog.create({
-    data: {
-      applicationId: persistedApplication.id,
-      fromStatus: targetApplication?.currentStatus ?? null,
-      toStatus,
-      changedById: user.id,
-      note:
-        submitMode === 'SUBMIT'
-          ? targetApplication
-            ? targetApplication.currentStatus === 'NEED_CORRECTION'
-              ? 'Correction updated and resubmitted by cyber agent on the same application.'
-              : targetApplication.currentStatus === 'SUBMITTED'
-                ? 'Submitted application edited by cyber agent before processor assignment.'
-              : 'Draft updated and submitted by cyber agent.'
-            : 'Submitted by cyber agent.'
-          : targetApplication
-            ? targetApplication.currentStatus === 'NEED_CORRECTION'
-              ? 'Correction details updated by cyber agent.'
-              : 'Draft updated by cyber agent.'
-            : 'Saved as draft by cyber agent.',
-    },
-  });
 
   if (toStatus === 'SUBMITTED' && targetApplication?.currentStatus !== 'SUBMITTED') {
     const targetDistrict = persistedApplication.district;

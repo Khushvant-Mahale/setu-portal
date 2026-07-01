@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { createApplicationNotification } from '@/lib/notifications';
+import { persistApplicationWithStatusLog } from '@/lib/services/application-workflow';
 
 export const revalidate = 0;
 
@@ -9,7 +10,11 @@ export async function GET(request: Request) {
     const authHeader = request.headers.get('authorization');
     const cronSecret = process.env.CRON_SECRET;
 
-    if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+    if (!cronSecret) {
+      return NextResponse.json({ error: 'Cron secret is not configured.' }, { status: 500 });
+    }
+
+    if (authHeader !== `Bearer ${cronSecret}`) {
       return NextResponse.json({ error: 'Unauthorized cron request' }, { status: 401 });
     }
 
@@ -36,10 +41,21 @@ export async function GET(request: Request) {
       const processorId = app.assignments[0]?.processorId;
 
       await prisma.$transaction(async (tx) => {
-        await tx.application.update({
-          where: { id: app.id },
-          data: {
-            currentStatus: 'COMPLETED',
+        await persistApplicationWithStatusLog(tx, {
+          applicationId: app.id,
+          fromStatus: app.currentStatus,
+          toStatus: 'COMPLETED',
+          changedById: app.submittedById ?? app.applicantId,
+          note: 'Automated 72-hour auto-approval executed. Escrow funds released to processor.',
+          createData: {
+            applicationNo: app.applicationNo,
+            serviceId: app.serviceId,
+            applicantId: app.applicantId,
+            submittedById: app.submittedById,
+            completedAt: new Date(),
+            remarks: 'Automatically completed via 72-hour agent inactivity timer.',
+          },
+          updateData: {
             completedAt: new Date(),
             remarks: 'Automatically completed via 72-hour agent inactivity timer.',
           },
@@ -67,15 +83,6 @@ export async function GET(request: Request) {
           },
         });
 
-        await tx.applicationStatusLog.create({
-          data: {
-            applicationId: app.id,
-            fromStatus: 'DELIVERED_PENDING_REVIEW',
-            toStatus: 'COMPLETED',
-            changedById: app.submittedById ?? app.applicantId,
-            note: 'Automated 72-hour auto-approval executed. Escrow funds released to processor.',
-          },
-        });
       });
 
       if (processorId) {

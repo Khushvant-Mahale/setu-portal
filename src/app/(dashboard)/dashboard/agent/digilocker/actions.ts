@@ -5,7 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import { CUSTOMER_DOCUMENT_TYPES, normalizeOptionalTextInput } from '@/lib/agent-mvp-modules';
-import { isUploadedFile, persistUploadFile } from '@/lib/document-upload';
+import { isUploadedFile, persistUploadFile, validateDocumentFiles } from '@/lib/document-upload';
 import { prisma } from '@/lib/prisma';
 
 function redirectWithError(customerId: string | null, message: string): never {
@@ -47,9 +47,17 @@ export async function uploadCustomerFolderDocument(formData: FormData) {
     redirectWithError(customerId, 'Choose a document file to upload.');
   }
 
-  if (!['application/pdf', 'image/jpeg', 'image/png'].includes(file.type)) {
-    redirectWithError(customerId, 'Only PDF, JPG and PNG documents are allowed in the manual folder.');
-  }
+  await validateDocumentFiles(
+    {
+      id: 'manual_folder_document',
+      name: 'Manual folder document',
+      allowMultiple: false,
+      acceptedTypes: ['application/pdf', 'image/jpeg', 'image/png'],
+      maxFiles: 1,
+    },
+    [file],
+    (message) => redirectWithError(customerId, decodeURIComponent(message.replace(/\+/g, ' '))),
+  );
 
   const customer = await prisma.customerProfile.findFirst({
     where: { id: customerId, agentId: user.id },

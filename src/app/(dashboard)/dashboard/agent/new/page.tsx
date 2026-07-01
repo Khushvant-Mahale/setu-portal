@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { randomUUID } from 'node:crypto';
 import { redirect } from 'next/navigation';
 import { createCyberAgentApplication } from '@/app/(dashboard)/dashboard/agent/new/actions';
 import { ApplicationFormShell } from '@/components/dashboard/application-form-shell';
@@ -97,6 +98,7 @@ export default async function NewCyberAgentApplicationPage({ searchParams }: New
       .map((document) => document.serviceDocumentRuleId)
       .filter((documentRuleId): documentRuleId is string => Boolean(documentRuleId)),
   );
+  const draftApplicationNo = editingApplicationNo ?? `SETU-${Date.now()}-${randomUUID().slice(0, 8).toUpperCase()}`;
 
   return (
     <section className="space-y-5">
@@ -163,7 +165,7 @@ export default async function NewCyberAgentApplicationPage({ searchParams }: New
             <ApplicationFormShell action={createCyberAgentApplication} className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5">
               <input type="hidden" name="serviceId" value={selectedService.id} />
               <input type="hidden" name="customerProfileId" value={editingApplication?.customerProfileId ?? customerProfile?.id ?? ''} />
-              {isEditableApplication ? <input type="hidden" name="applicationNo" value={editingApplicationNo} /> : null}
+              <input type="hidden" name="applicationNo" value={draftApplicationNo} />
 
               <section className="grid gap-3 md:grid-cols-2">
                 <label className="text-xs text-slate-700">

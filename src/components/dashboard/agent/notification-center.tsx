@@ -30,9 +30,9 @@ export type NotificationItem = {
 
 export type PaginationMeta = {
   total: number;
-  page: number;
   limit: number;
-  totalPages: number;
+  hasMore: boolean;
+  nextCursor: string | null;
 };
 
 type TabKey = 'all' | 'unread' | 'applications' | 'expiry' | 'followups' | 'system';
@@ -45,7 +45,8 @@ export function NotificationCenter() {
   const [activeTab, setActiveTab] = useState<TabKey>('all');
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [pagination, setPagination] = useState<PaginationMeta | null>(null);
-  const [currentPage, setCurrentPage] = useState(1);
+  const [cursorStack, setCursorStack] = useState<(string | null)[]>([]);
+  const [currentCursor, setCurrentCursor] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   // Tab configurations
@@ -58,10 +59,10 @@ export function NotificationCenter() {
     { key: 'system' as TabKey, label: 'System', icon: Sparkles },
   ];
 
-  const fetchNotifications = useCallback(async (tab: TabKey, page: number) => {
+  const fetchNotifications = useCallback(async (tab: TabKey, cursor: string | null) => {
     try {
       setIsLoading(true);
-      const res = await fetch(`/api/notifications?tab=${tab}&page=${page}&limit=8`);
+      const res = await fetch(`/api/notifications?tab=${tab}&limit=8${cursor ? `&cursor=${cursor}` : ''}`);
       if (res.ok) {
         const json = await res.json();
         setNotifications(json.notifications || []);
@@ -74,20 +75,32 @@ export function NotificationCenter() {
     }
   }, []);
 
-  // Fetch notifications on tab, page, or counts.unreadNotifications changes (enables real-time drop-in)
+  // Fetch notifications on tab, cursor, or counts.unreadNotifications changes (enables real-time drop-in)
   useEffect(() => {
-    void fetchNotifications(activeTab, currentPage);
-  }, [activeTab, currentPage, counts.unreadNotifications, fetchNotifications]);
+    void fetchNotifications(activeTab, currentCursor);
+  }, [activeTab, currentCursor, counts.unreadNotifications, fetchNotifications]);
 
   const handleTabChange = (key: TabKey) => {
     setActiveTab(key);
-    setCurrentPage(1);
+    setCursorStack([]);
+    setCurrentCursor(null);
   };
 
-  const handlePageChange = (newPage: number) => {
-    if (pagination && newPage >= 1 && newPage <= pagination.totalPages) {
-      setCurrentPage(newPage);
+  const handleNextPage = () => {
+    if (pagination?.hasMore && pagination.nextCursor) {
+      setCursorStack((stack) => [...stack, currentCursor]);
+      setCurrentCursor(pagination.nextCursor);
     }
+  };
+
+  const handlePreviousPage = () => {
+    if (cursorStack.length === 0) {
+      return;
+    }
+
+    const previousCursor = cursorStack[cursorStack.length - 1] ?? null;
+    setCursorStack((stack) => stack.slice(0, -1));
+    setCurrentCursor(previousCursor);
   };
 
   // Mark single item read
@@ -183,7 +196,7 @@ export function NotificationCenter() {
           fetch('/api/notifications/read-all', { method: 'POST' }).catch(() => null),
         ]);
 
-        void fetchNotifications(activeTab, currentPage);
+        void fetchNotifications(activeTab, currentCursor);
         void refreshSidebarCounts();
         router.refresh();
       } catch (err) {
@@ -358,22 +371,20 @@ export function NotificationCenter() {
             })}
 
             {/* Pagination Controls */}
-            {pagination && pagination.totalPages > 1 && (
+            {pagination && (pagination.hasMore || cursorStack.length > 0) && (
               <div className="flex items-center justify-between border-t border-slate-200 pt-4 px-1">
                 <button
-                  onClick={() => handlePageChange(currentPage - 1)}
-                  disabled={currentPage === 1}
+                  onClick={handlePreviousPage}
+                  disabled={cursorStack.length === 0}
                   className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
                 >
                   <ChevronLeft className="h-4 w-4" />
                   Previous
                 </button>
-                <span className="text-xs font-bold text-slate-500">
-                  Page {pagination.page} of {pagination.totalPages}
-                </span>
+                <span className="text-xs font-bold text-slate-500">Cursor-paginated feed</span>
                 <button
-                  onClick={() => handlePageChange(currentPage + 1)}
-                  disabled={currentPage === pagination.totalPages}
+                  onClick={handleNextPage}
+                  disabled={!pagination.hasMore}
                   className="inline-flex items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 hover:bg-slate-50 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
                 >
                   Next

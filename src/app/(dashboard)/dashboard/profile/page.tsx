@@ -2,8 +2,9 @@ import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import { getActiveDistricts } from '@/lib/master-data';
 import { SubmitButton } from '@/components/dashboard/submit-button';
-import { updateProfile } from './actions';
+import { updateProfile, applyUserProfileThemeAction } from './actions';
 import { ROLE_LABELS } from '@/lib/portal-config';
+import { getPresetThemes } from '@/lib/theme';
 
 type ProfilePageProps = {
   searchParams?: Promise<{
@@ -20,7 +21,10 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
     redirect('/login');
   }
 
-  const districts = await getActiveDistricts();
+  const [districts, presets] = await Promise.all([
+    getActiveDistricts(),
+    getPresetThemes(),
+  ]);
   const isSuccess = resolvedSearchParams?.status === 'success';
   const hasMessage = Boolean(resolvedSearchParams?.message);
 
@@ -178,6 +182,78 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
             </div>
           </form>
         </div>
+      </div>
+
+      {/* Portal Theme Selection Section */}
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0b3b82]">Personalize My Theme</p>
+        <h4 className="mt-2 text-xl font-semibold text-slate-950">Choose Portal Theme Preset</h4>
+        <p className="mt-1 text-xs text-slate-600 font-medium">
+          Select from the custom portal themes designed and uploaded by portal administrators, or fall back to the system default theme.
+        </p>
+
+        <form action={applyUserProfileThemeAction} className="mt-6">
+          <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
+            {/* System Default Option */}
+            <label className="relative rounded-xl border border-slate-200 bg-slate-50 p-4 hover:border-slate-300 transition cursor-pointer flex flex-col justify-between space-y-4">
+              <div>
+                <div className="flex items-start justify-between">
+                  <span className="font-semibold text-sm text-slate-800">System Default</span>
+                  <input
+                    type="radio"
+                    name="themeId"
+                    value="system-default"
+                    defaultChecked={!user.selectedThemeId}
+                    className="mt-0.5 h-4 w-4 border-slate-300 text-blue-600 focus:ring-blue-500"
+                  />
+                </div>
+                <p className="text-[10px] text-slate-500 mt-1 leading-normal font-medium">
+                  Automatically syncs with the default portal theme set by the administrator.
+                </p>
+              </div>
+              <div className="flex gap-1.5 mt-2">
+                <div className="h-5 w-10 rounded border border-dashed border-slate-300 bg-white flex items-center justify-center text-[9px] text-slate-400 font-bold shrink-0">
+                  Auto
+                </div>
+              </div>
+            </label>
+
+            {/* Presets List */}
+            {presets.map((p) => {
+              const isUserTheme = user.selectedThemeId === p.id;
+              return (
+                <label key={p.id} className={`relative rounded-xl border p-4 hover:border-slate-300 transition cursor-pointer flex flex-col justify-between space-y-4 ${isUserTheme ? 'border-blue-500 bg-blue-50/10' : 'border-slate-200 bg-white'}`}>
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="font-semibold text-sm text-slate-800 truncate" title={p.name}>{p.name}</span>
+                      <input
+                        type="radio"
+                        name="themeId"
+                        value={p.id}
+                        defaultChecked={isUserTheme}
+                        className="mt-0.5 h-4 w-4 border-slate-300 text-blue-600 focus:ring-blue-500"
+                      />
+                    </div>
+                  </div>
+                  <div>
+                    <div className="flex gap-1.5 mt-2">
+                      <div className="h-5 w-10 rounded border border-slate-200 shrink-0" style={{ background: p.headerSidebarBg }} />
+                      <div className="h-5 w-10 rounded border border-slate-200 shrink-0" style={{ background: p.bodyBg }} />
+                    </div>
+                  </div>
+                </label>
+              );
+            })}
+          </div>
+
+          <div className="flex justify-end mt-5 border-t border-slate-100 pt-4">
+            <SubmitButton
+              idleLabel="Apply Selected Theme"
+              pendingLabel="Applying Theme..."
+              className="rounded-xl bg-[#0b3b82] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0a326f]"
+            />
+          </div>
+        </form>
       </div>
     </section>
   );

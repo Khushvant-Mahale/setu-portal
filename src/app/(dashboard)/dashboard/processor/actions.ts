@@ -7,6 +7,7 @@ import { getCurrentUser } from '@/lib/auth';
 import { isUploadedFile, persistUploadFile, validateDocumentFiles } from '@/lib/document-upload';
 import { createApplicationNotification } from '@/lib/notifications';
 import { prisma } from '@/lib/prisma';
+import { persistApplicationWithStatusLog, recordApplicationStatusLog } from '@/lib/services/application-workflow';
 
 const TARGET_STATUSES: ApplicationStatus[] = ['UNDER_REVIEW', 'IN_PROCESS', 'NEED_CORRECTION', 'DELIVERED_PENDING_REVIEW', 'COMPLETED', 'REJECTED'];
 
@@ -149,14 +150,12 @@ export async function claimProcessorApplication(formData: FormData) {
       },
     });
 
-    await transaction.applicationStatusLog.create({
-      data: {
-        applicationId: application.id,
-        fromStatus: application.currentStatus,
-        toStatus: application.currentStatus,
-        changedById: user.id,
-        note: `Claimed / assigned to processor ${user.name}.`,
-      },
+    await recordApplicationStatusLog(transaction, {
+      applicationId: application.id,
+      fromStatus: application.currentStatus,
+      toStatus: application.currentStatus,
+      changedById: user.id,
+      note: `Claimed / assigned to processor ${user.name}.`,
     });
 
     return {
@@ -220,24 +219,30 @@ export async function updateOfficialApplicationId(formData: FormData) {
     Boolean(officialApplicationId) && ['ASSIGNED', 'SUBMITTED', 'UNASSIGNED'].includes(application.currentStatus);
 
   await prisma.$transaction(async (transaction) => {
-    await transaction.application.update({
-      where: {
-        id: application.id,
-      },
-      data: {
-        officialApplicationId: officialApplicationId || null,
-        ...(shouldMoveToUnderReview ? { currentStatus: 'UNDER_REVIEW' } : {}),
-      },
-    });
-
     if (shouldMoveToUnderReview) {
-      await transaction.applicationStatusLog.create({
+      await persistApplicationWithStatusLog(transaction, {
+        applicationId: application.id,
+        fromStatus: application.currentStatus,
+        toStatus: 'UNDER_REVIEW',
+        changedById: user.id,
+        note: `Official Application ID updated (${officialApplicationId}). Status automatically advanced to Under Review.`,
+        createData: {
+          applicationNo: application.applicationNo,
+          serviceId: application.serviceId,
+          applicantId: application.applicantId,
+          officialApplicationId: officialApplicationId || null,
+        },
+        updateData: {
+          officialApplicationId: officialApplicationId || null,
+        },
+      });
+    } else {
+      await transaction.application.update({
+        where: {
+          id: application.id,
+        },
         data: {
-          applicationId: application.id,
-          fromStatus: application.currentStatus,
-          toStatus: 'UNDER_REVIEW',
-          changedById: user.id,
-          note: `Official Application ID updated (${officialApplicationId}). Status automatically advanced to Under Review.`,
+          officialApplicationId: officialApplicationId || null,
         },
       });
     }
@@ -337,7 +342,7 @@ export async function updateProcessorApplication(formData: FormData) {
     const values = formData.getAll(`final_document_${rule.id}`);
     const files = values.filter(isUploadedFile);
 
-    validateDocumentFiles(rule, files, (message) => buildProcessorErrorRedirect(applicationNo, decodeURIComponent(message.replace(/\+/g, ' '))));
+    await validateDocumentFiles(rule, files, (message) => buildProcessorErrorRedirect(applicationNo, decodeURIComponent(message.replace(/\+/g, ' '))));
 
     if (targetStatus === 'COMPLETED' && rule.isRequired && files.length === 0) {
       const hasExistingFinal = await prisma.document.count({
@@ -370,7 +375,7 @@ export async function updateProcessorApplication(formData: FormData) {
     const fallbackValues = formData.getAll('final_document_generic');
     const fallbackFiles = fallbackValues.filter(isUploadedFile);
 
-    validateDocumentFiles(
+    await validateDocumentFiles(
       {
         id: 'final_document_generic',
         name: 'Final output',
@@ -418,12 +423,29 @@ export async function updateProcessorApplication(formData: FormData) {
       });
     }
 
-    await transaction.application.update({
-      where: {
-        id: application.id,
+    await persistApplicationWithStatusLog(transaction, {
+      applicationId: application.id,
+      fromStatus: application.currentStatus,
+      toStatus: effectiveStatusToSave,
+      changedById: user.id,
+      note: remarks || `Updated by processor: ${effectiveStatusToSave.replace(/_/g, ' ')}`,
+      createData: {
+        applicationNo: application.applicationNo,
+        serviceId: application.serviceId,
+        applicantId: application.applicantId,
+        officialApplicationId: officialApplicationIdInput || application.officialApplicationId,
+        remarks: remarks || application.remarks,
+        correctionRemark:
+          effectiveStatusToSave === 'NEED_CORRECTION'
+            ? remarks
+            : isTerminalStatus
+              ? null
+              : application.correctionRemark,
+        correctionRequestedAt: effectiveStatusToSave === 'NEED_CORRECTION' ? new Date() : null,
+        correctionRespondedAt: effectiveStatusToSave === 'NEED_CORRECTION' ? null : null,
+        completedAt: (effectiveStatusToSave as ApplicationStatus) === 'COMPLETED' ? new Date() : null,
       },
-      data: {
-        currentStatus: effectiveStatusToSave,
+      updateData: {
         officialApplicationId: officialApplicationIdInput || application.officialApplicationId,
         remarks: remarks || application.remarks,
         correctionRemark:
@@ -453,15 +475,6 @@ export async function updateProcessorApplication(formData: FormData) {
       });
     }
 
-    await transaction.applicationStatusLog.create({
-      data: {
-        applicationId: application.id,
-        fromStatus: application.currentStatus,
-        toStatus: effectiveStatusToSave,
-        changedById: user.id,
-        note: remarks || `Updated by processor: ${effectiveStatusToSave.replace(/_/g, ' ')}`,
-      },
-    });
   });
 
   const notifyApplicant = async (title: string, message: string, type: string) => {

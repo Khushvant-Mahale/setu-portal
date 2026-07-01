@@ -19,7 +19,18 @@ export async function GET() {
     });
   }
 
-  const absolutePath = resolveDocumentAbsolutePath(user.avatarUrl);
+  let absolutePath: string;
+  try {
+    absolutePath = resolveDocumentAbsolutePath(user.avatarUrl);
+  } catch {
+    return new NextResponse(DEFAULT_AVATAR, {
+      status: 200,
+      headers: {
+        'Content-Type': 'image/svg+xml',
+        'Cache-Control': 'private, no-store, max-age=0',
+      },
+    });
+  }
 
   try {
     await access(absolutePath, fsConstants.R_OK);

@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { getCurrentUser } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { persistApplicationWithStatusLog } from '@/lib/services/application-workflow';
 
 function normalizeReason(value: FormDataEntryValue | null) {
   const reason = String(value ?? '').trim();
@@ -64,26 +65,24 @@ export async function withdrawUserApplication(formData: FormData) {
     redirectWithApplicationError(applicationNo, 'This application is locked. Assigned, review, completed, rejected, or withdrawn applications cannot be withdrawn here.');
   }
 
-  await prisma.$transaction([
-    prisma.application.update({
-      where: {
-        id: application.id,
-      },
-      data: {
-        currentStatus: 'WITHDRAWN',
+  await prisma.$transaction(async (tx) => {
+    await persistApplicationWithStatusLog(tx, {
+      applicationId: application.id,
+      fromStatus: application.currentStatus,
+      toStatus: 'WITHDRAWN',
+      changedById: user.id,
+      note: `Withdrawn by citizen. Reason: ${reason}`,
+      createData: {
+        applicationNo: application.applicationNo,
+        serviceId: application.serviceId,
+        applicantId: user.id,
         remarks: `Withdrawn by Citizen ${user.name}. Reason: ${reason}`,
       },
-    }),
-    prisma.applicationStatusLog.create({
-      data: {
-        applicationId: application.id,
-        fromStatus: application.currentStatus,
-        toStatus: 'WITHDRAWN',
-        changedById: user.id,
-        note: `Withdrawn by citizen. Reason: ${reason}`,
+      updateData: {
+        remarks: `Withdrawn by Citizen ${user.name}. Reason: ${reason}`,
       },
-    }),
-  ]);
+    });
+  });
 
   revalidatePath('/dashboard/user');
   revalidatePath('/dashboard/user/applications');

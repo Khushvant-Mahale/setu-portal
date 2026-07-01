@@ -9,6 +9,7 @@ import { isUploadedFile, persistUploadFile, validateDocumentFiles } from '@/lib/
 import { calculateAgeFromDate, calculateMappedValue, parseFieldValidation, toNumericValue } from '@/lib/dynamic-service';
 import { createApplicationNotification, createNotification, getProcessorUnassignedHref } from '@/lib/notifications';
 import { prisma } from '@/lib/prisma';
+import { persistApplicationWithStatusLog } from '@/lib/services/application-workflow';
 
 function normalizeActionErrorMessage(message: string) {
   try {
@@ -269,40 +270,52 @@ export async function createUserApplication(formData: FormData) {
       }
     }
 
-    validateDocumentFiles(documentRule, files, buildErrorRedirect);
+    await validateDocumentFiles(documentRule, files, buildErrorRedirect);
   }
 
   const effectiveDistrict = processingDistrict || user.district || null;
-  const persistedApplication = targetApplication
-    ? await prisma.application.update({
-        where: {
-          id: targetApplication.id,
-        },
-        data: {
-          district: effectiveDistrict,
-          currentStatus: toStatus,
-          remarks:
-            toStatus === 'CORRECTED'
-              ? `Correction resubmitted by citizen ${user.name}`
-              : toStatus === 'SUBMITTED'
-                ? isSubmittedEdit
-                  ? `Submitted application updated by citizen ${user.name}`
-                  : `Submitted by citizen ${user.name}`
-                : `Draft updated by citizen ${user.name}`,
-          correctionRespondedAt: toStatus === 'CORRECTED' ? new Date() : targetApplication.correctionRespondedAt,
-        },
-      })
-    : await prisma.application.create({
-        data: {
-          applicationNo: effectiveApplicationNo,
-          serviceId: service.id,
-          applicantId: user.id,
-          district: effectiveDistrict,
-          currentStatus: toStatus,
-          remarks: `Created by citizen ${user.name}`,
-          correctionRespondedAt: toStatus === 'CORRECTED' ? new Date() : null,
-        },
-      });
+  const persistedApplication = await prisma.$transaction(async (tx) =>
+    persistApplicationWithStatusLog(tx, {
+      applicationId: targetApplication?.id ?? null,
+      fromStatus: targetApplication?.currentStatus ?? null,
+      toStatus,
+      changedById: user.id,
+      note:
+        submitMode === 'SUBMIT'
+          ? targetApplication
+            ? targetApplication.currentStatus === 'NEED_CORRECTION'
+              ? 'Correction updated and resubmitted by citizen on the same application.'
+              : targetApplication.currentStatus === 'SUBMITTED'
+                ? 'Submitted application edited by citizen before processor assignment.'
+                : 'Draft updated and submitted by citizen.'
+            : 'Submitted by citizen.'
+          : targetApplication
+            ? targetApplication.currentStatus === 'NEED_CORRECTION'
+              ? 'Correction details updated by citizen.'
+              : 'Draft updated by citizen.'
+            : 'Saved as draft by citizen.',
+      createData: {
+        applicationNo: effectiveApplicationNo,
+        serviceId: service.id,
+        applicantId: user.id,
+        district: effectiveDistrict,
+        remarks: `Created by citizen ${user.name}`,
+        correctionRespondedAt: toStatus === 'CORRECTED' ? new Date() : null,
+      },
+      updateData: {
+        district: effectiveDistrict,
+        remarks:
+          toStatus === 'CORRECTED'
+            ? `Correction resubmitted by citizen ${user.name}`
+            : toStatus === 'SUBMITTED'
+              ? isSubmittedEdit
+                ? `Submitted application updated by citizen ${user.name}`
+                : `Submitted by citizen ${user.name}`
+              : `Draft updated by citizen ${user.name}`,
+        correctionRespondedAt: toStatus === 'CORRECTED' ? new Date() : targetApplication?.correctionRespondedAt,
+      },
+    }),
+  );
 
   const fieldValuesPayload = parsedFieldValuesPayload.map((entry) => ({
     applicationId: persistedApplication.id,
@@ -356,29 +369,6 @@ export async function createUserApplication(formData: FormData) {
       data: uploadedDocumentsPayload,
     });
   }
-
-  await prisma.applicationStatusLog.create({
-    data: {
-      applicationId: persistedApplication.id,
-      fromStatus: targetApplication?.currentStatus ?? null,
-      toStatus,
-      changedById: user.id,
-      note:
-        submitMode === 'SUBMIT'
-          ? targetApplication
-            ? targetApplication.currentStatus === 'NEED_CORRECTION'
-              ? 'Correction updated and resubmitted by citizen on the same application.'
-              : targetApplication.currentStatus === 'SUBMITTED'
-                ? 'Submitted application edited by citizen before processor assignment.'
-              : 'Draft updated and submitted by citizen.'
-            : 'Submitted by citizen.'
-          : targetApplication
-            ? targetApplication.currentStatus === 'NEED_CORRECTION'
-              ? 'Correction details updated by citizen.'
-              : 'Draft updated by citizen.'
-            : 'Saved as draft by citizen.',
-    },
-  });
 
   if (toStatus === 'SUBMITTED' && targetApplication?.currentStatus !== 'SUBMITTED') {
     const targetDistrict = persistedApplication.district;

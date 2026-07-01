@@ -7,6 +7,7 @@ import { redirect } from 'next/navigation';
 import { updateGlobalFeeSplitPercentages } from '@/lib/agent-wallet';
 import { getCurrentUser, hashPassword, validateStrongPassword } from '@/lib/auth';
 import { prisma } from '@/lib/prisma';
+import { persistApplicationWithStatusLog } from '@/lib/services/application-workflow';
 import {
   CASTE_CERTIFICATE_DOCUMENTS,
   CASTE_CERTIFICATE_FIELDS,
@@ -1043,10 +1044,25 @@ export async function resolveAdminDispute(formData: FormData) {
         },
       });
 
-      await tx.application.update({
-        where: { id: settlement.applicationId },
-        data: {
-          currentStatus: 'REJECTED',
+      await persistApplicationWithStatusLog(tx, {
+        applicationId: settlement.applicationId,
+        fromStatus: await tx.application
+          .findUnique({ where: { id: settlement.applicationId }, select: { currentStatus: true } })
+          .then((applicationRecord) => applicationRecord?.currentStatus ?? null),
+        toStatus: 'REJECTED',
+        changedById: user.id,
+        note: `Dispute resolved by admin: Refunded to Agent. ${note}`,
+        createData: {
+          applicationNo: settlement.application.applicationNo,
+          serviceId: await tx.application
+            .findUnique({ where: { id: settlement.applicationId }, select: { serviceId: true } })
+            .then((applicationRecord) => applicationRecord?.serviceId ?? settlement.applicationId),
+          applicantId: await tx.application
+            .findUnique({ where: { id: settlement.applicationId }, select: { applicantId: true } })
+            .then((applicationRecord) => applicationRecord?.applicantId ?? settlement.agentId),
+          remarks: `Dispute resolved by admin: Refunded to Agent. ${note}`,
+        },
+        updateData: {
           remarks: `Dispute resolved by admin: Refunded to Agent. ${note}`,
         },
       });
@@ -1095,10 +1111,26 @@ export async function resolveAdminDispute(formData: FormData) {
         },
       });
 
-      await tx.application.update({
-        where: { id: settlement.applicationId },
-        data: {
-          currentStatus: 'COMPLETED',
+      await persistApplicationWithStatusLog(tx, {
+        applicationId: settlement.applicationId,
+        fromStatus: await tx.application
+          .findUnique({ where: { id: settlement.applicationId }, select: { currentStatus: true } })
+          .then((applicationRecord) => applicationRecord?.currentStatus ?? null),
+        toStatus: 'COMPLETED',
+        changedById: user.id,
+        note: `Dispute resolved by admin: Processor Payout. ${note}`,
+        createData: {
+          applicationNo: settlement.application.applicationNo,
+          serviceId: await tx.application
+            .findUnique({ where: { id: settlement.applicationId }, select: { serviceId: true } })
+            .then((applicationRecord) => applicationRecord?.serviceId ?? settlement.applicationId),
+          applicantId: await tx.application
+            .findUnique({ where: { id: settlement.applicationId }, select: { applicantId: true } })
+            .then((applicationRecord) => applicationRecord?.applicantId ?? settlement.agentId),
+          completedAt: new Date(),
+          remarks: `Dispute resolved by admin: Processor Payout. ${note}`,
+        },
+        updateData: {
           completedAt: new Date(),
           remarks: `Dispute resolved by admin: Processor Payout. ${note}`,
         },
@@ -2103,9 +2135,33 @@ export async function updateAdminApplicationStatus(formData: FormData) {
       updateData.remarks = remarks;
     }
 
-    await tx.application.update({
-      where: { id: application.id },
-      data: updateData,
+    const persistedRemarks =
+      finalStatus === 'COMPLETED'
+        ? remarks || 'Completed by Admin'
+        : finalStatus === 'REJECTED'
+          ? remarks || null
+          : finalStatus === 'NEED_CORRECTION'
+            ? remarks || null
+            : null;
+
+    await persistApplicationWithStatusLog(tx, {
+      applicationId: application.id,
+      fromStatus: application.currentStatus,
+      toStatus: finalStatus,
+      changedById: user.id,
+      note: remarks || `Status updated by admin to ${finalStatus.replace(/_/g, ' ')}`,
+      createData: {
+        applicationNo: application.applicationNo,
+        serviceId: application.serviceId,
+        applicantId: application.applicantId,
+        officialApplicationId: officialApplicationId || null,
+        completedAt: finalStatus === 'COMPLETED' ? new Date() : null,
+        correctionRemark: finalStatus === 'NEED_CORRECTION' ? remarks : null,
+        correctionRequestedAt: finalStatus === 'NEED_CORRECTION' ? new Date() : null,
+        correctionRespondedAt: finalStatus === 'NEED_CORRECTION' ? null : null,
+        remarks: persistedRemarks,
+      },
+      updateData,
     });
 
     if (uploadedDocumentsPayload.length > 0) {
@@ -2114,16 +2170,6 @@ export async function updateAdminApplicationStatus(formData: FormData) {
       });
     }
 
-    // Add to application status log
-    await tx.applicationStatusLog.create({
-      data: {
-        applicationId: application.id,
-        fromStatus: application.currentStatus,
-        toStatus: finalStatus,
-        changedById: user.id,
-        note: remarks || `Status updated by admin to ${finalStatus.replace(/_/g, ' ')}`,
-      },
-    });
   });
 
   revalidatePath('/dashboard/admin/applications');
@@ -2168,4 +2214,88 @@ export async function updatePortalThemeAction(formData: FormData) {
   revalidatePath('/', 'layout');
   redirect(withStatusMessage(redirectTo, 'success', 'Portal theme customizer settings saved successfully'));
 }
+
+export async function savePortalPresetThemeAction(formData: FormData) {
+  const { saveCustomPresetTheme } = await import('@/lib/theme');
+  const user = await getCurrentUser();
+  if (!user || user.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const name = normalizeText(formData.get('name')) || 'Custom Preset Theme';
+  const headerSidebarBg = normalizeText(formData.get('headerSidebarBg')) || '#ffffff';
+  const textColor = normalizeText(formData.get('textColor')) || 'black';
+  const bodyBg = normalizeText(formData.get('bodyBg')) || '#f8fafc';
+  const sidebarBtnStyle = normalizeText(formData.get('sidebarBtnStyle')) || 'classic';
+  const sidebarBtnBg = normalizeText(formData.get('sidebarBtnBg')) || 'blue';
+  const sidebarActiveBtnOpacity = normalizeText(formData.get('sidebarActiveBtnOpacity')) || '0.15';
+  const sidebarInactiveBtnBg = normalizeText(formData.get('sidebarInactiveBtnBg')) || 'transparent';
+  const sidebarTextColor = normalizeText(formData.get('sidebarTextColor')) || 'auto';
+  const headerTextColor = normalizeText(formData.get('headerTextColor')) || 'auto';
+  const redirectTo = normalizeText(formData.get('redirectTo')) || '/dashboard/admin/settings';
+
+  await saveCustomPresetTheme(
+    name,
+    {
+      headerSidebarBg,
+      textColor,
+      bodyBg,
+      sidebarBtnStyle,
+      sidebarBtnBg,
+      sidebarActiveBtnOpacity,
+      sidebarInactiveBtnBg,
+      sidebarTextColor,
+      headerTextColor,
+    },
+    user.id,
+  );
+
+  revalidatePath('/', 'layout');
+  redirect(withStatusMessage(redirectTo, 'success', `Theme preset "${name}" saved and uploaded successfully`));
+}
+
+export async function setPortalDefaultThemeAction(formData: FormData) {
+  const { setSystemDefaultTheme } = await import('@/lib/theme');
+  const user = await getCurrentUser();
+  if (!user || user.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const themeId = normalizeText(formData.get('themeId'));
+  const redirectTo = normalizeText(formData.get('redirectTo')) || '/dashboard/admin/settings';
+
+  if (!themeId) {
+    redirect(withStatusMessage(redirectTo, 'error', 'No theme selected to make default'));
+  }
+
+  await setSystemDefaultTheme(themeId);
+
+  revalidatePath('/', 'layout');
+  redirect(withStatusMessage(redirectTo, 'success', 'System default portal theme updated successfully'));
+}
+
+export async function deletePortalPresetThemeAction(formData: FormData) {
+  const { deletePresetTheme } = await import('@/lib/theme');
+  const user = await getCurrentUser();
+  if (!user || user.role !== 'ADMIN') {
+    redirect('/login');
+  }
+
+  const themeId = normalizeText(formData.get('themeId'));
+  const redirectTo = normalizeText(formData.get('redirectTo')) || '/dashboard/admin/settings';
+
+  if (!themeId) {
+    redirect(withStatusMessage(redirectTo, 'error', 'No theme selected to delete'));
+  }
+
+  try {
+    await deletePresetTheme(themeId);
+    revalidatePath('/', 'layout');
+    redirect(withStatusMessage(redirectTo, 'success', 'Theme preset deleted successfully'));
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Failed to delete theme preset';
+    redirect(withStatusMessage(redirectTo, 'error', msg));
+  }
+}
+
 

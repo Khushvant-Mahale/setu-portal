@@ -186,6 +186,7 @@ model User {
   district       String?
   avatarUrl      String?
   termsAccepted  Boolean  @default(false)
+  selectedThemeId String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -634,6 +635,7 @@ model WalletTransaction {
   @@index([applicationId])
   @@index([status, createdAt])
   @@index([razorpayPaymentId])
+  @@unique([razorpayPaymentId])
   @@unique([applicationId, source])
 }
 
@@ -877,17 +879,21 @@ model CertificateRecord {
 }
 
 model SystemTheme {
-  id                     String   @id @default("default")
-  headerSidebarBg        String   @default("#ffffff")
-  textColor              String   @default("black")
-  bodyBg                 String   @default("#f8fafc")
-  sidebarBtnStyle        String   @default("classic")
-  sidebarBtnBg           String   @default("blue")
-  sidebarActiveBtnOpacity String  @default("0.15")
-  sidebarInactiveBtnBg   String   @default("transparent")
-  sidebarTextColor       String   @default("auto")
-  headerTextColor        String   @default("auto")
-  updatedAt              DateTime @updatedAt
+  id                      String   @id @default("default")
+  name                    String   @default("Theme")
+  headerSidebarBg         String   @default("#ffffff")
+  textColor               String   @default("black")
+  bodyBg                  String   @default("#f8fafc")
+  sidebarBtnStyle         String   @default("classic")
+  sidebarBtnBg            String   @default("blue")
+  sidebarActiveBtnOpacity  String   @default("0.15")
+  sidebarInactiveBtnBg    String   @default("transparent")
+  sidebarTextColor        String   @default("auto")
+  headerTextColor         String   @default("auto")
+  isDefault               Boolean  @default(false)
+  isPreset                Boolean  @default(false)
+  createdById             String?
+  updatedAt               DateTime @updatedAt
 }
 
 enum FeedbackType {
