@@ -4,7 +4,8 @@ import { getActiveDistricts } from '@/lib/master-data';
 import { SubmitButton } from '@/components/dashboard/submit-button';
 import { updateProfile, applyUserProfileThemeAction } from './actions';
 import { ROLE_LABELS } from '@/lib/portal-config';
-import { getPresetThemes } from '@/lib/theme';
+import { getPresetThemes, getSystemTheme } from '@/lib/theme';
+import { ThemeSelectorClient } from '@/components/dashboard/profile/theme-selector-client';
 
 type ProfilePageProps = {
   searchParams?: Promise<{
@@ -21,9 +22,10 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
     redirect('/login');
   }
 
-  const [districts, presets] = await Promise.all([
+  const [districts, presets, defaultTheme] = await Promise.all([
     getActiveDistricts(),
     getPresetThemes(),
+    getSystemTheme(),
   ]);
   const isSuccess = resolvedSearchParams?.status === 'success';
   const hasMessage = Boolean(resolvedSearchParams?.message);
@@ -192,57 +194,12 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
           Select from the custom portal themes designed and uploaded by portal administrators, or fall back to the system default theme.
         </p>
 
-        <form action={applyUserProfileThemeAction} className="mt-6">
-          <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
-            {/* System Default Option */}
-            <label className="relative flex items-center justify-between gap-3 rounded-lg border border-slate-200 bg-slate-50 p-2 px-3 hover:border-slate-300 transition cursor-pointer">
-              <div className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  name="themeId"
-                  value="system-default"
-                  defaultChecked={!user.selectedThemeId}
-                  className="h-4 w-4 border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                />
-                <span className="font-semibold text-xs text-slate-800">System Default</span>
-              </div>
-              <div className="h-4.5 w-9 rounded border border-dashed border-slate-300 bg-white flex items-center justify-center text-[8px] text-slate-400 font-bold shrink-0">
-                Auto
-              </div>
-            </label>
-
-            {/* Presets List */}
-            {presets.map((p) => {
-              const isUserTheme = user.selectedThemeId === p.id;
-              return (
-                <label key={p.id} className={`relative flex items-center justify-between gap-3 rounded-lg border p-2 px-3 hover:border-slate-300 transition cursor-pointer ${isUserTheme ? 'border-blue-500 bg-blue-50/10' : 'border-slate-200 bg-white'}`}>
-                  <div className="flex items-center gap-2 truncate">
-                    <input
-                      type="radio"
-                      name="themeId"
-                      value={p.id}
-                      defaultChecked={isUserTheme}
-                      className="h-4 w-4 border-slate-300 text-blue-600 focus:ring-blue-500 cursor-pointer"
-                    />
-                    <span className="font-semibold text-xs text-slate-800 truncate" title={p.name}>{p.name}</span>
-                  </div>
-                  <div className="flex gap-1 shrink-0">
-                    <div className="h-4 w-6 rounded border border-slate-200" style={{ background: p.headerSidebarBg }} />
-                    <div className="h-4 w-6 rounded border border-slate-200" style={{ background: p.bodyBg }} />
-                  </div>
-                </label>
-              );
-            })}
-          </div>
-
-          <div className="flex justify-end mt-5 border-t border-slate-100 pt-4">
-            <SubmitButton
-              idleLabel="Apply Selected Theme"
-              pendingLabel="Applying Theme..."
-              className="rounded-xl bg-[#0b3b82] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0a326f]"
-            />
-          </div>
-        </form>
+        <ThemeSelectorClient
+          presets={presets}
+          defaultTheme={defaultTheme}
+          currentThemeId={user.selectedThemeId}
+          applyAction={applyUserProfileThemeAction}
+        />
       </div>
     </section>
   );
