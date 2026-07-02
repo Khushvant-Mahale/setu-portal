@@ -222,7 +222,7 @@ export default async function AdminSettingsPage() {
                       )}
 
                       {p.id !== 'default' ? (
-                        <form action={deletePortalPresetThemeAction} onSubmit={(e) => { if (!confirm('Are you sure you want to delete this preset theme?')) e.preventDefault(); }}>
+                        <form action={deletePortalPresetThemeAction}>
                           <input type="hidden" name="themeId" value={p.id} />
                           <button type="submit" className="rounded-lg bg-rose-50 border border-rose-200 px-2.5 py-1 text-xs font-bold text-rose-700 transition hover:bg-rose-100 cursor-pointer">
                             Delete
