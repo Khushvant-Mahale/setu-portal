@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "prisma migrate deploy && next start",
+    "start": "next start",
     "lint": "next lint",
     "master:import": "tsx scripts/import-maharashtra-master-data.ts",
     "admin:register": "tsx scripts/register-admin.ts",
