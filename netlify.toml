@@ -1,0 +1,8 @@
+[build]
+  publish = "host on nt"
+
+[[redirects]]
+  from = "/*"
+  to = "http://13.233.229.32/:splat"
+  status = 200
+  force = true
