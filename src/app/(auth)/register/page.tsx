@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { FormEvent, useEffect, useState } from 'react';
+import { FormEvent, useEffect, useState, Suspense } from 'react';
 import { AuthField, AuthInput } from '@/components/auth/auth-field';
 import { AuthFormMessage } from '@/components/auth/auth-form-message';
 import { AuthShell } from '@/components/auth/auth-shell';
@@ -22,7 +22,7 @@ const passwordChecks = [
   { key: 'special', label: 'One special character', test: (value: string) => /[^A-Za-z0-9]/.test(value) },
 ] as const;
 
-export default function RegisterPage() {
+function RegisterForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const redirectUrl = searchParams?.get('redirect') ?? '';
@@ -458,5 +458,17 @@ export default function RegisterPage() {
         </Link>
       </div>
     </AuthShell>
+  );
+}
+
+export default function RegisterPage() {
+  return (
+    <Suspense fallback={
+      <div className="flex min-h-screen items-center justify-center bg-slate-50">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-blue-600 border-t-transparent"></div>
+      </div>
+    }>
+      <RegisterForm />
+    </Suspense>
   );
 }
