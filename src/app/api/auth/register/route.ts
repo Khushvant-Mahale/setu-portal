@@ -1,7 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { NextResponse } from 'next/server';
 import { registerUser } from '@/lib/auth';
-import { verifyRegistrationOtp } from '@/lib/twofactor';
+// import { verifyRegistrationOtp } from '@/lib/twofactor';
 
 export async function POST(request: Request) {
   try {
@@ -12,18 +12,14 @@ export async function POST(request: Request) {
       password?: string;
       confirmPassword?: string;
       role?: string;
-      otpCode?: string;
-      otpSessionId?: string;
+      dob?: string;
+      district?: string;
+      taluka?: string;
+      villageTown?: string;
+      mahaOnlineId?: string;
+      cscId?: string;
+      termsAccepted?: boolean;
     };
-
-    if (!body.otpSessionId || !body.otpCode) {
-      return NextResponse.json({ error: 'Verify the OTP before completing registration.' }, { status: 400 });
-    }
-
-    const otpVerification = await verifyRegistrationOtp(body.otpSessionId, body.otpCode);
-    if (!otpVerification.ok) {
-      return NextResponse.json({ error: otpVerification.error }, { status: otpVerification.status });
-    }
 
     const result = await registerUser({
       name: body.name ?? '',
@@ -32,6 +28,13 @@ export async function POST(request: Request) {
       password: body.password ?? '',
       confirmPassword: body.confirmPassword ?? '',
       role: body.role,
+      dob: body.dob,
+      district: body.district,
+      taluka: body.taluka,
+      villageTown: body.villageTown,
+      mahaOnlineId: body.mahaOnlineId,
+      cscId: body.cscId,
+      termsAccepted: body.termsAccepted,
     });
 
     if (!result.ok) {

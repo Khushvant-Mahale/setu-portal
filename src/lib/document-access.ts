@@ -2,8 +2,8 @@ import 'server-only';
 import { Role } from '@prisma/client';
 import { prisma } from '@/lib/prisma';
 
-export function getDocumentDownloadHref(documentId: string) {
-  return `/api/documents/${documentId}`;
+export function getDocumentDownloadHref(documentId: string, forceDownload = false) {
+  return `/api/documents/${documentId}${forceDownload ? '?download=1' : ''}`;
 }
 
 export function getDocumentPreviewHref(documentId: string) {

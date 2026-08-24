@@ -165,3 +165,13 @@ export async function persistAvatarFile(userId: string, file: File) {
   
   return relativeUrl;
 }
+
+export async function persistOnboardingDocument(userId: string, docType: string, file: File) {
+  const uniqueName = `${Date.now()}-${randomUUID().slice(0, 8)}-${sanitizeFileName(file.name)}`;
+  const relativeUrl = `uploads/onboarding/${userId}/${docType}/${uniqueName}`;
+  const absolutePath = path.join(process.cwd(), 'storage', relativeUrl);
+  await mkdir(path.dirname(absolutePath), { recursive: true });
+  const buffer = Buffer.from(await file.arrayBuffer());
+  await writeFile(absolutePath, buffer);
+  return relativeUrl;
+}

@@ -1,4 +1,3 @@
-import 'server-only';
 import { Role } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { cookies } from 'next/headers';
@@ -7,7 +6,7 @@ import { ROLE_HOME_PATH } from '@/lib/rbac';
 import { AUTH_COOKIE_NAME, decodeAuthToken, encodeAuthToken, SESSION_DURATION_SECONDS, type SessionClaims } from '@/lib/session';
 
 const MIN_PASSWORD_LENGTH = 8;
-const REGISTERABLE_ROLES: Role[] = [Role.USER, Role.CYBER_AGENT];
+const REGISTERABLE_ROLES: Role[] = [Role.CYBER_AGENT, Role.PROCESSOR];
 const UPPERCASE_REGEX = /[A-Z]/;
 const LOWERCASE_REGEX = /[a-z]/;
 const NUMBER_REGEX = /\d/;
@@ -22,9 +21,17 @@ export type AppUser = {
   onboarded: boolean;
   dob?: Date | null;
   district?: string | null;
+  taluka?: string | null;
+  villageTown?: string | null;
+  mahaOnlineId?: string | null;
+  cscId?: string | null;
   avatarUrl?: string | null;
   termsAccepted: boolean;
+  onboardingStatus?: string | null;
+  onboardingRejectionNote?: string | null;
   selectedThemeId?: string | null;
+  upiVpa?: string | null;
+  upiQrUrl?: string | null;
 };
 
 export type RegisterPayload = {
@@ -34,6 +41,13 @@ export type RegisterPayload = {
   password: string;
   confirmPassword: string;
   role?: string;
+  dob?: string;
+  district?: string;
+  taluka?: string;
+  villageTown?: string;
+  mahaOnlineId?: string;
+  cscId?: string;
+  termsAccepted?: boolean;
 };
 
 export type LoginPayload = {
@@ -111,9 +125,17 @@ function mapToAppUser(user: {
   onboarded: boolean;
   dob?: Date | null;
   district?: string | null;
+  taluka?: string | null;
+  villageTown?: string | null;
+  mahaOnlineId?: string | null;
+  cscId?: string | null;
   avatarUrl?: string | null;
   termsAccepted: boolean;
+  onboardingStatus?: string | null;
+  onboardingRejectionNote?: string | null;
   selectedThemeId?: string | null;
+  upiVpa?: string | null;
+  upiQrUrl?: string | null;
 }): AppUser {
   return {
     id: user.id,
@@ -124,22 +146,30 @@ function mapToAppUser(user: {
     onboarded: user.onboarded,
     dob: user.dob,
     district: user.district,
+    taluka: user.taluka,
+    villageTown: user.villageTown,
+    mahaOnlineId: user.mahaOnlineId,
+    cscId: user.cscId,
     avatarUrl: user.avatarUrl,
     termsAccepted: user.termsAccepted,
+    onboardingStatus: user.onboardingStatus,
+    onboardingRejectionNote: user.onboardingRejectionNote,
     selectedThemeId: user.selectedThemeId,
+    upiVpa: user.upiVpa,
+    upiQrUrl: user.upiQrUrl,
   };
 }
 
 function resolveRegisterRole(inputRole?: string) {
   if (!inputRole) {
-    return Role.USER;
+    return Role.CYBER_AGENT;
   }
 
   if (REGISTERABLE_ROLES.includes(inputRole as Role)) {
     return inputRole as Role;
   }
 
-  return Role.USER;
+  return Role.CYBER_AGENT;
 }
 
 async function issueSessionToken(user: AppUser) {
@@ -294,6 +324,15 @@ export async function registerUser(payload: RegisterPayload): Promise<AuthResult
       phone,
       role,
       passwordHash,
+      onboarded: true,
+      onboardingStatus: 'APPROVED',
+      dob: payload.dob ? new Date(payload.dob) : null,
+      district: payload.district ?? null,
+      taluka: payload.taluka ?? null,
+      villageTown: payload.villageTown ?? null,
+      mahaOnlineId: payload.mahaOnlineId ?? null,
+      cscId: payload.cscId ?? null,
+      termsAccepted: Boolean(payload.termsAccepted),
     },
     select: {
       id: true,
@@ -304,11 +343,35 @@ export async function registerUser(payload: RegisterPayload): Promise<AuthResult
       onboarded: true,
       dob: true,
       district: true,
+      taluka: true,
+      villageTown: true,
+      mahaOnlineId: true,
+      cscId: true,
       avatarUrl: true,
       termsAccepted: true,
+      onboardingStatus: true,
+      onboardingRejectionNote: true,
       selectedThemeId: true,
     },
   });
+
+  // Automatically grant access to all active services for new agents
+  if (createdUser.role === Role.CYBER_AGENT) {
+    const services = await prisma.service.findMany({
+      where: { isActive: true },
+      select: { id: true },
+    });
+
+    if (services.length > 0) {
+      await prisma.agentServiceAccess.createMany({
+        data: services.map((s) => ({
+          userId: createdUser.id,
+          serviceId: s.id,
+        })),
+        skipDuplicates: true,
+      });
+    }
+  }
 
   return {
     ok: true,
@@ -342,8 +405,14 @@ export async function loginUser(payload: LoginPayload): Promise<AuthResult<Login
       onboarded: true,
       dob: true,
       district: true,
+      taluka: true,
+      villageTown: true,
+      mahaOnlineId: true,
+      cscId: true,
       avatarUrl: true,
       termsAccepted: true,
+      onboardingStatus: true,
+      onboardingRejectionNote: true,
       selectedThemeId: true,
     },
   });
@@ -398,9 +467,17 @@ export async function getCurrentUser() {
       onboarded: true,
       dob: true,
       district: true,
+      taluka: true,
+      villageTown: true,
+      mahaOnlineId: true,
+      cscId: true,
       avatarUrl: true,
       termsAccepted: true,
+      onboardingStatus: true,
+      onboardingRejectionNote: true,
       selectedThemeId: true,
+      upiVpa: true,
+      upiQrUrl: true,
     },
   });
 

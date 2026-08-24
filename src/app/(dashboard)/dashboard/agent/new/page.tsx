@@ -8,6 +8,7 @@ import { DynamicServiceFields } from '@/components/dashboard/agent/dynamic-servi
 import { DocumentFileInput } from '@/components/dashboard/agent/document-file-input';
 import { ServicePricingFields } from '@/components/dashboard/agent/service-pricing-fields';
 import { ServiceSelector } from '@/components/dashboard/agent/service-selector';
+import { RoutingSelector } from '@/components/dashboard/agent/routing-selector';
 import { getCurrentUser } from '@/lib/auth';
 import { decimalToNumber, getAgentServices, getCyberAgentApplicationDetail } from '@/lib/cyber-agent';
 import { getOrCreateAgentWallet, getDistrictAwareServiceFee } from '@/lib/agent-wallet';
@@ -190,26 +191,14 @@ export default async function NewCyberAgentApplicationPage({ searchParams }: New
                     placeholder="9876543210"
                   />
                 </label>
-
-                <label className="text-xs text-slate-700 md:col-span-2">
-                  <span className="mb-1 block uppercase tracking-[0.08em] font-semibold text-blue-900">
-                    Target Processing District / अर्ज प्रक्रिया जिल्हा <span className="text-red-600">*</span>
-                  </span>
-                  <select
-                    name="processingDistrict"
-                    required
-                    defaultValue={defaultDistrictValue}
-                    className="w-full rounded-lg border border-blue-300 bg-blue-50/60 px-3 py-2 text-sm text-slate-900 outline-none focus:border-blue-600 focus:ring-1 focus:ring-blue-600 font-medium"
-                  >
-                    {availableDistricts.map((dist) => (
-                      <option key={dist} value={dist}>
-                        {dist}
-                      </option>
-                    ))}
-                  </select>
-                  <p className="mt-1 text-[11px] text-slate-500">Applications will be assigned and routed exclusively to verified processors operating within this district.</p>
-                </label>
               </section>
+
+              {!isEditingCorrection ? (
+                <RoutingSelector
+                  availableDistricts={availableDistricts}
+                  defaultDistrictValue={defaultDistrictValue}
+                />
+              ) : null}
 
               <DynamicServiceFields fields={selectedService.fields} initialValues={fieldValueMap} />
 

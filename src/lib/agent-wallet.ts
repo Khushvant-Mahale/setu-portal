@@ -39,6 +39,10 @@ export function isRazorpayWalletConfigured() {
   return Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET && process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID);
 }
 
+export function isWalletBillingRequired() {
+  return false;
+}
+
 export function getRazorpayWalletPublicKey() {
   return process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID ?? '';
 }
@@ -449,7 +453,7 @@ export async function calculateServiceFeeSplit(service: ServiceFeeSplitSource, s
 }
 
 export async function assertWalletCanPay(agentId: string, serviceFee: number) {
-  if (serviceFee <= 0) {
+  if (serviceFee <= 0 || !isWalletBillingRequired()) {
     return;
   }
 
@@ -465,7 +469,7 @@ export async function debitWalletForApplication(
   tx: Prisma.TransactionClient,
   params: { agentId: string; applicationId: string; applicationNo: string; serviceName: string; feeSplit: CalculatedServiceFeeSplit },
 ) {
-  if (params.feeSplit.totalFee <= 0) {
+  if (params.feeSplit.totalFee <= 0 || !isWalletBillingRequired()) {
     return;
   }
 
@@ -479,7 +483,19 @@ export async function debitWalletForApplication(
     },
   });
 
-  const balance = decimalToNumber(wallet.balance);
+  // Lock the wallet row to prevent concurrent race conditions (double spend / balance bypass)
+  await tx.$executeRaw`
+    SELECT id FROM "AgentWallet" 
+    WHERE "id" = ${wallet.id} 
+    FOR UPDATE
+  `;
+
+  const lockedWallet = await tx.agentWallet.findUniqueOrThrow({
+    where: { id: wallet.id },
+    select: { balance: true },
+  });
+
+  const balance = decimalToNumber(lockedWallet.balance);
 
   if (balance < params.feeSplit.totalFee) {
     throw new Error(`Insufficient wallet balance. Please recharge. Required Rs. ${params.feeSplit.totalFee.toFixed(2)}, available Rs. ${balance.toFixed(2)}.`);

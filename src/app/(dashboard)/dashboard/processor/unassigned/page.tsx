@@ -33,7 +33,7 @@ function formatDateTime(date: Date) {
 export default async function ProcessorUnassignedPage({ searchParams }: ProcessorUnassignedPageProps) {
   const user = await getCurrentUser();
 
-  if (!user || user.role !== 'PROCESSOR') {
+  if (!user || (user.role !== 'PROCESSOR' && user.role !== 'CYBER_AGENT')) {
     redirect('/login');
   }
 

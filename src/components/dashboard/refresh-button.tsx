@@ -2,6 +2,7 @@
 
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { triggerSidebarCountsRefresh } from '@/components/dashboard/sidebar-counts-context';
 
 type RefreshButtonProps = {
   variant?: 'header' | 'section';
@@ -14,6 +15,7 @@ export function RefreshButton({ variant = 'header', label, className = '' }: Ref
   const [isPending, startTransition] = useTransition();
 
   const handleRefresh = () => {
+    triggerSidebarCountsRefresh();
     startTransition(() => {
       router.refresh();
     });

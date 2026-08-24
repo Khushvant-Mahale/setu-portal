@@ -7,20 +7,28 @@ out
 # Environment
 .env
 .env.local
+.env.production
 .env.*.local
 
-# Dev tooling
+# Dev tooling & Secrets
 .vscode
 .idea
 .DS_Store
 .git
 *.log
+aws/*.pem
+test_err.txt
+test_out.txt
 
 # Runtime-generated
 .tmp
 data
 public/uploads
 storage/uploads
+
+# Tauri & Desktop artifacts
+src-tauri/target
+src-tauri/gen
 
 # Android wrapper build artifacts
 android-wrapper/.gradle

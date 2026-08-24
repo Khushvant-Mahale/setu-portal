@@ -2,6 +2,7 @@
 
 import { Bell, CheckCheck } from 'lucide-react';
 import { useEffect, useRef, useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSidebarCounts } from '@/components/dashboard/sidebar-counts-context';
 
@@ -176,6 +177,16 @@ export function NotificationBell({ initialNotifications, initialUnreadCount }: N
                 </button>
               ))
             )}
+          </div>
+
+          <div className="mt-3 pt-2 border-t border-slate-100">
+            <Link
+              href="/dashboard/notifications"
+              onClick={() => setIsOpen(false)}
+              className="block w-full text-center rounded-xl bg-blue-50 py-2 text-xs font-bold text-blue-700 hover:bg-blue-100 transition"
+            >
+              Open Notification Center →
+            </Link>
           </div>
         </div>
       ) : null}

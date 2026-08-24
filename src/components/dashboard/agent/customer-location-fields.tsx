@@ -133,12 +133,12 @@ export function CustomerLocationFields({ defaultDistrict = '', defaultTaluka = '
 
   return (
     <>
-      <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
+      <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-700">
         District
         <select
           name="district"
           value={district}
-          className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 outline-none focus:border-blue-700"
+          className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
           onChange={(event) => {
             setDistrict(event.target.value);
             setTaluka('');
@@ -154,13 +154,13 @@ export function CustomerLocationFields({ defaultDistrict = '', defaultTaluka = '
         </select>
       </label>
 
-      <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
+      <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-700">
         Taluka
         <select
           name="taluka"
           value={taluka}
           disabled={!district || loadingTalukas}
-          className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 outline-none focus:border-blue-700 disabled:bg-slate-100"
+          className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-100"
           onChange={(event) => {
             setTaluka(event.target.value);
             setVillageTown('');
@@ -175,13 +175,13 @@ export function CustomerLocationFields({ defaultDistrict = '', defaultTaluka = '
         </select>
       </label>
 
-      <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
+      <label className="text-xs font-bold uppercase tracking-[0.08em] text-slate-700">
         Village / Town
         <select
           name="villageTown"
           value={villageTown}
           disabled={!taluka || loadingVillages}
-          className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 outline-none focus:border-blue-700 disabled:bg-slate-100"
+          className="mt-1.5 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 disabled:bg-slate-100"
           onChange={(event) => setVillageTown(event.target.value)}
         >
           <option value="">{loadingVillages ? 'Loading villages...' : 'Select village/town'}</option>

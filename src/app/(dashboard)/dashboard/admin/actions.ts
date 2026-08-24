@@ -2328,4 +2328,102 @@ export async function deletePortalPresetThemeAction(formData: FormData) {
   }
 }
 
+// ─── Onboarding Verification Actions ────────────────────────────────────────
 
+export async function approveOnboarding(userId: string): Promise<{ error?: string }> {
+  const admin = await getCurrentUser();
+  if (!admin || admin.role !== 'ADMIN') {
+    return { error: 'Unauthorized' };
+  }
+
+  try {
+    const agent = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, name: true, onboardingStatus: true },
+    });
+
+    if (!agent) {
+      return { error: 'User not found.' };
+    }
+
+    if (agent.onboardingStatus !== 'PENDING_REVIEW') {
+      return { error: 'This request is no longer pending review.' };
+    }
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        onboardingStatus: 'APPROVED',
+        onboarded: true,
+        onboardingRejectionNote: null,
+      },
+    });
+
+    // Notify the agent
+    await prisma.notification.create({
+      data: {
+        userId,
+        title: 'Onboarding Approved! ✓',
+        message: 'Your account has been verified and approved by the administrator. Please log out and log back in to access your full dashboard.',
+        type: 'ONBOARDING_APPROVED',
+        href: '/dashboard',
+      },
+    });
+
+    revalidatePath('/dashboard/admin/verifications');
+    return {};
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Failed to approve onboarding.' };
+  }
+}
+
+export async function rejectOnboarding(userId: string, rejectionNote: string): Promise<{ error?: string }> {
+  const admin = await getCurrentUser();
+  if (!admin || admin.role !== 'ADMIN') {
+    return { error: 'Unauthorized' };
+  }
+
+  if (!rejectionNote.trim()) {
+    return { error: 'Rejection reason is required.' };
+  }
+
+  try {
+    const agent = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, name: true, onboardingStatus: true },
+    });
+
+    if (!agent) {
+      return { error: 'User not found.' };
+    }
+
+    if (agent.onboardingStatus !== 'PENDING_REVIEW') {
+      return { error: 'This request is no longer pending review.' };
+    }
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        onboardingStatus: 'REJECTED',
+        onboarded: false,
+        onboardingRejectionNote: rejectionNote.trim(),
+      },
+    });
+
+    // Notify the agent
+    await prisma.notification.create({
+      data: {
+        userId,
+        title: 'Onboarding Requires Correction',
+        message: `Your verification request was not approved. Reason: ${rejectionNote.trim()}. Please log in and re-submit your onboarding form with corrections.`,
+        type: 'ONBOARDING_REJECTED',
+        href: '/dashboard/onboarding',
+      },
+    });
+
+    revalidatePath('/dashboard/admin/verifications');
+    return {};
+  } catch (err) {
+    return { error: err instanceof Error ? err.message : 'Failed to reject onboarding.' };
+  }
+}

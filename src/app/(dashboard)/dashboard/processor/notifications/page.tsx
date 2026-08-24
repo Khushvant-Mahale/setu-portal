@@ -10,7 +10,7 @@ export const metadata = {
 export default async function ProcessorNotificationsPage() {
   const user = await getCurrentUser();
 
-  if (!user || user.role !== 'PROCESSOR') {
+  if (!user || (user.role !== 'PROCESSOR' && user.role !== 'CYBER_AGENT')) {
     redirect('/login');
   }
 

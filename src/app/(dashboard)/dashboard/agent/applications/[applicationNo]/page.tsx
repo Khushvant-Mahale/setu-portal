@@ -1,14 +1,17 @@
 import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
+import { prisma } from '@/lib/prisma';
 import { withdrawCyberAgentApplication, approveAndReleaseFunds, fileApplicationIssue } from '@/app/(dashboard)/dashboard/agent/applications/actions';
 import { updateAgentApplicationPayment } from '@/app/(dashboard)/dashboard/agent/customers/actions';
 import { ApplicationStateBreakdown } from '@/components/dashboard/agent/application-state-badges';
+import { RerouteSubmittedApplicationControl } from '@/components/dashboard/agent/reroute-submitted-application-control';
 import { ApplicationDetailsTabbedLayout } from '@/components/dashboard/application-details-tabbed-layout';
 import { DeliverableReviewSection } from '@/components/dashboard/deliverable-review-section';
 import { OfficialApplicationIdBadge } from '@/components/dashboard/official-application-id-badge';
 import { getCurrentUser } from '@/lib/auth';
 import { APPLICATION_STATUS_LABELS } from '@/lib/application-status';
 import { getDocumentDownloadHref } from '@/lib/document-access';
+import { Download } from 'lucide-react';
 import { decimalToNumber, formatMoney, getCyberAgentApplicationDetail } from '@/lib/cyber-agent';
 import { formatSubmittedFieldValue, getFieldSection, parseFieldValidation } from '@/lib/dynamic-service';
 
@@ -154,6 +157,14 @@ export default async function CyberAgentApplicationDetailsPage({ params, searchP
   const canEditSubmitted = application.currentStatus === 'SUBMITTED' && !hasActiveAssignment;
   const canWithdraw = application.currentStatus === 'DRAFT' || canEditSubmitted;
   const lockedFromDirectEdit = ['UNDER_REVIEW', 'IN_PROCESS', 'CORRECTED'].includes(application.currentStatus) || (application.currentStatus === 'SUBMITTED' && hasActiveAssignment);
+  const inviteRecord = await prisma.applicationInvite.findFirst({
+    where: {
+      applicationId: application.id,
+      createdById: user.id,
+      expiresAt: { gt: new Date() },
+    },
+    select: { token: true },
+  });
 
   const documentsByRule = inputDocuments.reduce((map, document) => {
     const key = document.serviceDocumentRuleId;
@@ -283,9 +294,19 @@ export default async function CyberAgentApplicationDetailsPage({ params, searchP
                   <p className="mt-1 text-xs text-emerald-800">
                     {document.serviceDocumentRule?.name ?? 'Final output'} | Uploaded on {formatDateTime(document.createdAt)}
                   </p>
-                  <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="mt-2 inline-flex rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800">
-                    Download final document
-                  </a>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="inline-flex rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800">
+                      Open document
+                    </a>
+                    <a
+                      href={getDocumentDownloadHref(document.id, true)}
+                      download={document.fileName}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-black shadow-xs transition"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Download
+                    </a>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -330,12 +351,36 @@ export default async function CyberAgentApplicationDetailsPage({ params, searchP
                   <dt className="text-slate-500">Service</dt>
                   <dd className="font-semibold text-slate-900">{application.service.name}</dd>
                 </div>
-                <div>
-                  <dt className="text-slate-500">Processing District / अर्ज प्रक्रिया जिल्हा</dt>
-                  <dd className="font-semibold text-blue-900">{application.district ?? application.submittedBy?.district ?? 'Not specified'}</dd>
-                </div>
+                {application.routingMode === 'POOL' ? (
+                  <>
+                    <div>
+                      <dt className="text-slate-500">Processing District / अर्ज प्रक्रिया जिल्हा</dt>
+                      <dd className="font-semibold text-blue-900">{application.district ?? application.submittedBy?.district ?? 'Not specified'}</dd>
+                    </div>
+                    {application.taluka ? (
+                      <div>
+                        <dt className="text-slate-500">Processing Taluka / अर्ज प्रक्रिया तालुका</dt>
+                        <dd className="font-semibold text-blue-900">{application.taluka}</dd>
+                      </div>
+                    ) : null}
+                    {application.villageTown ? (
+                      <div>
+                        <dt className="text-slate-500">Processing Village or Town / अर्ज प्रक्रिया गाव/शहर</dt>
+                        <dd className="font-semibold text-blue-900">{application.villageTown}</dd>
+                      </div>
+                    ) : null}
+                  </>
+                ) : null}
               </dl>
             </section>
+
+            {canEditSubmitted && (
+              <RerouteSubmittedApplicationControl
+                applicationNo={application.applicationNo}
+                hasInvite={Boolean(inviteRecord)}
+                inviteToken={inviteRecord?.token}
+              />
+            )}
 
             {application.assignments.length > 0 && application.assignments[0].processor ? (
               <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -377,7 +422,7 @@ export default async function CyberAgentApplicationDetailsPage({ params, searchP
               </section>
             ) : (
               <section className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-4 text-xs font-medium text-slate-600 flex items-center justify-between">
-                <span>⏳ Status: Waiting to be claimed by an official government processor in queue.</span>
+                <span>⏳ Status: Waiting to be claimed by an active operator in queue.</span>
               </section>
             )}
 
@@ -455,9 +500,19 @@ export default async function CyberAgentApplicationDetailsPage({ params, searchP
                           {document.serviceDocumentRule?.name ?? 'Unmapped document'} | {(document.fileSize / (1024 * 1024)).toFixed(2)} MB | Uploaded by {document.uploadedBy.name}
                         </p>
                       </div>
-                      <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="rounded-lg bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-700 hover:bg-sky-100 border border-sky-200">
-                        Open document
-                      </a>
+                      <div className="flex items-center gap-2">
+                        <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="rounded-lg bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-700 hover:bg-sky-100 border border-sky-200">
+                          Open document
+                        </a>
+                        <a
+                          href={getDocumentDownloadHref(document.id, true)}
+                          download={document.fileName}
+                          className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-700 shadow-xs transition"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          <span>Download</span>
+                        </a>
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -480,8 +535,17 @@ export default async function CyberAgentApplicationDetailsPage({ params, searchP
                         {uploadedDocuments.length > 0 ? (
                           <ul className="mt-1 space-y-1 text-sm text-slate-600">
                             {uploadedDocuments.map((document) => (
-                              <li key={document.id}>
-                                Uploaded: <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="text-sky-600 hover:text-sky-700 font-semibold">{document.fileName}</a>
+                              <li key={document.id} className="flex items-center gap-2">
+                                <span>Uploaded:</span>
+                                <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="text-sky-600 hover:text-sky-700 font-semibold">{document.fileName}</a>
+                                <a
+                                  href={getDocumentDownloadHref(document.id, true)}
+                                  download={document.fileName}
+                                  className="inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700 hover:bg-blue-100 border border-blue-200"
+                                >
+                                  <Download className="h-3 w-3" />
+                                  Download
+                                </a>
                               </li>
                             ))}
                           </ul>

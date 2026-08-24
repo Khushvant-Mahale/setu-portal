@@ -392,3 +392,142 @@ export async function fileApplicationIssue(formData: FormData) {
   revalidatePath(`/dashboard/user/applications/${applicationNo}`);
   redirect(user.role === 'CYBER_AGENT' ? `/dashboard/agent/applications/${applicationNo}` : `/dashboard/user/applications/${applicationNo}`);
 }
+
+export async function directAssignSubmittedApplication(formData: FormData) {
+  const user = await getCurrentUser();
+  if (!user || user.role !== 'CYBER_AGENT') {
+    redirect('/login');
+  }
+
+  const applicationNo = String(formData.get('applicationNo') ?? '').trim();
+  const targetProcessorId = String(formData.get('targetProcessorId') ?? '').trim();
+
+  if (!applicationNo || !targetProcessorId) {
+    redirectWithApplicationError(applicationNo, 'Please select a valid operator to assign.');
+  }
+
+  const application = await prisma.application.findFirst({
+    where: {
+      applicationNo,
+      submittedById: user.id,
+    },
+    include: {
+      assignments: {
+        where: { isActive: true },
+        select: { id: true },
+      },
+    },
+  });
+
+  if (!application) {
+    redirect('/dashboard/agent/applications');
+  }
+
+  const processor = await prisma.user.findFirst({
+    where: { id: targetProcessorId, isActive: true },
+    select: { id: true, name: true, role: true },
+  });
+
+  if (!processor) {
+    redirectWithApplicationError(applicationNo, 'Selected operator was not found or is inactive.');
+  }
+
+  await prisma.$transaction(async (tx) => {
+    // Create direct active assignment
+    await tx.assignment.create({
+      data: {
+        applicationId: application.id,
+        processorId: processor.id,
+        assignedById: user.id,
+        isActive: true,
+      },
+    });
+
+    // Update routing mode
+    await tx.application.update({
+      where: { id: application.id },
+      data: {
+        routingMode: 'DIRECT',
+        targetProcessorId: processor.id,
+      },
+    });
+  });
+
+  // Notify processor
+  await createApplicationNotification({
+    userId: processor.id,
+    role: processor.role,
+    title: 'New Direct Case Assigned',
+    message: `${user.name} directly assigned application ${applicationNo} to you for processing.`,
+    type: 'application_assigned',
+    applicationId: application.id,
+    applicationNo,
+    href: `/dashboard/processor/assigned/${applicationNo}`,
+  });
+
+  revalidatePath('/dashboard/agent');
+  revalidatePath('/dashboard/agent/applications');
+  revalidatePath(`/dashboard/agent/applications/${applicationNo}`);
+  revalidatePath('/dashboard/processor/unassigned');
+  revalidatePath('/dashboard/processor/assigned');
+  redirect(`/dashboard/agent/applications/${applicationNo}`);
+}
+
+export async function generateSubmittedApplicationInvite(formData: FormData) {
+  const { randomUUID } = await import('node:crypto');
+  const user = await getCurrentUser();
+  if (!user || user.role !== 'CYBER_AGENT') {
+    redirect('/login');
+  }
+
+  const applicationNo = String(formData.get('applicationNo') ?? '').trim();
+  if (!applicationNo) {
+    redirect('/dashboard/agent/applications');
+  }
+
+  const application = await prisma.application.findFirst({
+    where: {
+      applicationNo,
+      submittedById: user.id,
+    },
+    select: { id: true, applicationNo: true },
+  });
+
+  if (!application) {
+    redirect('/dashboard/agent/applications');
+  }
+
+  // Check if active invite already exists
+  let invite = await prisma.applicationInvite.findFirst({
+    where: {
+      applicationId: application.id,
+      createdById: user.id,
+      expiresAt: { gt: new Date() },
+    },
+    select: { token: true },
+  });
+
+  if (!invite) {
+    const token = randomUUID().replace(/-/g, '');
+    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    invite = await prisma.applicationInvite.create({
+      data: {
+        token,
+        applicationId: application.id,
+        createdById: user.id,
+        expiresAt,
+      },
+      select: { token: true },
+    });
+
+    await prisma.application.update({
+      where: { id: application.id },
+      data: { routingMode: 'INVITE' },
+    });
+  }
+
+  revalidatePath('/dashboard/agent');
+  revalidatePath('/dashboard/agent/applications');
+  revalidatePath(`/dashboard/agent/applications/${applicationNo}`);
+  redirect(`/dashboard/agent/applications/${applicationNo}/invite?token=${invite.token}`);
+}

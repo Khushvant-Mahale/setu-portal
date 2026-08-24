@@ -1,6 +1,6 @@
 'use server';
 
-import { ApplicationStatus, FieldType, Prisma, Role } from '@prisma/client';
+import { ApplicationRoutingMode, ApplicationStatus, FieldType, Prisma, Role } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
@@ -92,22 +92,38 @@ export async function createCyberAgentApplication(formData: FormData) {
   const applicationNo = String(formData.get('applicationNo') ?? '').trim();
   const customerProfileId = String(formData.get('customerProfileId') ?? '').trim();
   const processingDistrict = String(formData.get('processingDistrict') ?? formData.get('district') ?? '').trim();
+  const processingTaluka = String(formData.get('processingTaluka') ?? '').trim() || null;
+  const processingVillage = String(formData.get('processingVillage') ?? '').trim() || null;
+  const processingScope = String(formData.get('processingScope') ?? '').trim() || null;
   const customerName = String(formData.get('customerName') ?? '').trim();
   const customerPhoneRaw = String(formData.get('customerPhone') ?? '');
   const submitMode = String(formData.get('submitMode') ?? 'DRAFT');
+  const routingModeRaw = String(formData.get('routingMode') ?? 'POOL').toUpperCase();
+  const routingMode: ApplicationRoutingMode =
+    routingModeRaw === 'DIRECT' ? 'DIRECT' : routingModeRaw === 'INVITE' ? 'INVITE' : 'POOL';
+  const targetProcessorId = String(formData.get('targetProcessorId') ?? '').trim() || null;
   const serviceType = String(formData.get('serviceType') ?? 'REGULAR').trim().toUpperCase() === 'FAST' ? 'FAST' : 'REGULAR';
   const paymentStatus = parsePaymentStatus(String(formData.get('paymentStatus') ?? 'PENDING')) ?? 'PENDING';
   const paymentMode = parsePaymentMode(String(formData.get('paymentMode') ?? ''));
-  const paymentNotes = String(formData.get('paymentNotes') ?? '').trim();
+  const paymentNotes = String(formData.get('paymentNotes') ?? '').trim() || (serviceType === 'FAST' ? 'Fast Service ⚡' : 'Regular Service 🏪');
   const amountChargedRaw = String(formData.get('amountCharged') ?? '').trim();
   let amountCharged = amountChargedRaw ? Number(amountChargedRaw) : null;
   const amountPaidNowRaw = String(formData.get('amountPaidNow') ?? '').trim();
   const amountPaidNow = amountPaidNowRaw ? Number(amountPaidNowRaw) : 0;
 
+  if (routingMode === 'DIRECT' && !targetProcessorId && submitMode === 'SUBMIT') {
+    redirect('/dashboard/agent/new?error=Please+select+a+target+operator+for+direct+routing');
+  }
+
   let selectedCustomerProfile = null as Awaited<ReturnType<typeof prisma.customerProfile.findFirst>>;
   const customerPhone = normalizePhone(customerPhoneRaw);
 
+  console.log('[ACTION DEBUG] formData keys:', [...formData.keys()]);
+  console.log('[ACTION DEBUG] serviceId:', serviceId, '| customerName:', customerName, '| customerPhoneRaw:', customerPhoneRaw, '| customerPhone:', customerPhone);
+  console.log('[ACTION DEBUG] submitMode:', submitMode, '| routingMode:', routingMode, '| applicationNo:', applicationNo);
+
   if (!serviceId || !customerName || !customerPhone) {
+    console.log('[ACTION DEBUG] REDIRECTING - missing required fields. serviceId:', serviceId, 'customerName:', customerName, 'customerPhone:', customerPhone);
     redirect('/dashboard/agent/new?error=Missing+required+fields');
   }
 
@@ -230,18 +246,16 @@ export async function createCyberAgentApplication(formData: FormData) {
       },
     });
 
-    if (!targetApplication) {
-      redirect('/dashboard/agent/new?error=Application+not+found+for+edit');
-    }
+    if (targetApplication) {
+      const isSubmittedBeforeAssignment = targetApplication.currentStatus === 'SUBMITTED' && targetApplication.assignments.length === 0;
 
-    const isSubmittedBeforeAssignment = targetApplication.currentStatus === 'SUBMITTED' && targetApplication.assignments.length === 0;
+      if (targetApplication.currentStatus !== 'DRAFT' && targetApplication.currentStatus !== 'NEED_CORRECTION' && !isSubmittedBeforeAssignment) {
+        redirect('/dashboard/agent/new?error=Only+draft,+unassigned+submitted,+or+correction+applications+can+be+edited');
+      }
 
-    if (targetApplication.currentStatus !== 'DRAFT' && targetApplication.currentStatus !== 'NEED_CORRECTION' && !isSubmittedBeforeAssignment) {
-      redirect('/dashboard/agent/new?error=Only+draft,+unassigned+submitted,+or+correction+applications+can+be+edited');
-    }
-
-    if (targetApplication.serviceId !== service.id) {
-      redirect('/dashboard/agent/new?error=Service+cannot+be+changed+for+an+existing+draft');
+      if (targetApplication.serviceId !== service.id) {
+        redirect('/dashboard/agent/new?error=Service+cannot+be+changed+for+an+existing+draft');
+      }
     }
   }
 
@@ -275,7 +289,9 @@ export async function createCyberAgentApplication(formData: FormData) {
 
   const districtName = user.district ?? '';
   const resolvedDistrictFee = await getDistrictAwareServiceFee(service.id, districtName, serviceType);
-  amountCharged = resolvedDistrictFee.selectedFee;
+  if (amountCharged === null) {
+    amountCharged = resolvedDistrictFee.selectedFee;
+  }
 
   service.fields.forEach((field) => {
     const validation = parseFieldValidation(field.validation);
@@ -476,6 +492,11 @@ export async function createCyberAgentApplication(formData: FormData) {
         submittedById: user.id,
         customerProfileId: selectedCustomerProfile?.id ?? null,
         district: effectiveDistrict,
+        taluka: processingTaluka,
+        villageTown: processingVillage,
+        processingScope,
+        routingMode,
+        targetProcessorId: routingMode === 'DIRECT' ? targetProcessorId : null,
         amountCharged: amountCharged === null ? null : new Prisma.Decimal(amountCharged),
         amountPaid: new Prisma.Decimal(nextAmountPaid),
         paymentStatus: effectivePaymentStatus,
@@ -489,6 +510,11 @@ export async function createCyberAgentApplication(formData: FormData) {
         applicantId: customer.id,
         customerProfileId: selectedCustomerProfile?.id ?? targetApplication?.customerProfileId ?? null,
         district: effectiveDistrict,
+        taluka: processingTaluka,
+        villageTown: processingVillage,
+        processingScope,
+        routingMode,
+        targetProcessorId: routingMode === 'DIRECT' ? targetProcessorId : null,
         amountCharged: amountCharged === null ? null : new Prisma.Decimal(amountCharged),
         amountPaid: new Prisma.Decimal(nextAmountPaid),
         paymentStatus: effectivePaymentStatus,
@@ -637,39 +663,77 @@ export async function createCyberAgentApplication(formData: FormData) {
     });
   }
 
+  // ──────────────────────────────────────────────────────────────────────────
+  // Routing-mode post-submit actions
+  // ──────────────────────────────────────────────────────────────────────────
   if (toStatus === 'SUBMITTED' && targetApplication?.currentStatus !== 'SUBMITTED') {
-    const targetDistrict = persistedApplication.district;
-    const processors = await prisma.user.findMany({
-      where: {
-        role: 'PROCESSOR',
-        isActive: true,
-        ...(targetDistrict
-          ? {
-              district: {
-                equals: targetDistrict,
-                mode: 'insensitive',
-              },
-            }
-          : {}),
-      },
-      select: {
-        id: true,
-      },
-    });
 
-    await Promise.all(
-      processors.map((processor) =>
-        createNotification({
-          userId: processor.id,
-          title: 'New submitted application',
-          message: `${effectiveApplicationNo} is available in the Unassigned Pool.`,
-          type: 'application_submitted',
+    if (routingMode === 'DIRECT' && targetProcessorId) {
+      // Create immediate assignment to the chosen operator
+      await prisma.assignment.create({
+        data: {
           applicationId: persistedApplication.id,
-          applicationNo: effectiveApplicationNo,
-          href: getProcessorUnassignedHref(),
-        }),
-      ),
-    );
+          processorId: targetProcessorId,
+          assignedById: user.id,
+          isActive: true,
+        },
+      });
+      // Notify the chosen operator
+      await createNotification({
+        userId: targetProcessorId,
+        title: 'Application assigned to you',
+        message: `${effectiveApplicationNo} was directly routed to your account by ${user.name}.`,
+        type: 'application_submitted',
+        applicationId: persistedApplication.id,
+        applicationNo: effectiveApplicationNo,
+        href: `/dashboard/processor/assigned/${effectiveApplicationNo}`,
+      });
+
+    } else if (routingMode === 'INVITE') {
+      // Create invite token – 7 day expiry
+      const token = randomUUID().replace(/-/g, '');
+      const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+      await prisma.applicationInvite.create({
+        data: {
+          token,
+          applicationId: persistedApplication.id,
+          createdById: user.id,
+          expiresAt,
+        },
+      });
+      revalidatePath('/dashboard/agent');
+      revalidatePath('/dashboard/agent/applications');
+      revalidatePath(`/dashboard/agent/applications/${effectiveApplicationNo}`);
+      redirect(`/dashboard/agent/applications/${effectiveApplicationNo}/invite?token=${token}`);
+
+    } else {
+      // POOL: notify all active operators
+      const targetDistrict = persistedApplication.district;
+      const processors = await prisma.user.findMany({
+        where: {
+          isActive: true,
+          id: { not: user.id },
+          ...(targetDistrict
+            ? { district: { equals: targetDistrict, mode: 'insensitive' } }
+            : {}),
+        },
+        select: { id: true },
+      });
+
+      await Promise.all(
+        processors.map((processor) =>
+          createNotification({
+            userId: processor.id,
+            title: 'New submitted application',
+            message: `${effectiveApplicationNo} is available in the Unassigned Pool.`,
+            type: 'application_submitted',
+            applicationId: persistedApplication.id,
+            applicationNo: effectiveApplicationNo,
+            href: getProcessorUnassignedHref(),
+          }),
+        ),
+      );
+    }
   }
 
   if (toStatus === 'CORRECTED') {

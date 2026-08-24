@@ -93,8 +93,6 @@ export function ApplicationFormShell({ action, children, className }: Applicatio
   return (
     <form
       action={action}
-      method="post"
-      encType="multipart/form-data"
       className={className}
       data-submitting={isSubmitting ? 'true' : undefined}
       onKeyDown={handleKeyDown}

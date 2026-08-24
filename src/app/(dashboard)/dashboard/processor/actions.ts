@@ -59,7 +59,7 @@ function buildUnassignedErrorRedirect(message: string): never {
 export async function claimProcessorApplication(formData: FormData) {
   const user = await getCurrentUser();
 
-  if (!user || user.role !== 'PROCESSOR') {
+  if (!user || (user.role !== 'PROCESSOR' && user.role !== 'CYBER_AGENT')) {
     redirect('/login');
   }
 
@@ -78,6 +78,8 @@ export async function claimProcessorApplication(formData: FormData) {
       district: true,
       currentStatus: true,
       assignedAt: true,
+      submittedById: true,
+      applicantId: true,
       submittedBy: {
         select: {
           district: true,
@@ -172,6 +174,7 @@ export async function claimProcessorApplication(formData: FormData) {
   revalidatePath('/dashboard/processor/assigned');
   revalidatePath(`/dashboard/processor/assigned/${application.applicationNo}`);
 
+  // 1. Notify the processor who claimed the application
   await createApplicationNotification({
     userId: user.id,
     role: 'PROCESSOR',
@@ -182,13 +185,45 @@ export async function claimProcessorApplication(formData: FormData) {
     applicationNo: application.applicationNo,
   });
 
+  // 2. Notify the submitting cyber agent
+  if (application.submittedById && application.submittedById !== user.id) {
+    await createApplicationNotification({
+      userId: application.submittedById,
+      role: 'CYBER_AGENT',
+      title: 'Application claimed!',
+      message: `Operator ${user.name} claimed your application ${application.applicationNo} from the pool and has started processing it.`,
+      type: 'application_claimed',
+      applicationId: application.id,
+      applicationNo: application.applicationNo,
+      href: `/dashboard/agent/applications/${application.applicationNo}`,
+    });
+  }
+
+  // 3. Notify the applicant citizen
+  if (
+    application.applicantId &&
+    application.applicantId !== user.id &&
+    application.applicantId !== application.submittedById
+  ) {
+    await createApplicationNotification({
+      userId: application.applicantId,
+      role: 'USER',
+      title: 'Application claimed!',
+      message: `Operator ${user.name} claimed your application ${application.applicationNo} and has started processing it.`,
+      type: 'application_claimed',
+      applicationId: application.id,
+      applicationNo: application.applicationNo,
+      href: `/dashboard/user/applications/${application.applicationNo}`,
+    });
+  }
+
   redirect(`/dashboard/processor/assigned/${application.applicationNo}?success=Application+claimed+successfully`);
 }
 
 export async function updateOfficialApplicationId(formData: FormData) {
   const user = await getCurrentUser();
 
-  if (!user || user.role !== 'PROCESSOR') {
+  if (!user || (user.role !== 'PROCESSOR' && user.role !== 'CYBER_AGENT')) {
     redirect('/login');
   }
 
@@ -267,7 +302,7 @@ export async function updateOfficialApplicationId(formData: FormData) {
 export async function updateProcessorApplication(formData: FormData) {
   const user = await getCurrentUser();
 
-  if (!user || user.role !== 'PROCESSOR') {
+  if (!user || (user.role !== 'PROCESSOR' && user.role !== 'CYBER_AGENT')) {
     redirect('/login');
   }
 
@@ -549,7 +584,7 @@ export async function updateProcessorApplication(formData: FormData) {
 export async function withdrawProcessorEarnings(formData: FormData) {
   const user = await getCurrentUser();
 
-  if (!user || user.role !== 'PROCESSOR') {
+  if (!user || (user.role !== 'PROCESSOR' && user.role !== 'CYBER_AGENT')) {
     redirect('/login');
   }
 

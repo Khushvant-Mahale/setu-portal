@@ -78,6 +78,7 @@ export function ProcessorSidebar() {
       <nav className="flex-1 px-2 py-4 space-y-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {NAV_ITEMS.map((item) => {
           const isActive = item.activeWhen ? item.activeWhen(pathname, safeSearchParams) : pathname.startsWith(item.href.split('?')[0]);
+          const isAgentDeskItem = item.href === '/dashboard/agent';
           const Icon = item.icon;
           const count = item.badgeKey ? (counts[item.badgeKey] ?? 0) : 0;
 
@@ -90,20 +91,24 @@ export function ProcessorSidebar() {
               className={`flex items-center gap-3 rounded-xl text-sm font-medium transition-all duration-200 ${
                 collapsed ? 'justify-center px-2 py-2.5' : 'px-3 py-2.5'
               } ${
-                isActive
+                isAgentDeskItem
+                  ? 'bg-gradient-to-r from-blue-500/15 via-indigo-500/15 to-blue-500/10 text-blue-900 border border-blue-300/80 font-bold hover:from-blue-600 hover:to-indigo-600 hover:text-white shadow-xs'
+                  : isActive
                   ? 'bg-[#e8f0fe] text-[#1a73e8] font-bold'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
               <div className="relative shrink-0">
-                <Icon className={`h-4 w-4 ${isActive ? 'text-[#1a73e8]' : 'text-slate-500'}`} aria-hidden="true" />
+                <Icon className={`h-4 w-4 ${isAgentDeskItem ? 'text-blue-600 group-hover:text-white' : isActive ? 'text-[#1a73e8]' : 'text-slate-500'}`} aria-hidden="true" />
                 {collapsed && count > 0 && (
-                  <span className="absolute -top-1 -right-1 flex h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white animate-pulse" />
+                  <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-rose-500 text-[9px] font-extrabold text-white ring-2 ring-white animate-pulse">
+                    {count > 9 ? '9+' : count}
+                  </span>
                 )}
               </div>
               {!collapsed && <span className="truncate">{item.label}</span>}
               {!collapsed && count > 0 && (
-                <span className={`ml-auto inline-flex items-center justify-center rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none min-w-[18px] transition-all duration-200 ${
+                <span className={`ml-auto inline-flex items-center justify-center rounded-full px-2 py-0.5 text-xs font-extrabold leading-none min-w-[20px] shadow-sm transition-all duration-200 ${
                   isActive
                     ? 'bg-[#1a73e8] text-white shadow-sm'
                     : 'bg-rose-500 text-white shadow-xs'

@@ -11,7 +11,7 @@ export default async function CyberAgentLayout({ children }: Readonly<{ children
     redirect('/login');
   }
 
-  if (user.role !== 'CYBER_AGENT') {
+  if (user.role !== 'CYBER_AGENT' && user.role !== 'PROCESSOR') {
     redirect(ROLE_HOME_PATH[user.role]);
   }
 

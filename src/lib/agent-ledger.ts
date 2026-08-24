@@ -39,8 +39,9 @@ export function formatLedgerDate(value: Date | string | null | undefined) {
   }).format(new Date(value));
 }
 
-export function getLedgerReminderMessage(name: string, balance: number) {
-  return `Hello ${name}, your pending balance is ₹${Math.max(balance, 0).toFixed(2)}. Please contact us for payment.`;
+export function getLedgerReminderMessage(name: string, balance: number, upiVpa?: string | null) {
+  const upiText = upiVpa ? ` You can pay via UPI to: ${upiVpa}` : '';
+  return `Hello ${name}, your pending balance is ₹${Math.max(balance, 0).toFixed(2)}.${upiText}. Please confirm once paid.`;
 }
 
 export function buildLedgerModeOptions() {

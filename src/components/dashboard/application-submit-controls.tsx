@@ -20,9 +20,9 @@ export function ApplicationSubmitControls({
   cancelHref,
   draftPendingLabel = 'Saving...',
   submitPendingLabel = 'Submitting...',
-  submitClassName = 'gov-action-solid rounded-lg px-4 py-2 text-sm font-semibold transition',
-  draftClassName = 'rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50',
-  cancelClassName = 'rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50',
+  submitClassName = 'rounded-xl border border-blue-600 bg-blue-600 px-5 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-blue-700 hover:border-blue-700 active:bg-blue-800 disabled:opacity-50 cursor-pointer',
+  draftClassName = 'rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 active:bg-slate-100 disabled:opacity-50 cursor-pointer',
+  cancelClassName = 'rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 active:bg-slate-100 cursor-pointer',
 }: ApplicationSubmitControlsProps) {
   const { pending } = useFormStatus();
 

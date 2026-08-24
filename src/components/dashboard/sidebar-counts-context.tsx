@@ -13,6 +13,7 @@ export type SidebarCounts = {
   // Processor keys
   unassigned?: number;
   assigned?: number;
+  directTransfers?: number;
   underReview?: number;
   needCorrection?: number;
   corrected?: number;
@@ -42,6 +43,16 @@ export function useSidebarCounts() {
   return useContext(SidebarCountsContext);
 }
 
+/**
+ * Trigger a global refetch of sidebar counts across the portal
+ * Call this function whenever a user completes an action (e.g. submitting a form, claiming an app, deleting a record).
+ */
+export function triggerSidebarCountsRefresh() {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('refresh-sidebar-counts'));
+  }
+}
+
 export function SidebarCountsProvider({ children, role }: { children: ReactNode; role: string }) {
   const [counts, setCounts] = useState<SidebarCounts>(defaultCounts);
   const [loading, setLoading] = useState(false);
@@ -68,19 +79,44 @@ export function SidebarCountsProvider({ children, role }: { children: ReactNode;
     }
   }, [isSupportedRole]);
 
-  // Initial load & route change trigger
+  // 1. Refetch on Initial Load & Route Changes
   useEffect(() => {
     void refresh();
   }, [pathname, refresh]);
 
-  // Periodic polling every 5 seconds for real-time drop-in feel
+  // 2. Refetch on Window Focus & Tab Visibility Change
   useEffect(() => {
     if (!isSupportedRole) return;
-    const interval = setInterval(() => {
-      void refresh();
-    }, 5000);
 
-    return () => clearInterval(interval);
+    function handleVisibilityChange() {
+      if (document.visibilityState === 'visible') {
+        void refresh();
+      }
+    }
+
+    function handleFocus() {
+      void refresh();
+    }
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('focus', handleFocus);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', handleFocus);
+    };
+  }, [isSupportedRole, refresh]);
+
+  // 3. Refetch on User Actions via Custom Event
+  useEffect(() => {
+    if (!isSupportedRole) return;
+
+    function handleCustomRefresh() {
+      void refresh();
+    }
+
+    window.addEventListener('refresh-sidebar-counts', handleCustomRefresh);
+    return () => window.removeEventListener('refresh-sidebar-counts', handleCustomRefresh);
   }, [isSupportedRole, refresh]);
 
   return (

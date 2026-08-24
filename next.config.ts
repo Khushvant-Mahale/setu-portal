@@ -11,6 +11,11 @@ const serverActionAllowedOrigins = [
 ];
 
 const nextConfig: NextConfig = {
+	// Dev performance optimization: keep compiled pages in memory longer
+	onDemandEntries: {
+		maxInactiveAge: 60 * 60 * 1000, // 1 hour
+		pagesBufferLength: 10,
+	},
 	experimental: {
 		serverActions: {
 			bodySizeLimit: '10mb',

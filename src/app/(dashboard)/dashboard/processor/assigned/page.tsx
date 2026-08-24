@@ -36,7 +36,7 @@ function firstValue(value?: string | string[]) {
 export default async function ProcessorAssignedPage({ searchParams }: ProcessorAssignedPageProps) {
   const user = await getCurrentUser();
 
-  if (!user || user.role !== 'PROCESSOR') {
+  if (!user || (user.role !== 'PROCESSOR' && user.role !== 'CYBER_AGENT')) {
     redirect('/login');
   }
 
@@ -158,6 +158,9 @@ export default async function ProcessorAssignedPage({ searchParams }: ProcessorA
             </Link>
             <Link href="/dashboard/processor/unassigned" className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">
               Open Unassigned Pool
+            </Link>
+            <Link href="/dashboard/processor/transfers" className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-2.5 text-sm font-bold text-blue-700 transition hover:bg-blue-100 flex items-center gap-1.5 shrink-0">
+              <span>Direct Transfers 📥</span>
             </Link>
           </div>
         </form>

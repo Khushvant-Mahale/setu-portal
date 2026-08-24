@@ -160,7 +160,16 @@ export async function getCyberAgentSummary(userId: string) {
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
 
-  const [totalApplications, groupedCounts, todaysSubmissions, recentApplications, wallet] = await Promise.all([
+  const [
+    totalApplications,
+    groupedCounts,
+    todaysSubmissions,
+    recentApplications,
+    wallet,
+    unassignedPoolCount,
+    assignedQueueCount,
+    unassignedApplications,
+  ] = await Promise.all([
     prisma.application.count({ where: baseWhere }),
     prisma.application.groupBy({
       by: ['currentStatus'],
@@ -214,6 +223,52 @@ export async function getCyberAgentSummary(userId: string) {
         balance: true,
       },
     }),
+    prisma.application.count({
+      where: {
+        currentStatus: { in: ['SUBMITTED', 'UNASSIGNED', 'CORRECTED'] },
+        assignments: { none: { isActive: true } },
+      },
+    }),
+    prisma.application.count({
+      where: {
+        assignments: {
+          some: {
+            processorId: userId,
+            isActive: true,
+          },
+        },
+        currentStatus: { in: ['UNDER_REVIEW', 'IN_PROCESS', 'NEED_CORRECTION', 'ASSIGNED', 'CORRECTED'] },
+      },
+    }),
+    prisma.application.findMany({
+      where: {
+        currentStatus: { in: ['SUBMITTED', 'UNASSIGNED', 'CORRECTED'] },
+        assignments: { none: { isActive: true } },
+      },
+      include: {
+        service: {
+          select: {
+            name: true,
+          },
+        },
+        applicant: {
+          select: {
+            name: true,
+            phone: true,
+          },
+        },
+        customerProfile: {
+          select: {
+            name: true,
+            mobile: true,
+          },
+        },
+      },
+      orderBy: {
+        createdAt: 'desc',
+      },
+      take: 5,
+    }),
   ]);
 
   const countByStatus = new Map<ApplicationStatus, number>();
@@ -234,8 +289,11 @@ export async function getCyberAgentSummary(userId: string) {
       rejected: countByStatus.get('REJECTED') ?? 0,
       todaysSubmissions,
       walletBalance: wallet ? decimalToNumber(wallet.balance) : 0,
+      unassignedPoolCount,
+      assignedQueueCount,
     },
     recentApplications,
+    unassignedApplications,
     alerts: {
       correctionCount: countByStatus.get('NEED_CORRECTION') ?? 0,
       lowBalance: wallet ? decimalToNumber(wallet.balance) < 100 : true,
@@ -369,14 +427,14 @@ export async function getAgentCustomerOptions(agentId: string) {
   });
 }
 
-export async function getAgentCustomers(agentId: string, filters: AgentCustomerFilters) {
+export async function getAgentCustomers(agentId: string | null, filters: AgentCustomerFilters) {
   const search = filters.search?.trim();
   const status = filters.status?.trim().toLowerCase();
   const payment = filters.payment?.trim().toLowerCase();
   const repeat = filters.repeat?.trim().toLowerCase();
 
   const where: Prisma.CustomerProfileWhereInput = {
-    agentId,
+    ...(agentId ? { agentId } : {}),
     ...(status === 'active' ? { isActive: true } : {}),
     ...(status === 'inactive' ? { isActive: false } : {}),
     ...(search
@@ -1262,5 +1320,12 @@ export async function getAgentServices(agentUserId?: string) {
     },
   });
 
-  return services;
+  return services.map((service) => ({
+    ...service,
+    regularServiceFee: decimalToNumber(service.regularServiceFee),
+    fastServiceFee: decimalToNumber(service.fastServiceFee),
+    adminCut: decimalToNumber(service.adminCut),
+    processorEarning: decimalToNumber(service.processorEarning),
+    agentMargin: decimalToNumber(service.agentMargin),
+  }));
 }

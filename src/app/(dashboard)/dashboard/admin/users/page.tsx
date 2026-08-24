@@ -172,9 +172,21 @@ export default async function AdminUsersPage({ searchParams }: AdminUsersPagePro
         </form>
 
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-          <div className="border-b border-slate-200 px-5 py-4 bg-slate-50/50">
-            <h4 className="text-lg font-bold text-slate-900">Internal Account Directory</h4>
-            <p className="mt-0.5 text-sm text-slate-600">Operational users created here can access workflow dashboards according to role permissions.</p>
+          <div className="border-b border-slate-200 px-5 py-4 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h4 className="text-lg font-bold text-slate-900">Internal Account Directory</h4>
+              <p className="mt-0.5 text-sm text-slate-600">Operational users created here can access workflow dashboards according to role permissions.</p>
+            </div>
+            <Link
+              href="/dashboard/admin/users/simplified"
+              target="_blank"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+            >
+              <svg className="h-4 w-4 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+              </svg>
+              Open Full Window
+            </Link>
           </div>
 
           <div className="border-b border-slate-200 px-5 py-4">

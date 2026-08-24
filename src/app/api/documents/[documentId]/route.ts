@@ -11,21 +11,25 @@ type RouteContext = {
   }>;
 };
 
-function buildDownloadHeaders(fileName: string, mimeType: string, fileSize: number) {
+function buildDownloadHeaders(fileName: string, mimeType: string, fileSize: number, isAttachment = false) {
+  const dispositionType = isAttachment ? 'attachment' : 'inline';
   return {
     'Content-Type': mimeType || 'application/octet-stream',
     'Content-Length': String(fileSize),
-    'Content-Disposition': `inline; filename="${encodeURIComponent(fileName)}"`,
+    'Content-Disposition': `${dispositionType}; filename="${encodeURIComponent(fileName)}"`,
     'Cache-Control': 'private, no-store, max-age=0',
   };
 }
 
-export async function GET(_request: Request, context: RouteContext) {
+export async function GET(request: Request, context: RouteContext) {
   const user = await getCurrentUser();
 
   if (!user) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
+
+  const { searchParams } = new URL(request.url);
+  const isAttachment = searchParams.get('download') === '1' || searchParams.get('download') === 'true';
 
   const { documentId } = await context.params;
   const document = await getAuthorizedDocument(documentId, user.id, user.role);
@@ -59,6 +63,6 @@ export async function GET(_request: Request, context: RouteContext) {
 
   return new NextResponse(buffer, {
     status: 200,
-    headers: buildDownloadHeaders(document.fileName, document.mimeType, document.fileSize),
+    headers: buildDownloadHeaders(document.fileName, document.mimeType, document.fileSize, isAttachment),
   });
 }

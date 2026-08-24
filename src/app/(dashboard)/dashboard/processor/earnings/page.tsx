@@ -47,7 +47,7 @@ function statusBadgeClass(status: SettlementStatus) {
 export default async function ProcessorEarningsPage({ searchParams }: EarningsPageProps) {
   const user = await getCurrentUser();
 
-  if (!user || user.role !== 'PROCESSOR') {
+  if (!user || (user.role !== 'PROCESSOR' && user.role !== 'CYBER_AGENT')) {
     redirect('/login');
   }
 

@@ -11,7 +11,7 @@ export default async function ProcessorLayout({ children }: Readonly<{ children:
     redirect('/login');
   }
 
-  if (user.role !== 'PROCESSOR') {
+  if (user.role !== 'PROCESSOR' && user.role !== 'CYBER_AGENT') {
     redirect(ROLE_HOME_PATH[user.role]);
   }
 

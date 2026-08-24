@@ -3,6 +3,7 @@ import type { AppUser } from '@/lib/auth';
 import { getUnreadNotificationCount, getUserNotifications } from '@/lib/notifications';
 import { SidebarProvider } from '@/components/dashboard/sidebar-context';
 import { SidebarCountsProvider } from '@/components/dashboard/sidebar-counts-context';
+import { LanguageProvider } from '@/context/language-context';
 import { DashboardShellInner } from '@/components/dashboard/dashboard-shell-inner';
 
 type DashboardShellProps = {
@@ -21,6 +22,12 @@ export async function DashboardShell({ user, children }: DashboardShellProps) {
     getUnreadNotificationCount(user.id),
     getSystemTheme(user.id),
   ]);
+
+  // Count pending onboarding verifications for admins only
+  const { prisma } = await import('@/lib/prisma');
+  const pendingVerificationsCount = user.role === 'ADMIN'
+    ? await prisma.user.count({ where: { onboardingStatus: 'PENDING_REVIEW' } })
+    : 0;
 
   const btnRgbs: Record<string, { rgb: string; text: string; border: string }> = {
     blue: {
@@ -106,29 +113,32 @@ export async function DashboardShell({ user, children }: DashboardShellProps) {
     : `${theme.headerTextColor}77`; // 47% opacity via hex alpha
 
   return (
-    <SidebarProvider>
-      <SidebarCountsProvider role={user.role}>
-        <DashboardShellInner
-          user={user}
-          notifications={notifications}
-          unreadCount={unreadCount}
-          theme={theme}
-          headerText={headerText}
-          headerTextMuted={headerTextMuted}
-          headerTextFaint={headerTextFaint}
-          sidebarText={sidebarText}
-          sidebarTextHover={sidebarTextHover}
-          sidebarMuted={sidebarMuted}
-          sidebarBtnBgStyle={sidebarBtnBgStyle}
-          sidebarBtnBorderStyle={sidebarBtnBorderStyle}
-          sidebarBtnShadowStyle={sidebarBtnShadowStyle}
-          sidebarBtnBlurStyle={sidebarBtnBlurStyle}
-          inactiveBtnBgStyle={inactiveBtnBgStyle}
-        >
-          {children}
-        </DashboardShellInner>
-      </SidebarCountsProvider>
-    </SidebarProvider>
+    <LanguageProvider>
+      <SidebarProvider>
+        <SidebarCountsProvider role={user.role}>
+          <DashboardShellInner
+            user={user}
+            notifications={notifications}
+            unreadCount={unreadCount}
+            theme={theme}
+            headerText={headerText}
+            headerTextMuted={headerTextMuted}
+            headerTextFaint={headerTextFaint}
+            sidebarText={sidebarText}
+            sidebarTextHover={sidebarTextHover}
+            sidebarMuted={sidebarMuted}
+            sidebarBtnBgStyle={sidebarBtnBgStyle}
+            sidebarBtnBorderStyle={sidebarBtnBorderStyle}
+            sidebarBtnShadowStyle={sidebarBtnShadowStyle}
+            sidebarBtnBlurStyle={sidebarBtnBlurStyle}
+            inactiveBtnBgStyle={inactiveBtnBgStyle}
+            pendingVerificationsCount={pendingVerificationsCount}
+          >
+            {children}
+          </DashboardShellInner>
+        </SidebarCountsProvider>
+      </SidebarProvider>
+    </LanguageProvider>
   );
 }
 

@@ -27,8 +27,8 @@ export type DashboardRoleConfig = {
 
 export const ROLE_LABELS: Record<Role, string> = {
   USER: 'Citizen',
-  CYBER_AGENT: 'Cyber Agent',
-  PROCESSOR: 'Processor',
+  CYBER_AGENT: 'SETU OPERATOR',
+  PROCESSOR: 'SETU OPERATOR',
   ADMIN: 'Admin',
 };
 
@@ -50,7 +50,7 @@ export const ROLE_DASHBOARD_CONFIG: Record<Role, DashboardRoleConfig> = {
   },
   CYBER_AGENT: {
     role: 'CYBER_AGENT',
-    title: 'Cyber Agent Dashboard',
+    title: 'SENDER Dashboard',
     audience: 'For assisted service centers and operators handling applications for customers',
     summary: 'Create and manage applications on behalf of customers, keeping every submission traceable and structured.',
     primaryAction: { label: 'Create customer application', href: '/dashboard/agent' },
@@ -65,7 +65,7 @@ export const ROLE_DASHBOARD_CONFIG: Record<Role, DashboardRoleConfig> = {
   },
   PROCESSOR: {
     role: 'PROCESSOR',
-    title: 'Processor Work Queue',
+    title: 'RECEIVER Work Queue',
     audience: 'For officers or workers reviewing assigned applications and producing outcomes',
     summary: 'Work through assigned requests, review evidence, update statuses, and upload final documents.',
     primaryAction: { label: 'Open assigned queue', href: '/dashboard/processor' },

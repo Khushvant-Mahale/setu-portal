@@ -17,7 +17,12 @@ export async function updateProfile(formData: FormData) {
   const name = String(formData.get('name') ?? '').trim();
   const dobRaw = String(formData.get('dob') ?? '').trim();
   const district = String(formData.get('district') ?? '').trim();
+  const taluka = String(formData.get('taluka') ?? '').trim() || null;
+  const villageTown = String(formData.get('villageTown') ?? '').trim() || null;
+  const mahaOnlineId = String(formData.get('mahaOnlineId') ?? '').trim() || null;
+  const upiVpa = String(formData.get('upiVpa') ?? '').trim() || null;
   const avatarFile = formData.get('avatar');
+  const upiQrFile = formData.get('upiQrFile');
 
   if (!name || name.length < 2) {
     redirect('/dashboard/profile?status=error&message=Name+must+be+at+least+2+characters+long');
@@ -37,6 +42,7 @@ export async function updateProfile(formData: FormData) {
   }
 
   let avatarUrl = user.avatarUrl ?? null;
+  let upiQrUrl = (user as { upiQrUrl?: string | null }).upiQrUrl ?? null;
 
   if (avatarFile && isUploadedFile(avatarFile)) {
     await validateDocumentFiles(
@@ -58,6 +64,26 @@ export async function updateProfile(formData: FormData) {
     }
   }
 
+  if (upiQrFile && isUploadedFile(upiQrFile)) {
+    await validateDocumentFiles(
+      {
+        id: 'upi_qr_upload',
+        name: 'Shop UPI QR Code',
+        allowMultiple: false,
+        acceptedTypes: ['image/jpeg', 'image/png', 'image/webp'],
+        maxFiles: 1,
+      },
+      [upiQrFile],
+      (message) => redirect(`/dashboard/profile?status=error&message=${encodeURIComponent(message.replace(/\+/g, ' '))}`),
+    );
+    try {
+      upiQrUrl = await persistAvatarFile(user.id, upiQrFile);
+    } catch (error) {
+      const msg = error instanceof Error ? error.message : 'Failed to save UPI QR image';
+      redirect(`/dashboard/profile?status=error&message=${encodeURIComponent(msg)}`);
+    }
+  }
+
   try {
     await prisma.user.update({
       where: {
@@ -67,7 +93,12 @@ export async function updateProfile(formData: FormData) {
         name,
         dob,
         district,
+        taluka,
+        villageTown,
+        mahaOnlineId,
         avatarUrl,
+        upiVpa,
+        upiQrUrl,
       },
     });
 

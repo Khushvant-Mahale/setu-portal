@@ -8,6 +8,7 @@ import { APPLICATION_STATUS_LABELS } from '@/lib/application-status';
 import { getAdminApplicationDetail } from '@/lib/admin';
 import { getCurrentUser } from '@/lib/auth';
 import { getDocumentDownloadHref } from '@/lib/document-access';
+import { Download } from 'lucide-react';
 import { formatSubmittedFieldValue, getFieldSection, parseFieldValidation } from '@/lib/dynamic-service';
 import { updateAdminApplicationStatus } from '@/app/(dashboard)/dashboard/admin/actions';
 
@@ -200,9 +201,19 @@ export default async function AdminApplicationDetailPage({ params, searchParams 
                   <p className="mt-1 text-xs text-emerald-800">
                     {document.serviceDocumentRule?.name ?? 'Final output'} | Uploaded on {formatDateTime(document.createdAt)}
                   </p>
-                  <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="mt-2 inline-flex rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800">
-                    Download final document
-                  </a>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="inline-flex rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800">
+                      Open document
+                    </a>
+                    <a
+                      href={getDocumentDownloadHref(document.id, true)}
+                      download={document.fileName}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-black shadow-xs transition"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      Download
+                    </a>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -238,7 +249,7 @@ export default async function AdminApplicationDetailPage({ params, searchParams 
           </p>
         </div>
 
-        <form action={updateAdminApplicationStatus} className="space-y-4" encType="multipart/form-data">
+        <form action={updateAdminApplicationStatus} className="space-y-4">
           <input type="hidden" name="applicationNo" value={application.applicationNo} />
 
           <div className="grid gap-4 sm:grid-cols-2">
@@ -449,9 +460,19 @@ export default async function AdminApplicationDetailPage({ params, searchParams 
                           {document.serviceDocumentRule?.name ?? 'Unmapped document'} | {(document.fileSize / (1024 * 1024)).toFixed(2)} MB | Uploaded by {document.uploadedBy.name}
                         </p>
                       </div>
-                      <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="rounded-lg bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-700 hover:bg-sky-100 border border-sky-200">
-                        Open document
-                      </a>
+                      <div className="flex items-center gap-2">
+                        <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="rounded-lg bg-sky-50 px-3 py-1.5 text-xs font-semibold text-sky-700 hover:bg-sky-100 border border-sky-200">
+                          Open document
+                        </a>
+                        <a
+                          href={getDocumentDownloadHref(document.id, true)}
+                          download={document.fileName}
+                          className="flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-700 shadow-xs transition"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                          <span>Download</span>
+                        </a>
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -474,10 +495,18 @@ export default async function AdminApplicationDetailPage({ params, searchParams 
                         {uploadedDocuments.length > 0 ? (
                           <ul className="mt-1 space-y-1 text-sm text-slate-700">
                             {uploadedDocuments.map((document) => (
-                              <li key={document.id}>
-                                Uploaded:{' '}
+                              <li key={document.id} className="flex items-center gap-2">
+                                <span>Uploaded:</span>
                                 <a href={getDocumentDownloadHref(document.id)} target="_blank" rel="noreferrer" className="text-sky-600 hover:text-sky-700 font-semibold">
                                   {document.fileName}
+                                </a>
+                                <a
+                                  href={getDocumentDownloadHref(document.id, true)}
+                                  download={document.fileName}
+                                  className="inline-flex items-center gap-1 rounded bg-blue-50 px-2 py-0.5 text-[11px] font-bold text-blue-700 hover:bg-blue-100 border border-blue-200"
+                                >
+                                  <Download className="h-3 w-3" />
+                                  Download
                                 </a>
                               </li>
                             ))}

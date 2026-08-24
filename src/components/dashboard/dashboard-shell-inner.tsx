@@ -1,12 +1,13 @@
 'use client';
 
 import { useState, useEffect, type ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
 import { useSidebar } from '@/components/dashboard/sidebar-context';
 import { NotificationBell } from '@/components/dashboard/notification-bell';
 import { RefreshButton } from '@/components/dashboard/refresh-button';
+import { LanguageSelector } from '@/components/dashboard/language-selector';
 import { CyberAgentSidebar } from '@/components/dashboard/agent/cyber-agent-sidebar';
 import { AdminSidebar } from '@/components/dashboard/admin/admin-sidebar';
-import { ProcessorSidebar } from '@/components/dashboard/processor/processor-sidebar';
 import { DashboardBreadcrumbs } from '@/components/dashboard/dashboard-breadcrumbs';
 import { UserProfileDropdown } from '@/components/dashboard/user-profile-dropdown';
 import { SidebarCollapseToggle } from '@/components/dashboard/sidebar-collapse-toggle';
@@ -46,13 +47,16 @@ type DashboardShellInnerProps = {
   sidebarBtnBlurStyle: string;
   sidebarBtnShadowStyle: string;
   inactiveBtnBgStyle: string;
+  pendingVerificationsCount?: number;
 };
 
 const ROLE_TITLES: Record<string, { main: string; sub: string }> = {
-  CYBER_AGENT: { main: 'CYBER AGENT', sub: 'Seva Kendra Operations' },
+  CYBER_AGENT: { main: 'SETU OPERATOR', sub: 'Sender & Receiver Dual-Desk' },
   ADMIN: { main: 'ADMIN', sub: 'प्रशासन विभाग' },
-  PROCESSOR: { main: 'PROCESSOR', sub: 'प्रकरण निवारण कक्ष' },
+  PROCESSOR: { main: 'SETU OPERATOR', sub: 'Sender & Receiver Dual-Desk' },
 };
+
+import { useLanguage } from '@/context/language-context';
 
 export function DashboardShellInner({
   user,
@@ -71,10 +75,18 @@ export function DashboardShellInner({
   sidebarBtnShadowStyle,
   sidebarBtnBlurStyle,
   inactiveBtnBgStyle,
+  pendingVerificationsCount = 0,
 }: DashboardShellInnerProps) {
   const { isFullscreen, toggleFullscreen } = useSidebar();
   const [showHeader, setShowHeader] = useState(false);
   const [showSidebar, setShowSidebar] = useState(false);
+
+  const { t } = useLanguage();
+
+  const pathname = usePathname() ?? '';
+  const isProcessorRoute = pathname.startsWith('/dashboard/processor');
+  const isAgentRoute = pathname.startsWith('/dashboard/agent');
+  const activeDeskRole = isProcessorRoute ? 'PROCESSOR' : isAgentRoute ? 'CYBER_AGENT' : user.role;
 
   // Close headers/sidebars on fullscreen transition to prevent overlay artifacts
   useEffect(() => {
@@ -141,20 +153,20 @@ export function DashboardShellInner({
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
           <div className="flex flex-col justify-center">
             <DashboardBreadcrumbs />
-            {ROLE_TITLES[user.role] && (
+            {ROLE_TITLES[activeDeskRole] && (
               <div className="flex items-center gap-2 mt-1">
                 <span
                   className="text-xs font-bold uppercase tracking-wider"
                   style={{ color: 'var(--portal-text-color)' }}
                 >
-                  {ROLE_TITLES[user.role].main}
+                  {t('setu_operator', ROLE_TITLES[activeDeskRole].main)}
                 </span>
                 <span style={{ color: 'var(--portal-text-color-faint)' }}>•</span>
                 <span
                   className="text-[11px] font-semibold"
                   style={{ color: 'var(--portal-text-color-muted)' }}
                 >
-                  {ROLE_TITLES[user.role].sub}
+                  {t('dual_desk_sub', ROLE_TITLES[activeDeskRole].sub)}
                 </span>
               </div>
             )}
@@ -219,9 +231,11 @@ export function DashboardShellInner({
           onMouseEnter={isFullscreen ? () => setShowSidebar(true) : undefined}
           onMouseLeave={isFullscreen ? () => setShowSidebar(false) : undefined}
         >
-          {user.role === 'CYBER_AGENT' && <CyberAgentSidebar />}
-          {user.role === 'ADMIN' && <AdminSidebar />}
-          {user.role === 'PROCESSOR' && <ProcessorSidebar />}
+          {user.role === 'ADMIN' ? (
+            <AdminSidebar pendingVerificationsCount={pendingVerificationsCount} />
+          ) : (
+            <CyberAgentSidebar />
+          )}
           {!isFullscreen && <SidebarCollapseToggle />}
         </div>
 

@@ -136,7 +136,7 @@ export function DigiLockerTabbedView({
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0b3b82]">New Document Handoff</p>
             <h4 className="text-lg font-semibold text-slate-950">Upload File to Vault</h4>
           </div>
-          <form action={uploadAction} className="grid gap-4 md:grid-cols-2" encType="multipart/form-data">
+          <form action={uploadAction} className="grid gap-4 md:grid-cols-2">
             <input type="hidden" name="customerId" value={selectedCustomer.id} />
             <label className="text-xs font-semibold uppercase tracking-[0.08em] text-slate-600">
               Document Type

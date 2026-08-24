@@ -43,22 +43,32 @@ export default async function PaymentLedgerDetailPage({ params }: PageProps) {
   }
 
   const totals = calculateAgentLedgerTotals(party.entries);
-  const reminderMessage = getLedgerReminderMessage(party.name, totals.balance);
+  const reminderMessage = getLedgerReminderMessage(party.name, totals.balance, user.upiVpa);
   const reminderUrl = `https://wa.me/91${party.mobile}?text=${encodeURIComponent(reminderMessage)}`;
 
   return (
     <section className="space-y-5">
       <header className="rounded-2xl border border-slate-200 bg-white p-5">
-        <p className="text-xs uppercase tracking-[0.16em] text-blue-600">Payment Ledger</p>
-        <h3 className="mt-2 text-2xl font-semibold text-slate-900">{party.name}</h3>
-        <p className="mt-2 text-sm text-slate-600">{party.mobile}</p>
-        {party.notes ? <p className="mt-2 text-sm text-slate-500">{party.notes}</p> : null}
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <p className="text-xs uppercase tracking-[0.16em] text-blue-600">Payment Ledger</p>
+            <h3 className="mt-2 text-2xl font-semibold text-slate-900">{party.name}</h3>
+            <p className="mt-2 text-sm text-slate-600">{party.mobile}</p>
+            {party.notes ? <p className="mt-2 text-sm text-slate-500">{party.notes}</p> : null}
+          </div>
+          {user.upiVpa ? (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-right">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-800">Shop UPI ID</span>
+              <p className="mt-0.5 text-xs font-mono font-bold text-emerald-900">{user.upiVpa}</p>
+            </div>
+          ) : null}
+        </div>
         <div className="mt-4 flex flex-wrap gap-2">
           <Link href="/dashboard/agent/payment-ledger" className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
             Back to Ledger
           </Link>
-          <a href={reminderUrl} target="_blank" rel="noreferrer" className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700">
-            WhatsApp Reminder
+          <a href={reminderUrl} target="_blank" rel="noreferrer" className="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-green-700 flex items-center gap-2">
+            <span>WhatsApp Reminder</span>
           </a>
         </div>
       </header>

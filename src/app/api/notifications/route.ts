@@ -180,25 +180,36 @@ export async function GET(request: Request) {
           };
         });
 
-        const correctionsMapped = correctionApps.map((application) => ({
-          id: `correction-${application.id}`,
-          title: `Correction Required: ${application.applicationNo}`,
-          message: `Application for ${application.service.name} needs corrections. Reason: ${application.correctionRemark || 'Not specified'}.`,
-          href: `/dashboard/agent/applications/${application.applicationNo}`,
-          isRead: false,
-          createdAt: application.correctionRequestedAt || application.updatedAt,
-          type: 'application_correction',
-        }));
+        const existingAppNosInDb = new Set(
+          dbNotifications.map((n) => n.applicationNo).filter(Boolean)
+        );
+        const existingAppIdsInDb = new Set(
+          dbNotifications.map((n) => n.applicationId).filter(Boolean)
+        );
 
-        const draftsMapped = draftApps.map((application) => ({
-          id: `draft-${application.id}`,
-          title: `Draft Application: ${application.applicationNo}`,
-          message: `You have an unsubmitted draft for ${application.service.name}. Click to complete and submit.`,
-          href: `/dashboard/agent/applications/${application.applicationNo}`,
-          isRead: false,
-          createdAt: application.updatedAt,
-          type: 'application_draft',
-        }));
+        const correctionsMapped = correctionApps
+          .filter((app) => !existingAppNosInDb.has(app.applicationNo) && !existingAppIdsInDb.has(app.id))
+          .map((application) => ({
+            id: `correction-${application.id}`,
+            title: `Correction Required: ${application.applicationNo}`,
+            message: `Application for ${application.service.name} needs corrections. Reason: ${application.correctionRemark || 'Not specified'}.`,
+            href: `/dashboard/agent/applications/${application.applicationNo}`,
+            isRead: false,
+            createdAt: application.correctionRequestedAt || application.updatedAt,
+            type: 'application_correction',
+          }));
+
+        const draftsMapped = draftApps
+          .filter((app) => !existingAppNosInDb.has(app.applicationNo) && !existingAppIdsInDb.has(app.id))
+          .map((application) => ({
+            id: `draft-${application.id}`,
+            title: `Draft Application: ${application.applicationNo}`,
+            message: `You have an unsubmitted draft for ${application.service.name}. Click to complete and submit.`,
+            href: `/dashboard/agent/applications/${application.applicationNo}`,
+            isRead: false,
+            createdAt: application.updatedAt,
+            type: 'application_draft',
+          }));
 
         virtualNotifications = [...certRemindersMapped, ...followupsMapped, ...correctionsMapped, ...draftsMapped];
         virtualCountForTab = filterVirtualNotifications(virtualNotifications, tab).length;

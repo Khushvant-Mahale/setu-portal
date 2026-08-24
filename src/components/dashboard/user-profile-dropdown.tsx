@@ -2,8 +2,11 @@
 
 import { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { ChevronDown, User, Settings, Wallet, FolderLock, BookOpen, IndianRupee, Megaphone, BarChart3, HelpCircle } from 'lucide-react';
+import { usePathname } from 'next/navigation';
+import { ChevronDown, User, Settings, HelpCircle, Globe } from 'lucide-react';
 import { LogoutButton } from '@/components/auth/logout-button';
+import { LanguageSelector } from '@/components/dashboard/language-selector';
+import { useLanguage } from '@/context/language-context';
 import type { AppUser } from '@/lib/auth';
 import { ROLE_LABELS } from '@/lib/portal-config';
 
@@ -12,8 +15,14 @@ type UserProfileDropdownProps = {
 };
 
 export function UserProfileDropdown({ user }: UserProfileDropdownProps) {
+  const { t } = useLanguage();
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const pathname = usePathname() ?? '';
+
+  const isProcessorRoute = pathname.startsWith('/dashboard/processor');
+  const isAgentRoute = pathname.startsWith('/dashboard/agent');
+  const activeDeskRole = isProcessorRoute ? 'PROCESSOR' : isAgentRoute ? 'CYBER_AGENT' : user.role;
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -25,14 +34,7 @@ export function UserProfileDropdown({ user }: UserProfileDropdownProps) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const getRoleDashboardPrefix = () => {
-    if (user.role === 'CYBER_AGENT') return '/dashboard/agent';
-    if (user.role === 'ADMIN') return '/dashboard/admin';
-    if (user.role === 'PROCESSOR') return '/dashboard/processor';
-    return '/dashboard/user';
-  };
-
-  const prefix = getRoleDashboardPrefix();
+  const prefix = isProcessorRoute ? '/dashboard/processor' : isAgentRoute ? '/dashboard/agent' : user.role === 'ADMIN' ? '/dashboard/admin' : '/dashboard/user';
 
   return (
     <div className="relative" ref={dropdownRef}>
@@ -58,7 +60,7 @@ export function UserProfileDropdown({ user }: UserProfileDropdownProps) {
             <ChevronDown className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`} />
           </div>
           <p className="text-[9px] text-slate-500 font-semibold leading-tight mt-0.5 flex items-center gap-1">
-            <span>{ROLE_LABELS[user.role]}</span>
+            <span>{ROLE_LABELS[activeDeskRole]}</span>
             {user.district && (
               <>
                 <span className="text-slate-300">•</span>
@@ -73,9 +75,9 @@ export function UserProfileDropdown({ user }: UserProfileDropdownProps) {
         </div>
       </button>
 
-      {/* UMANG Style Dropdown Panel */}
+      {/* User & Account Management Dropdown Panel */}
       {isOpen && (
-        <div className="absolute right-0 mt-2 w-80 max-h-[85vh] flex flex-col rounded-2xl border border-slate-200 bg-white shadow-xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
+        <div className="absolute right-0 mt-2 w-72 flex flex-col rounded-2xl border border-slate-200 bg-white shadow-xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150">
           {/* User Profile Header Card */}
           <div className="relative shrink-0 bg-slate-50 p-4 border-b border-slate-100 text-center">
             <Link
@@ -98,83 +100,21 @@ export function UserProfileDropdown({ user }: UserProfileDropdownProps) {
             <h4 className="font-bold text-slate-900 text-sm">{user.name}</h4>
             <p className="text-xs text-slate-500 font-medium mt-0.5">{user.email ?? user.phone ?? 'Setu User'}</p>
             <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-blue-100/70 px-2.5 py-0.5 text-[10px] font-bold text-blue-700">
-              <span>{ROLE_LABELS[user.role]}</span>
+              <span>{ROLE_LABELS[activeDeskRole]}</span>
               {user.district && <span>• {user.district}</span>}
             </div>
           </div>
 
-          {/* Navigation Links (Scrollable area) */}
-          <div className="flex-1 p-2 space-y-1 text-xs font-medium text-slate-700 overflow-y-auto max-h-[260px]">
+          {/* Account Management Links */}
+          <div className="p-2 space-y-1 text-xs font-medium text-slate-700">
             <Link
               href="/dashboard/profile"
               onClick={() => setIsOpen(false)}
               className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-slate-100 hover:text-slate-900"
             >
               <User className="h-4 w-4 text-slate-500" />
-              <span>My Profile</span>
+              <span>{t('my_profile', 'My Profile')}</span>
             </Link>
-
-            {user.role === 'CYBER_AGENT' && (
-              <>
-                <Link
-                  href={`${prefix}/fees`}
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-slate-100 hover:text-slate-900"
-                >
-                  <IndianRupee className="h-4 w-4 text-slate-500" />
-                  <span>Service Fees</span>
-                </Link>
-
-                <Link
-                  href={`${prefix}/updates`}
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-slate-100 hover:text-slate-900"
-                >
-                  <Megaphone className="h-4 w-4 text-slate-500" />
-                  <span>Updates & Notices</span>
-                </Link>
-
-                <Link
-                  href={`${prefix}/reports`}
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-slate-100 hover:text-slate-900"
-                >
-                  <BarChart3 className="h-4 w-4 text-slate-500" />
-                  <span>Reports</span>
-                </Link>
-
-                <div className="my-1 border-t border-slate-100" />
-
-                <Link
-                  href={`${prefix}/wallet`}
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-slate-100 hover:text-slate-900"
-                >
-                  <Wallet className="h-4 w-4 text-slate-500" />
-                  <span>Wallet & Transactions</span>
-                </Link>
-
-                <Link
-                  href={`${prefix}/digilocker`}
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-slate-100 hover:text-slate-900"
-                >
-                  <FolderLock className="h-4 w-4 text-slate-500" />
-                  <span>DigiLocker Documents</span>
-                </Link>
-
-                <Link
-                  href={`${prefix}/service-directory`}
-                  onClick={() => setIsOpen(false)}
-                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-slate-100 hover:text-slate-900"
-                >
-                  <BookOpen className="h-4 w-4 text-slate-500" />
-                  <span>Service Directory</span>
-                </Link>
-              </>
-            )}
-
-            <div className="my-1 border-t border-slate-100" />
 
             <Link
               href={`${prefix}/settings`}
@@ -182,8 +122,16 @@ export function UserProfileDropdown({ user }: UserProfileDropdownProps) {
               className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-slate-100 hover:text-slate-900"
             >
               <Settings className="h-4 w-4 text-slate-500" />
-              <span>Settings</span>
+              <span>{t('settings', 'Settings')}</span>
             </Link>
+
+            <div className="flex items-center justify-between rounded-xl px-3 py-2 transition hover:bg-slate-50">
+              <div className="flex items-center gap-3">
+                <Globe className="h-4 w-4 text-indigo-500" />
+                <span className="font-semibold text-slate-700">{t('select_language', 'Language / भाषा')}</span>
+              </div>
+              <LanguageSelector />
+            </div>
 
             <Link
               href="/dashboard/suggestions"
@@ -191,7 +139,7 @@ export function UserProfileDropdown({ user }: UserProfileDropdownProps) {
               className="flex items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-slate-100 hover:text-blue-600"
             >
               <HelpCircle className="h-4 w-4 text-blue-500" />
-              <span className="font-semibold text-blue-600">Help & Admin Support / Suggestions</span>
+              <span className="font-semibold text-blue-600">{t('help_suggestions', 'Help & Suggestions')}</span>
             </Link>
           </div>
 

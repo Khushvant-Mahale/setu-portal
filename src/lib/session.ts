@@ -19,8 +19,7 @@ function failFastMissingSessionSecret() {
   const secret = process.env.SESSION_SECRET?.trim();
 
   if (!secret || secret === DEV_SESSION_SECRET_FALLBACK) {
-    console.error('SESSION_SECRET must be configured in production and cannot use a fallback value.');
-    process.exit(1);
+    throw new Error('SESSION_SECRET must be configured in production and cannot use a fallback value.');
   }
 
   return secret;

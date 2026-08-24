@@ -14,6 +14,12 @@ enum Role {
   ADMIN
 }
 
+enum ApplicationRoutingMode {
+  POOL
+  DIRECT
+  INVITE
+}
+
 enum ApplicationStatus {
   DRAFT
   SUBMITTED
@@ -173,6 +179,13 @@ enum AgentReminderStatus {
   CANCELLED
 }
 
+enum OnboardingStatus {
+  NOT_STARTED
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+}
+
 model User {
   id           String   @id @default(cuid())
   name         String
@@ -181,12 +194,21 @@ model User {
   role         Role     @default(USER)
   phone        String?
   isActive     Boolean  @default(true)
-  onboarded      Boolean  @default(false)
-  dob            DateTime?
-  district       String?
-  avatarUrl      String?
-  termsAccepted  Boolean  @default(false)
+  isAcceptingWork Boolean @default(true)
+  onboarded            Boolean          @default(false)
+  dob                  DateTime?
+  district             String?
+  taluka               String?
+  villageTown          String?
+  mahaOnlineId         String?
+  cscId                String?
+  avatarUrl            String?
+  termsAccepted        Boolean          @default(false)
+  onboardingStatus     OnboardingStatus @default(NOT_STARTED)
+  onboardingRejectionNote String?
   selectedThemeId String?
+  upiVpa          String?
+  upiQrUrl        String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -216,6 +238,9 @@ model User {
   serviceAccesses        AgentServiceAccess[]   @relation("AgentServiceAccessUser")
   grantedServiceAccesses AgentServiceAccess[]   @relation("AgentServiceAccessGrantedBy")
   userFeedbacks          UserFeedback[]
+  onboardingDocuments    OnboardingDocument[]
+  createdInvites         ApplicationInvite[]    @relation("InviteCreatedBy")
+  claimedInvites         ApplicationInvite[]    @relation("InviteClaimedBy")
 }
 
 model PortalUpdate {
@@ -368,51 +393,57 @@ model ServiceDocumentRule {
 }
 
 model Application {
-  id                    String            @id @default(cuid())
-  applicationNo         String            @unique
+  id                    String                 @id @default(cuid())
+  applicationNo         String                 @unique
   officialApplicationId String?
   serviceId             String
   applicantId           String
   submittedById         String?
   customerProfileId     String?
   district              String?
-  currentStatus         ApplicationStatus @default(DRAFT)
+  taluka                String?
+  villageTown           String?
+  processingScope       String?
+  currentStatus         ApplicationStatus      @default(DRAFT)
+  routingMode           ApplicationRoutingMode @default(POOL)
+  targetProcessorId     String?
   assignedAt            DateTime?
   completedAt           DateTime?
   remarks               String?
   correctionRemark      String?
   correctionRequestedAt DateTime?
   correctionRespondedAt DateTime?
-  amountCharged         Decimal?          @db.Decimal(10, 2)
-  amountPaid            Decimal           @default(0) @db.Decimal(10, 2)
-  paymentStatus         PaymentStatus     @default(PENDING)
+  amountCharged         Decimal?               @db.Decimal(10, 2)
+  amountPaid            Decimal                @default(0) @db.Decimal(10, 2)
+  paymentStatus         PaymentStatus          @default(PENDING)
   paymentMode           PaymentMode?
   paymentNotes          String?
   paidAt                DateTime?
-  createdAt             DateTime          @default(now())
-  updatedAt             DateTime          @updatedAt
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
 
-  service          Service                 @relation(fields: [serviceId], references: [id])
-  applicant        User                    @relation("ApplicationCreatedBy", fields: [applicantId], references: [id])
-  submittedBy      User?                   @relation("ApplicationSubmittedBy", fields: [submittedById], references: [id])
-  customerProfile  CustomerProfile?        @relation(fields: [customerProfileId], references: [id], onDelete: SetNull)
-  fieldValues      ApplicationFieldValue[]
-  documents        Document[]
-  assignments      Assignment[]
-  statusLogs       ApplicationStatusLog[]
-  notifications    Notification[]
-  customerPayments CustomerPayment[]
-  customerCharges  CustomerCharge[]
-  paymentTransactions PaymentTransaction[]
-  walletTransactions WalletTransaction[]
+  service               Service                 @relation(fields: [serviceId], references: [id])
+  applicant             User                    @relation("ApplicationCreatedBy", fields: [applicantId], references: [id])
+  submittedBy           User?                   @relation("ApplicationSubmittedBy", fields: [submittedById], references: [id])
+  customerProfile       CustomerProfile?        @relation(fields: [customerProfileId], references: [id], onDelete: SetNull)
+  fieldValues           ApplicationFieldValue[]
+  documents             Document[]
+  assignments           Assignment[]
+  statusLogs            ApplicationStatusLog[]
+  notifications         Notification[]
+  customerPayments      CustomerPayment[]
+  customerCharges       CustomerCharge[]
+  paymentTransactions   PaymentTransaction[]
+  walletTransactions    WalletTransaction[]
   applicationSettlement ApplicationSettlement?
-  certificateRecords CertificateRecord[] @relation("CertificateRecordApplication")
-  
+  certificateRecords    CertificateRecord[]     @relation("CertificateRecordApplication")
+  invites               ApplicationInvite[]     @relation("ApplicationInvites")
 
   @@index([serviceId, currentStatus])
   @@index([district, currentStatus])
   @@index([applicantId, createdAt])
   @@index([customerProfileId, createdAt])
+  @@index([routingMode, currentStatus])
 }
 
 model CustomerProfile {
@@ -966,4 +997,38 @@ model DocumentFormat {
   isActive     Boolean  @default(true)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+}
+
+model OnboardingDocument {
+  id           String   @id @default(cuid())
+  userId       String
+  documentType String
+  fileName     String
+  fileUrl      String
+  mimeType     String
+  fileSize     Int
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model ApplicationInvite {
+  id            String    @id @default(cuid())
+  token         String    @unique
+  applicationId String
+  createdById   String
+  claimedById   String?
+  claimedAt     DateTime?
+  expiresAt     DateTime
+  createdAt     DateTime  @default(now())
+
+  application Application @relation("ApplicationInvites", fields: [applicationId], references: [id], onDelete: Cascade)
+  createdBy   User        @relation("InviteCreatedBy", fields: [createdById], references: [id])
+  claimedBy   User?       @relation("InviteClaimedBy", fields: [claimedById], references: [id])
+
+  @@index([token])
+  @@index([applicationId])
+  @@index([createdById])
 }

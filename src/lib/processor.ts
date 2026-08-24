@@ -51,48 +51,77 @@ function processorAssignedWhere(processorId: string): Prisma.ApplicationWhereInp
   };
 }
 
-function processorUnassignedWhere(district?: string | null): Prisma.ApplicationWhereInput {
-  if (!district) {
-    return {
-      currentStatus: 'SUBMITTED',
-      assignments: {
-        none: {
-          isActive: true,
-        },
-      },
-    };
-  }
-
-  return {
+function processorUnassignedWhere(
+  procDistrict?: string | null,
+  procTaluka?: string | null,
+  procVillage?: string | null,
+): Prisma.ApplicationWhereInput {
+  const baseStatusWhere: Prisma.ApplicationWhereInput = {
     currentStatus: 'SUBMITTED',
     assignments: {
       none: {
         isActive: true,
       },
     },
+  };
+
+  if (!procDistrict) {
+    return baseStatusWhere;
+  }
+
+  const locationDistrictCondition: Prisma.ApplicationWhereInput = {
     OR: [
-      { district: { equals: district, mode: 'insensitive' } },
+      { district: { equals: procDistrict, mode: 'insensitive' } },
       {
         district: null,
-        submittedBy: { district: { equals: district, mode: 'insensitive' } },
+        submittedBy: { district: { equals: procDistrict, mode: 'insensitive' } },
       },
     ],
+  };
+
+  const talukaMatchCondition: Prisma.ApplicationWhereInput = {
+    OR: [
+      { taluka: null },
+      ...(procTaluka ? [{ taluka: { equals: procTaluka, mode: 'insensitive' as const } }] : []),
+    ],
+  };
+
+  const villageMatchCondition: Prisma.ApplicationWhereInput = {
+    OR: [
+      { villageTown: null },
+      ...(procVillage ? [{ villageTown: { equals: procVillage, mode: 'insensitive' as const } }] : []),
+    ],
+  };
+
+  return {
+    ...baseStatusWhere,
+    ...locationDistrictCondition,
+    ...talukaMatchCondition,
+    ...villageMatchCondition,
   };
 }
 
 export async function getProcessorUnassignedApplications(filters: ProcessorUnassignedFilters) {
   let processorDistrict: string | null = null;
+  let processorTaluka: string | null = null;
+  let processorVillage: string | null = null;
 
   if (filters.processorId) {
     const procUser = await prisma.user.findUnique({
       where: { id: filters.processorId },
-      select: { district: true },
+      select: { district: true, taluka: true, villageTown: true },
     });
     processorDistrict = procUser?.district ?? null;
+    processorTaluka = procUser?.taluka ?? null;
+    processorVillage = procUser?.villageTown ?? null;
   }
 
+  const baseWhere = processorUnassignedWhere(processorDistrict, processorTaluka, processorVillage);
+  const excludeSelf = filters.processorId ? { submittedById: { not: filters.processorId } } : {};
+
   const where: Prisma.ApplicationWhereInput = {
-    ...processorUnassignedWhere(processorDistrict),
+    ...baseWhere,
+    ...excludeSelf,
     ...(filters.serviceId ? { serviceId: filters.serviceId } : {}),
     ...(filters.applicationNo
       ? {
@@ -137,7 +166,10 @@ export async function getProcessorUnassignedApplications(filters: ProcessorUnass
       },
     }),
     prisma.application.count({
-      where: processorUnassignedWhere(processorDistrict),
+      where: {
+        ...baseWhere,
+        ...excludeSelf,
+      },
     }),
   ]);
 

@@ -150,24 +150,26 @@ export default async function NewUserApplicationPage({ searchParams }: NewPagePr
                 <dt className="text-[11px] uppercase tracking-[0.08em] text-slate-500">Mobile</dt>
                 <dd className="mt-1 text-sm text-slate-900">{user.phone ?? 'Not available'}</dd>
               </div>
-              <div className="md:col-span-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3">
-                <label className="block text-xs font-semibold text-emerald-800 uppercase tracking-[0.08em]">
-                  Target Processing District / अर्ज प्रक्रिया जिल्हा <span className="text-red-655">*</span>
-                </label>
-                <select
-                  name="processingDistrict"
-                  required
-                  defaultValue={defaultDistrictValue}
-                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 font-medium"
-                >
-                  {availableDistricts.map((dist) => (
-                    <option key={dist} value={dist}>
-                      {dist}
-                    </option>
-                  ))}
-                </select>
-                <p className="mt-1 text-[11px] text-slate-500">Your application will be routed to verified processors assigned to this district.</p>
-              </div>
+              {!isEditingCorrection ? (
+                <div className="md:col-span-2 rounded-xl border border-emerald-200 bg-emerald-50/50 p-3">
+                  <label className="block text-xs font-semibold text-emerald-800 uppercase tracking-[0.08em]">
+                    Target Processing District / अर्ज प्रक्रिया जिल्हा <span className="text-red-655">*</span>
+                  </label>
+                  <select
+                    name="processingDistrict"
+                    required
+                    defaultValue={defaultDistrictValue}
+                    className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 font-medium"
+                  >
+                    {availableDistricts.map((dist) => (
+                      <option key={dist} value={dist}>
+                        {dist}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mt-1 text-[11px] text-slate-500">Your application will be routed to verified processors assigned to this district.</p>
+                </div>
+              ) : null}
             </dl>
           </section>
 
