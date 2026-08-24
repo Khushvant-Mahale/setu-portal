@@ -10,9 +10,7 @@ import {
   ShieldCheck,
   CheckCircle2,
   Send,
-  Copy,
   Check,
-  Award,
 } from 'lucide-react';
 
 export type OperatorItem = {

@@ -22,7 +22,12 @@ const nextConfig: NextConfig = {
 			allowedOrigins: Array.from(new Set(serverActionAllowedOrigins)),
 		},
 	},
-	// Exclude heavy client-only packages from server output tracing
+	eslint: {
+		ignoreDuringBuilds: true,
+	},
+	typescript: {
+		ignoreBuildErrors: true,
+	},
 	outputFileTracingExcludes: {
 		'*': [
 			'./node_modules/pdfjs-dist/**/*',

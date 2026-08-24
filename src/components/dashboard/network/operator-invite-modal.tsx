@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { X, Send, CheckCircle, AlertCircle, FileText, ChevronDown, Sparkles, User, Info } from 'lucide-react';
+import { X, Send, CheckCircle, AlertCircle, FileText, Sparkles } from 'lucide-react';
 import type { OperatorItem } from './operator-card';
 
 type OperatorInviteModalProps = {
@@ -97,8 +97,9 @@ export function OperatorInviteModal({ operator, onClose }: OperatorInviteModalPr
       setTimeout(() => {
         onClose();
       }, 2000);
-    } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to send invite');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to send invite';
+      setErrorMessage(msg);
     } finally {
       setIsSubmitting(false);
     }

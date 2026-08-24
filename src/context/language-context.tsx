@@ -33,14 +33,12 @@ export function useLanguage() {
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>('en');
-  const [isInitialized, setIsInitialized] = useState(false);
 
   useEffect(() => {
     const saved = localStorage.getItem('portal_language') as Language;
     if (saved === 'en' || saved === 'mr' || saved === 'hi') {
       setLanguageState(saved);
     }
-    setIsInitialized(true);
   }, []);
 
   const setLanguage = useCallback((newLang: Language) => {
