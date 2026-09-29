@@ -7,7 +7,6 @@ out
 # Environment
 .env
 .env.local
-.env.production
 .env.*.local
 
 # Dev tooling & Secrets
@@ -16,7 +15,6 @@ out
 .DS_Store
 .git
 *.log
-aws/*.pem
 test_err.txt
 test_out.txt
 
